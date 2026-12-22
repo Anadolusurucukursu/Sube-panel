@@ -1,0 +1,144 @@
+// Direksiyon sınavı akışı: talimatlar, görev alanları ve hata puanları. three.js'ten bağımsızdır.
+const acf = a => Math.atan2(Math.sin(a), Math.cos(a));
+// Dönüşler: s = sinyalin en geç verilmiş olması gereken yer, son = dönüşün bittiği yer, yon: 1 sağ, -1 sol
+export const DONUS = [
+  { s: 240, son: 272, yon: 1, ok: 'sag', ad: 'Küçük Halkalı Caddesi', soz: 'Sağ sinyalini ver, ilk sağdan dönüyoruz.', once: 60 },
+  { s: 597, son: 628, yon: -1, ok: 'sol', ad: 'Oğuzhan Sokak', soz: 'Sol sinyalini ver, sola doğru geniş dönüyoruz.' },
+  { s: 798, son: 828, yon: 1, ok: 'sag', ad: 'Ordu Caddesi', soz: 'Sağ sinyalini ver. Yolu kontrol et, Ordu Caddesi’ne sağa dönüyoruz.' },
+  { s: 1006, son: 1080, yon: 1, ok: 'sag', ad: 'Taşocağı Yolu Caddesi', soz: 'Sağ sinyalini ver, sağdaki dönüş kolundan Taşocağı Yolu’na çıkıyoruz.' },
+  { s: 1980, son: 2010, yon: -1, ok: 'solserit', ad: 'Yol çalışması', soz: 'İleride yol çalışması var. Sol sinyal ver, sol şeride geç.' },
+  { s: 3340, son: 3404, yon: 1, ok: 'sagcik', ad: 'Peyami Safa Caddesi', soz: 'Sağ sinyalini ver, sağdan aşağıya doğru gidiyoruz.' },
+  { s: 3922, son: 3950, yon: -1, ok: 'gobek2', ad: 'Göbek: karşıya', soz: 'Göbeğe girerken sol sinyal ver. İkinci çıkıştan düz devam edeceğiz.', gobek: 1 },
+  { s: 4022, son: 4055, yon: 1, ok: 'sagcik', ad: 'Göbekten çık', soz: 'Göbekten çıkarken sağ sinyal ver.', gobek: 1, once: 45 },
+  { s: 4666, son: 4690, yon: -1, ok: 'gobek3', ad: 'Göbek: Ordu Caddesi', soz: 'Sol sinyalini ver. Göbeği dönüp Ordu Caddesi’ne çıkacağız.', gobek: 1 },
+  { s: 4737, son: 4766, yon: 1, ok: 'sagcik', ad: 'Göbekten çık', soz: 'Sağ sinyal ver ve göbekten çık.', gobek: 1, once: 34 },
+  { s: 5467, son: 5490, yon: -1, ok: 'gobek3', ad: 'Göbek: Dilmenler Caddesi', soz: 'Sol sinyalini ver. Göbekten Dilmenler Caddesi’ne döneceğiz.', gobek: 1 },
+  { s: 5553, son: 5582, yon: 1, ok: 'sagcik', ad: 'Göbekten çık', soz: 'Sağ sinyal ver ve göbekten çık.', gobek: 1, once: 40 },
+  { s: 5955, son: 5985, yon: -1, ok: 'gobek3', ad: 'Göbek: Peyami Safa Caddesi', soz: 'Sol sinyalini ver. Göbekten Peyami Safa Caddesi’ne döneceğiz.', gobek: 1 },
+  { s: 6076, son: 6106, yon: 1, ok: 'sagcik', ad: 'Göbekten çık', soz: 'Sağ sinyal ver ve göbekten çık.', gobek: 1, once: 40 }];
+export const BASLA = 158;
+export const GOREV = [
+  { id: 'kalkis', ad: 'Kalkış', s: BASLA, son: 200 },
+  { id: 'dik', ad: 'Geri geri 90° park', s: 640, son: 760, soz: 'Sağ sinyal ver. Dubaların arasına geri geri park edeceğiz. Cebi biraz geç, dur, geri vitese tak.', bas: { s: 655, o: 2.2 } },
+  { id: 'isik', ad: 'Kırmızı ışık', s: 1560, son: 1662, soz: 'İleride trafik ışığı var. Kırmızıda dur çizgisini geçmeden dur.', bas: { s: 1540, o: .1 } },
+  { id: 'fren', ad: 'Ani fren', s: 4455, son: 4640, soz: 'Sağ sinyalle koninin sağına geç. Otuz beş kilometreyle ilerle, “dur” dediğimde ani fren yap.', bas: { s: 4470, o: .1 } },
+  { id: 'gobek', ad: 'Göbek dönüşü', s: 4600, son: 4770, bas: { s: 4610, o: .1 }, sadeceCalis: true },
+  { id: 'paralel', ad: 'Paralel park', s: 4960, son: 5072, soz: 'Sağ sinyal ver. Dubalar arasındaki sarı cebe geri geri paralel park edeceğiz.', bas: { s: 4985, o: .3 } },
+  { id: 'yokus', ad: 'Yokuşta kalkış', s: 5125, son: 5240, soz: 'Sağ sinyalle koninin yanına yanaş ve dur. El frenini çek, sonra kaydırmadan kalk.', bas: { s: 5135, o: .1 } },
+  { id: 'geri', ad: '25 metre geri', s: 5355, son: 5475, soz: 'Sağ sinyalle duvar kenarındaki sarı cebe gir. Cebin sonunda dur, sonra yirmi beş metre geri geleceğiz.', bas: { s: 5365, o: .1 } },
+  { id: 'bitis', ad: 'Bitiş', s: 6360, son: 6462, soz: 'Sağ sinyal ver, sağa yanaş ve dur. El frenini çek, motoru kapat.', bas: { s: 6290, o: .1 } }];
+
+export class Sinav {
+  constructor(H, araba, trafik, secenek = {}) {
+    Object.assign(this, { H, a: araba, trafik, mod: secenek.mod || 'sinav', cal: secenek.gorev || null, olay: [], hatalar: [], puan: 100, s: 0, o: 0, sure: 0, bitti: false, elendi: false, sonSin: { '1': -99, '-1': -99 }, sog: {}, serit: null, bek: {}, cikis: null });
+    this.sirali = GOREV.filter(g => this.cal ? g.id === this.cal : !g.sadeceCalis); this.gi = 0; this.donus = DONUS.map(d => ({ ...d })); this.durum = {};
+    const b = this.cal ? GOREV.find(g => g.id === this.cal).bas : { s: BASLA, o: 3.2 }, p = H.rota.nokta(b.s, b.o); araba.kur(p.x, p.y, p.th); this.s = b.s; this.o = b.o; this.kapi = b.s;
+    if (this.mod === 'serbest') { this.sirali = []; this.soyle('Serbest sürüş. Puan yok, istediğin yere gidebilirsin.'); } if (this.cal === 'gobek') { this.soyle('Sol sinyalini ver. Göbeği dönüp Ordu Caddesi’ne çıkacağız.'); }
+    this.sEski = b.s;
+  }
+  soyle(m) { this.olay.push({ t: 'soz', m }); }
+  hata(ad, puan, k = ad, ara = 6) {
+    if (this.mod === 'serbest' || this.bitti) return; if (this.sure - (this.sog[k] ?? -99) < ara) return; this.sog[k] = this.sure;
+    this.hatalar.push({ ad, puan, s: this.s, sure: this.sure }); this.puan = Math.max(0, this.puan - puan); this.olay.push({ t: 'hata', ad, puan });
+  }
+  ele(ad) { if (this.mod === 'serbest' || this.bitti || this.elendi) return; this.elendi = true; this.puan = 0; this.hatalar.push({ ad, puan: 100, agir: true, s: this.s, sure: this.sure }); this.olay.push({ t: 'elendi', ad }); }
+  bitir() { this.bitti = true; this.olay.push({ t: 'bitti', gecti: !this.elendi && this.puan >= 70 && !(this.cal && this.kacti) }); }
+  sinyalVar(yon, sn = 5) { return this.a.sinyal === yon || this.sure - this.sonSin[yon] < sn; }
+  hizSinir() { return this.s > 1960 && this.s < 2240 ? 30 : 50; }
+  ciftYon() { return this.s > 262 && this.s < 806; }
+  adim(dt) {
+    const a = this.a, R = this.H.rota; this.sure += dt; let q = R.izdusum(a.x, a.y, this.s); const serb = this.mod === 'serbest';
+    // güzergâhtan ayrılıp başka bir noktadan dönen oyuncunun yerini yeniden bul
+    if (q.uzak > 14 && (this.bul = (this.bul || 0) - dt) < 0) { this.bul = .5; const g = serb ? R.izdusum(a.x, a.y) : R.izdusum(a.x, a.y, this.s, 60, 900); if (g.uzak < 9 && Math.cos(a.th - R.nokta(g.s).th) > .5) { q = g; this.sEski = g.s; } }
+    if (q.uzak < 30) { this.s = q.s; this.o = q.o; } this.uzak = q.uzak; this.aci = acf(a.th - R.nokta(this.s).th);
+    if (a.sinyal) this.sonSin[a.sinyal] = this.sure; const gor = this.sirali[this.gi];
+    if (!this.bitti) { this.#genel(dt); if (!serb) this.#donusler(); if (gor) this.#gorev(gor, dt); else if (this.cal && !this.bitti) this.bitir(); }
+    for (const e of a.olay) this.#aracOlay(e); this.sEski = this.s; if (this.trafik) this.trafik.manevra = a.vx < -.2 || !!this.cikis || (!this.bitti && { dik: [655, 760], paralel: [4990, 5060], geri: [5400, 5455] }[this.sirali[this.gi]?.id]?.every((q, i) => i ? this.s < q : this.s > q)) || false;
+  }
+  #aracOlay(e) {
+    if (e.t === 'carpma') { if (e.tur === 'araç' && this.#onunHatasi(e.e?.arac)) { if (this.sure - (this.sog.bana ?? -99) > 6) { this.sog.bana = this.sure; this.soyle('Diğer araç sana çarptı. Bu senin hatan sayılmaz, dikkatli devam et.'); } } else if (e.tur === 'araç' || e.tur === 'park hâlindeki araç') this.ele('Başka bir araca çarptın'); else if (e.tur === 'yaya') this.ele('Yayaya çarptın'); else this.hata((e.tur[0].toUpperCase() + e.tur.slice(1)).replace('Ağaç', 'Ağaca').replace('Duvar', 'Duvara').replace('Direk', 'Direğe').replace('Bina', 'Binaya').replace('Levha', 'Levhaya') + ' çarptın', 25, 'sabit', 4); }
+    if (e.t === 'devir') this.hata(e.tur === 'duba' ? 'Dubaya değdin' : 'Koniye değdin', 10, 'dev' + e.no, 1); if (e.t === 'stop') this.hata('Motor stop etti', 5, 'stop', 3);
+  }
+  // çarpışmada kusur: oyuncu karşı araca doğru gitmiyorsa ya da arkadan vurulduysa kusur ondadır
+  #onunHatasi(b) {
+    if (!b) return false; const a = this.a, dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, vo = a.vCarp ?? a.vx, bana = -(Math.cos(b.th) * dx + Math.sin(b.th) * dy) / l * b.v, ona = (Math.cos(a.th) * dx + Math.sin(a.th) * dy) / l * vo, on = Math.cos(a.th) * dx + Math.sin(a.th) * dy;
+    const yan = dx * Math.sin(a.th) - dy * Math.cos(a.th); if (Math.abs(b.kay || 0) > .3 && yan * b.kay < 0 && Math.abs(this.aci) < .08) return true;   // oyuncu şeridinde düz giderken üstüne kıran araç
+    return (Math.abs(vo) < .4 && b.v > .4) || (on < -1.2 && vo > -.2 && b.v > vo) || (bana > .8 && ona < bana * .35);
+  }
+  #genel(dt) {
+    const a = this.a, v = Math.abs(a.hiz), lim = this.hizSinir();
+    this.bek.hiz = v > lim + 5 ? (this.bek.hiz || 0) + dt : 0; if (this.bek.hiz > 1.5) { v > lim + 20 ? this.hata('Hız sınırını çok aştın', 15, 'hiz', 12) : this.hata('Hız sınırını aştın (' + lim + ')', 5, 'hiz', 12); }
+    if (v > 6 && !a.kemer) this.hata('Emniyet kemeri takılı değil', 10, 'kemer', 1e9); if (v > 8 && a.elfreni) this.hata('El freni çekili sürdün', 5, 'elf', 30);
+    let kal = 0; for (const [x, y] of a.tekerler()) if (!this.H.asfalt(x, y)) kal++; this.bek.kal = kal ? (this.bek.kal || 0) + dt : 0; if (this.bek.kal > .12) this.hata('Kaldırıma çıktın', 10, 'kal', 8);
+    const ters = Math.abs(this.aci) > 2.1 && a.vx > 1.5 && !this.durum.park; this.bek.ters = ters ? (this.bek.ters || 0) + dt : 0; if (this.bek.ters > 2.5) this.ele('Ters yönde sürdün');
+    const kars = !this.ciftYon() && this.o < -7 && this.uzak < 30 && !this.#donuste(20); this.bek.kars = kars ? (this.bek.kars || 0) + dt : 0; if (this.bek.kars > 1.2) this.hata('Karşı yöne geçtin', 25, 'kars', 15);
+    if (this.uzak > 25 && this.mod !== 'serbest') { this.bek.uz = (this.bek.uz || 0) + dt; if (this.bek.uz > 3 && !this.disarida) { this.disarida = true; this.olay.push({ t: 'disari' }); this.hata('Güzergâhtan çıktın', 5, 'gz', 20); } } else { this.bek.uz = 0; if (this.disarida && this.uzak < 12) { this.disarida = false; this.olay.push({ t: 'iceri' }); } }
+    // kırmızı ışık: ön tampon dur çizgisini geçti mi
+    for (const g of this.trafik?.isik || []) { const cz = g.s - 3.4 - 2.03; if (this.sEski < cz && this.s >= cz && this.uzak < 8 && this.s - this.sEski < 5) { if (g.durum === 'k') this.ele('Kırmızı ışıkta geçtin'); else this.gecti = g.i; } }
+    // şerit değiştirme
+    if (this.ciftYon() || this.#donuste(30) || this.durum.park) { this.serit = null; return; }
+    const m = [-2.95, .1, 3.1], i = m.findIndex(c => Math.abs(this.o - c) < .75); if (i < 0) return;
+    if (this.serit != null && i !== this.serit && v > 4) { const y = i > this.serit ? 1 : -1; if (!this.sinyalVar(y, 6) && !this.cikis) this.hata('Sinyal vermeden şerit değiştirdin', 5, 'serit', 6); } this.serit = i;
+  }
+  #donuste(p) { return this.donus.some(d => this.s > d.s - p * (d.gobek ? .6 : 1) && this.s < d.son + p); }
+  #donusler() {
+    for (const d of this.donus) {
+      if (this.kapi > d.s) continue; const once = d.once || 90;
+      if (!d.duy && this.s > d.s - once && this.s < d.s) { d.duy = true; if (!(this.sirali[this.gi]?.id === 'dik' && d.s < 700 && this.s > 640)) this.soyle(d.soz); }
+      if (!d.bak && this.sEski < d.s + 8 && this.s >= d.s + 8 && this.s - this.sEski < 6) { d.bak = true; this.sonDonus = d; if (!this.sinyalVar(d.yon, 4)) this.hata((d.yon > 0 ? 'Sağ' : 'Sol') + ' sinyal vermedin: ' + d.ad, 10, 'sin' + d.s, 5); }
+    }
+  }
+  tamam(g, m) { this.olay.push({ t: 'tamam', id: g.id, ad: g.ad }); if (m) this.soyle(m); this.#sonraki(); }
+  #sonraki(kacti) { if (kacti) this.kacti = true; this.gi++; this.durum = {}; }   // yapılmayan görev "tamam" sayılmaz, sıradakine geçilir
+  #cikisBak(yon, sinirO) { if (this.cikis) return; this.cikis = { yon, sinirO, t: this.sure }; }
+  #kose(b, tol) { return this.a.koseler().every(([x, y]) => { const q = this.H.rota.izdusum(x, y, this.s, 25, 25); return q.s > b.s0 - tol && q.s < b.s1 + tol && q.o > b.o0 - tol && q.o < b.o1 + tol; }); }
+  #manevra() { const D = this.durum, v = this.a.vx, y = v > .15 ? 1 : v < -.15 ? -1 : 0; if (y && D.yy !== y) { if (D.yy != null) D.man = (D.man || 0) + 1; D.yy = y; } }
+  #gorev(g, dt) {
+    const a = this.a, D = this.durum, v = Math.abs(a.hiz), B = this.H.W.bays;
+    // park cebinden / kenardan çıkış sinyali
+    if (this.cikis) { const c = this.cikis; if (this.o < c.sinirO) { if (!this.sinyalVar(c.yon, 5)) this.hata('Çıkarken ' + (c.yon < 0 ? 'sol' : 'sağ') + ' sinyal vermedin', 10, 'cik' + this.s, 3); this.cikis = null; } else if (this.sure - c.t > 90) this.cikis = null; }
+    if (g.id === 'gobek') { if (this.s > g.son) this.tamam(g, 'Göbek dönüşü tamam.'); return; }
+    if (g.id === 'kalkis') {
+      if (!D.b) { D.b = 1; this.soyle('Hoş geldin. Emniyet kemerini tak, motoru çalıştır, el frenini indir. Kalkıştan önce sol sinyalini ver.'); this.#cikisBak(-1, 1.7); }
+      if (this.s > 185 || this.o < 1.2) this.tamam(g); return;
+    }
+    if (this.s < g.s) return; const kacti = this.s > g.son; if (!D.b) { D.b = 1; if (g.soz && !kacti) this.soyle(g.soz); }
+    if (kacti && g.id !== 'isik') { this.hata(g.ad + ' yapılmadı', 20, 'kac' + g.id); this.#sonraki(true); return; }
+    D.park = g.id !== 'isik' && this.o > 1.2; this.#manevra();
+    const dur = v < .4; D.t = dur ? (D.t || 0) + dt : 0; const kilit = a.elfreni || (a.otomatik && a.kod === 'P');
+    if (g.id === 'dik') {
+      const b = B.dik; D.park = this.s > 660 && this.s < 745 && (this.o > 3.2 || Math.abs(this.aci) > .3 || a.vx < -.1 || D.gir);
+      if (!D.sin && this.s > 672) { D.sin = 1; if (!this.sinyalVar(1, 12)) this.hata('Park öncesi sağ sinyal vermedin', 10); }
+      const ic = this.#kose(b, .06), dik = Math.abs(acf(this.aci - Math.PI / 2)) < .2; D.ic = ic; if (a.vx < -.2) D.gir = 1;
+      if (ic && dik && D.t > .8) { if (!kilit) { if (!D.el) { D.el = 1; this.soyle('Güzel. Şimdi el frenini çek.'); } } else { if ((D.man || 0) > 5) this.hata('Parkta fazla manevra yaptın', 5); this.#cikisBak(1, 3.2); this.tamam(g, 'Park tamam. Sağ sinyal ver, yolu kontrol et ve çık.'); } }
+      else if (ic && !dik && D.t > 1 && !D.duz) { D.duz = 1; this.soyle('Aracı cebin içinde düzelt.'); }
+    } else if (g.id === 'isik') {
+      if (this.trafik && this.s > 1575 && !D.z) { D.z = 1; this.zorla = 1; } if (this.s > 1580) this.zorla = null; if (this.s > g.son) this.tamam(g, 'Işık kontrolü tamam.');
+    } else if (g.id === 'fren') {
+      const b = B.fren; if (!D.sin && this.o > 1.3) { D.sin = 1; if (!this.sinyalVar(1, 8)) this.hata('Sağ sinyal vermedin', 5, 'frs'); }
+      if (!D.kom && this.s > 4563) { if (this.o < 1.3) { this.hata('Ani fren alanına girmedin', 10); } D.kom = this.sure; D.v = v; D.x = a.yol; this.olay.push({ t: 'dur' }); this.soyle('Dur!'); if (v < 24) this.hata('Ani fren için hızın düşüktü', 5); }
+      if (D.kom) { if (!D.tep && a.fren > .4) D.tep = this.sure - D.kom; if (dur) { const sn = this.sure - D.kom; D.sonuc = { tepki: D.tep || sn, mesafe: a.yol - D.x }; this.olay.push({ t: 'fren', ...D.sonuc }); if (sn > 3.2) this.hata('Fren tepkin geç kaldı', 10); this.#cikisBak(-1, 1.2); this.tamam(g, 'Tamam. Sol sinyal ver ve yola çık.'); } else if (this.sure - D.kom > 5) { this.hata('Ani fren yapmadın', 15); this.#sonraki(true); } }
+    } else if (g.id === 'paralel') {
+      const b = B.paralel; D.park = this.s > 4992 && (this.o > .9 || Math.abs(this.aci) > .12 || a.vx < -.1);
+      if (!D.sin && this.s > b.s0 - 4) { D.sin = 1; if (!this.sinyalVar(1, 12)) this.hata('Park öncesi sağ sinyal vermedin', 10); }
+      const ic = this.#kose(b, .1), duz = Math.abs(this.aci) < .1; D.ic = ic;
+      if (ic && duz && D.t > .8) { if (!kilit) { if (!D.el) { D.el = 1; this.soyle('Güzel. Şimdi el frenini çek.'); } } else { if ((D.man || 0) > 5) this.hata('Parkta fazla manevra yaptın', 5); this.#cikisBak(-1, 1.6); this.tamam(g, 'Park tamam. Sol sinyal ver, aynayı kontrol et ve çık.'); } }
+      else if (ic && !duz && D.t > 1 && !D.duz) { D.duz = 1; this.soyle('Aracı kaldırıma paralel hâle getir.'); }
+    } else if (g.id === 'yokus') {
+      const b = B.yokus; if (!D.sin && this.o > 1.4) { D.sin = 1; if (!this.sinyalVar(1, 8)) this.hata('Yanaşırken sağ sinyal vermedin', 5, 'yks'); }
+      if (!D.dur && dur && D.t > .6 && this.s > b.s0 - 4 && this.s < b.s1 + 8 && this.o > 1.2) { D.dur = 1; D.x = this.s; D.en = this.s; this.soyle(kilit ? 'Tamam. Şimdi yokuşta kalkış yap.' : 'El frenini çek, sonra kalkış yap.'); }
+      if (D.dur) { D.en = Math.min(D.en, this.s); if (kilit) D.el = 1; if (D.x - D.en > .45) this.hata('Yokuşta geri kaçırdın', 15, 'kaydi', 60); if (this.s > D.x + 4) { if (!D.el) this.hata('Yokuşta el freni kullanmadın', 5); this.#cikisBak(-1, 1.2); this.tamam(g, 'Kalkış tamam. Sol sinyalle yola çık.'); } }
+    } else if (g.id === 'geri') {
+      const b = B.geri; if (!D.sin && this.o > 1.4) { D.sin = 1; if (!this.sinyalVar(1, 8)) this.hata('Cebe girerken sağ sinyal vermedin', 5, 'gers'); }
+      if (!D.dur && dur && D.t > .5 && this.s > b.s1 - 17 && this.s < b.s1 + 3 && this.o > 1.8) { D.dur = 1; D.x = this.s; this.soyle('Şimdi geri vitese tak. Aynalara bakarak yirmi beş metre düz geri gel.'); }
+      if (D.dur) { D.mesafe = Math.max(0, D.x - this.s); if (a.vx < -.2 && (this.o < 2.3 || this.o > 4.2)) this.hata('Geri giderken çizgiden taştın', 5, 'cizgi', 8); if (D.mesafe >= 25) { if (!D.yet) { D.yet = 1; this.soyle('Yeterli, dur.'); } if (dur) { this.#cikisBak(-1, 1.4); this.tamam(g, 'Tamam. Sol sinyal ver ve yola çık.'); } } if (this.s > D.x + 6) { this.hata('Geri gitme tamamlanmadı', 15); this.#sonraki(true); } }
+    } else if (g.id === 'bitis') {
+      if (dur && D.t > .8 && this.o > 2.2 && Math.abs(this.aci) < .15) { if (!D.sin) { D.sin = 1; if (!this.sinyalVar(1, 12)) this.hata('Dururken sağ sinyal vermedin', 10); } if (!kilit) { if (!D.el) { D.el = 1; this.soyle('El frenini çek.'); } } else if (a.motor) { if (!D.mo) { D.mo = 1; this.soyle('Motoru kapat.'); } } else { this.tamam(g); this.bitir(); } }
+    }
+  }
+  sonrakiler() {                         // HUD: bir sonraki dönüş ya da görev
+    const L = []; for (const d of this.donus) if (!d.bak && this.s < d.son && this.kapi <= d.s && d.s - this.s < 1200) { L.push({ s: d.s, ok: d.ok, ad: d.ad }); break; }
+    const g = this.sirali[this.gi]; if (g && g.id !== 'kalkis' && g.id !== 'gobek') { const h = { dik: 696, isik: 1648, fren: 4550, paralel: 5020, yokus: 5178, geri: 5404, bitis: 6426 }[g.id]; L.push({ s: h, ok: g.id === 'isik' ? 'isik' : g.id === 'fren' ? 'fren' : g.id === 'geri' ? 'geri' : g.id === 'yokus' ? 'yokus' : g.id === 'bitis' ? 'bitis' : 'park', ad: g.ad, gorev: g.id }); }
+    L.sort((a, b) => a.s - b.s); return L;
+  }
+}

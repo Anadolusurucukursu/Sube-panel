@@ -71,6 +71,10 @@ body:not(.suruyor) .hud,body:not(.suruyor) #kumanda{visibility:hidden;opacity:0}
 #kume .v{font-size:25px;font-weight:700;color:#ffb14a;min-width:30px;text-align:center}
 #kume .d{width:74px;height:7px;border-radius:4px;background:#39434d;overflow:hidden}
 #kume .d i{display:block;height:100%;width:0;background:#e8edf1}
+#kume .y{display:grid;justify-items:center;width:62px}#kume .y svg{width:50px;height:50px}#kume .y small{font-size:15px;line-height:1.1;font-weight:600;color:#fff;white-space:nowrap}
+.yay path{fill:none;stroke:#39434d;stroke-width:7}.yay .sol,.yay .sag{stroke:#ffb14a;stroke-dasharray:100 100;stroke-dashoffset:100}
+#km-w circle{fill:none;stroke:#e8edf1;stroke-width:6}#km-w path{stroke:#e8edf1;stroke-width:6}#km-w .ust{stroke:var(--tur);stroke-width:9}
+#kume .pd{display:flex;gap:5px;align-self:stretch;align-items:center}#kume .pd span{width:8px;height:48px;border-radius:4px;background:#39434d;display:flex;align-items:flex-end;overflow:hidden}#kume .pd i{display:block;width:100%;height:0;background:#ff5a5f}#kume .pd #km-g{background:#38c47c}
 .limit{width:46px;height:46px;border-radius:50%;border:6px solid var(--kir);background:#fff;color:#111;display:grid;place-items:center;font-weight:700;font-size:20px;line-height:1}
 .limit.asti{animation:asti .5s infinite alternate}
 @keyframes asti{to{background:#ffd3d3}}
@@ -92,6 +96,8 @@ kbd{font:600 13px/20px "Barlow Semi Condensed",Arial,sans-serif;padding:0 5px;bo
 .dok kbd,.dok .yalniztus{display:none}
 #direksiyon{display:none;pointer-events:auto;position:absolute;left:calc(14px + var(--sol));bottom:calc(12px + var(--alt));width:176px;height:176px;touch-action:none;cursor:grab;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
 #direksiyon svg{width:100%;height:100%;will-change:transform}
+#direksiyon .yay{position:absolute;inset:0;pointer-events:none;will-change:auto}#direksiyon .yay path{stroke-width:5;stroke:rgba(255,255,255,.3)}#direksiyon .yay .sol,#direksiyon .yay .sag{stroke:#ffb14a;stroke-width:6}
+#dir-yazi{position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);pointer-events:none;padding:0 9px;border-radius:8px;background:rgba(16,22,29,.86);color:#fff;font-weight:600;font-size:15px;line-height:21px;white-space:nowrap}
 .dir #direksiyon{display:block}
 #pedallar{display:none;position:absolute;right:calc(14px + var(--sag));bottom:calc(12px + var(--alt));gap:12px;align-items:end}
 .dok #pedallar{display:flex}
@@ -132,7 +138,7 @@ kbd{font:600 13px/20px "Barlow Semi Condensed",Arial,sans-serif;padding:0 5px;bo
 body:not(.dok) #harita{position:fixed;right:calc(14px + var(--sag));bottom:calc(84px + var(--alt))}
 body:not(.dok) #soz{bottom:auto;top:calc(74px + var(--ust));max-width:min(680px,calc(100% - 550px))}
 .dok #hazirlik h2,.dok #hazirlik .ok,.dok #hazirlik button:not(.ok):not([hidden]) ~ button{display:none}
-.dok #kume .v,.dok #kume .d{display:none}
+.dok #kume .v,.dok #kume .d,.dok #kume .y,.dok #kume .pd{display:none}
 .dok.dik #kume{gap:9px;padding:4px 10px}.dok.dik #kume b{font-size:30px;min-width:36px}.dok.dik #kume .limit{width:42px;height:42px;font-size:18px;border-width:5px}
 .dok.dik #kamsec svg{display:none}.dok.dik #kamsec button{padding:0 12px;font-size:16px}
 .dok:not(.dik) #yon{max-width:212px}
@@ -265,10 +271,10 @@ details[open] summary::after{transform:rotate(225deg);margin-top:5px}
       <button data-is="kemer">Kemeri tak<kbd>B</kbd></button><button data-is="kontak">Motoru çalıştır<kbd>I</kbd></button><button data-is="sol">Sol sinyal ver<kbd>Q</kbd></button><button data-is="ileri"><span id="h-vites">Vitesi D’ye al</span><kbd>F</kbd></button><button data-is="elf">El frenini indir<kbd>Boşluk</kbd></button></div>
     <div class="hud" id="buyuk" hidden></div>
     <div class="hud" id="soz" role="status" hidden></div>
-    <div class="hud" id="kume"><b id="km-h">0</b><div><div class="d"><i id="km-d"></i></div><small>km/sa</small></div><span class="v" id="km-v">P</span><span class="limit" id="km-l">50</span></div>
+    <div class="hud" id="kume"><b id="km-h">0</b><div><div class="d"><i id="km-d"></i></div><small>km/sa</small></div><span class="v" id="km-v">P</span><span class="limit" id="km-l">50</span><span class="y"><svg class="yay" viewBox="-50 -50 100 100" aria-hidden="true"><path d="M-31.8 31.8A45 45 0 1 1 31.8 31.8"/><path class="sol" pathLength="100" d="M0-45A45 45 0 0 0-31.8 31.8"/><path class="sag" pathLength="100" d="M0-45A45 45 0 0 1 31.8 31.8"/><g id="km-w"><circle r="29"/><path d="M-29 1H29M0 1V29"/><path class="ust" d="M0-34V-24"/></g></svg><small id="km-dy">düz</small></span><span class="pd" aria-hidden="true"><span><i id="km-f"></i></span><span><i id="km-g"></i></span></span></div>
   </div>
   <div id="kumanda">
-    <div id="direksiyon" role="slider" aria-label="Direksiyon" aria-valuemin="-504" aria-valuemax="504" aria-valuenow="0"><svg viewBox="0 0 200 200" id="dir-svg"><circle cx="100" cy="100" r="86" fill="none" stroke="#0d1013" stroke-width="22"/><circle cx="100" cy="100" r="86" fill="none" stroke="#2a2f35" stroke-width="15"/><path d="M100 100 20 92v18l60 12zM100 100l80-8v18l-60 12zM88 118h24l-5 66H93z" fill="#1b2026"/><path d="M24 96l54 5M176 96l-54 5" stroke="#b9c1c8" stroke-width="4"/><circle cx="100" cy="103" r="29" fill="#22282f"/><path d="M100 86l11 17-11 17-11-17z" fill="none" stroke="#cfd6dc" stroke-width="5"/><path d="M94 7h12v14H94z" fill="#e4572e"/></svg></div>
+    <div id="direksiyon" role="slider" aria-label="Direksiyon" aria-valuemin="-486" aria-valuemax="486" aria-valuenow="0"><svg viewBox="0 0 200 200" id="dir-svg"><circle cx="100" cy="100" r="86" fill="none" stroke="#0d1013" stroke-width="22"/><circle cx="100" cy="100" r="86" fill="none" stroke="#2a2f35" stroke-width="15"/><path d="M100 100 20 92v18l60 12zM100 100l80-8v18l-60 12zM88 118h24l-5 66H93z" fill="#1b2026"/><path d="M24 96l54 5M176 96l-54 5" stroke="#b9c1c8" stroke-width="4"/><circle cx="100" cy="103" r="29" fill="#22282f"/><path d="M100 86l11 17-11 17-11-17z" fill="none" stroke="#cfd6dc" stroke-width="5"/><path d="M94 7h12v14H94z" fill="#e4572e"/></svg><svg class="yay" viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-68.6 68.6A97 97 0 1 1 68.6 68.6"/><path class="sol" pathLength="100" d="M0-97A97 97 0 0 0-68.6 68.6"/><path class="sag" pathLength="100" d="M0-97A97 97 0 0 1 68.6 68.6"/></svg><span id="dir-yazi">düz</span></div>
     <div id="dugmeler">
       <div class="g" id="g-vites"></div>
       <div class="g"><button class="sinyal" id="b-sol" aria-label="Sol sinyal"><kbd>Q</kbd><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 4v5h10v6H11v5L3 12z"/></svg></button><button id="b-dortlu" aria-label="Dörtlü flaşör"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 4 21 20H3zM12 10.5l4 6.8H8z"/></svg></button><button class="sinyal" id="b-sag" aria-label="Sağ sinyal"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 4v5H3v6h10v5l8-8z"/></svg><kbd>E</kbd></button></div>

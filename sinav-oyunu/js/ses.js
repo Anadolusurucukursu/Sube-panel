@@ -43,7 +43,9 @@ export class Ses {
   #zemin() {
     const C = this.ctx, Z = this.z = {}, zin = (kaynak, tip, fr, q = .7) => { const f = C.createBiquadFilter(), g = C.createGain(); f.type = tip; f.frequency.value = fr; f.Q.value = q; g.gain.value = 0; kaynak.connect(f).connect(g).connect(this.ana); return { f, g }; };
     const p = this.#gurultu(3.1, 1), w = this.#gurultu(2.3);
-    Z.yol = zin(p, 'lowpass', 300); Z.ruzgar = zin(w, 'bandpass', 900, .4); Z.lastik = zin(w, 'bandpass', 1050, 7); Z.lastik2 = zin(w, 'bandpass', 1530, 9); Z.sehir = zin(p, 'lowpass', 190);
+    Z.yol = zin(p, 'lowpass', 300); Z.ruzgar = zin(w, 'bandpass', 900, .4); Z.lastik = zin(w, 'bandpass', 1050, 7); Z.lastik2 = zin(w, 'bandpass', 1530, 9); Z.sehir = zin(p, 'lowpass', 190); Z.surt = zin(w, 'bandpass', 560, 1.3);
+    // elektrikli direksiyonun ince uğultusu
+    Z.eps = C.createOscillator(); Z.eps.type = 'triangle'; Z.eps.frequency.value = 240; Z.epsg = C.createGain(); Z.epsg.gain.value = 0; Z.eps.connect(Z.epsg).connect(this.ana); Z.eps.start();
     Z.gecen = zin(p, 'bandpass', 420, .5); if (C.createStereoPanner) { Z.pan = C.createStereoPanner(); Z.gecen.g.disconnect(); Z.gecen.g.connect(Z.pan).connect(this.ana); }
   }
 
@@ -56,7 +58,9 @@ export class Ses {
     k(M.bp.frequency, 1250 + rpm * .22); k(M.tg.gain, sus * (a.motor ? (ic ? .035 : .16) * (.75 + yuk * .7) * kis(1.25 - rpm / 6000, .4, 1.2) : 0), .06);
     k(M.tu.frequency, 1400 + rpm * .9); k(M.tug.gain, sus * (a.motor ? .0035 * yuk * kis((rpm - 1400) / 1800, 0, 1) : 0), .15);
     const h = v / 14; k(Z.yol.f.frequency, 160 + v * 26); k(Z.yol.g.gain, sus * Math.min(.5, .3 * Math.pow(h, 1.25)) * (ic ? 1 : .8)); k(Z.ruzgar.g.gain, sus * Math.min(.05, .012 * h * h));
-    const kay = v > 1.5 ? kis(((a.kayma || 0) - .13) * 7, 0, 1) + (a.fren > .85 && a.ax < -6.5 ? .5 : 0) : 0; k(Z.lastik.g.gain, sus * Math.min(1, kay) * .22, .04); k(Z.lastik2.g.gain, sus * Math.min(1, kay) * .12, .04); k(Z.lastik.f.frequency, 880 + v * 16);
+    // lastik: tutunmanın üçte ikisinden sonra ötmeye başlar, ABS çalışınca kesik kesik öter; dururken direksiyon çevrilince asfalta sürter
+    const kay = v > 1.5 ? kis(((a.kayma || 0) - .64) * 3.2, 0, 1) + (a.abs ? (Math.sin(t * 69) > 0 ? .55 : .15) : 0) : 0, cev = kis(Math.abs(a.dirV || 0) / 420, 0, 1), sur = cev * kis(1 - v / 1.3, 0, 1);
+    k(Z.surt.g.gain, sus * sur * (ic ? .055 : .1), .03); k(Z.surt.f.frequency, 420 + cev * 320); k(Z.eps.frequency, 190 + cev * 210, .04); k(Z.epsg.gain, sus * (a.motor ? cev * (ic ? .011 : .003) : 0), .04); k(Z.lastik.g.gain, sus * Math.min(1, kay) * .22, .04); k(Z.lastik2.g.gain, sus * Math.min(1, kay) * .12, .04); k(Z.lastik.f.frequency, 880 + v * 16);
     k(Z.sehir.g.gain, sus * (ic ? .05 : .1), .4);
     const g = d.gecen; k(Z.gecen.g.gain, sus * (g ? kis(.32 * g.v / 10 * Math.pow(4 / Math.max(3, g.d), 1.5), 0, .35) * (ic ? .55 : 1) : 0), .08); if (Z.pan && g) k(Z.pan.pan, kis(g.yan / 8, -.9, .9), .08);
     // park sensörü
@@ -79,6 +83,7 @@ export class Ses {
       case 'mars': for (let i = 0; i < 6; i++) { v(320, 1.6, .09, .9, i * .11); v(900, 2, .05, .3, i * .11 + .03); } break;
       case 'stop': v(140, 1, .25, 1.4); v(90, 1, .3, 1.2, .08); break;
       case 'carp': v(170, .8, .3, 2.2 * g); v(1100, .8, .18, .8 * g); v(2600, 1.2, .25, .35 * g, .02); break;
+      case 'dayandi': v(130, 1, .09, .55); v(520, 2, .03, .16); break;
       case 'duba': v(520, 1.6, .1, 1.1); v(1500, 2, .05, .4, .05); break;
       case 'bordur': v(110, .9, .16, 1.6 * g); break;
       case 'hata': b(330, .16, .13, 'triangle'); setTimeout(() => b(247, .26, .13, 'triangle'), 150); break;

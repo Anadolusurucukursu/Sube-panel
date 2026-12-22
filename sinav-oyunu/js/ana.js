@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { Harita } from './harita.js';
 import { Araba, CLIO } from './fizik.js';
+import { Ayak, gerekenFren } from './ayak.js';
 import { Trafik } from './trafik.js';
 import { Sinav, GOREV } from './sinav.js';
 import { Oto } from './oto.js';
@@ -11,7 +12,7 @@ import { Ses, Anlatici } from './ses.js';
 
 const $ = q => document.querySelector(q), G = document.body, V3 = THREE.Vector3;
 const kis = (v, a, b) => v < a ? a : v > b ? b : v, acf = a => Math.atan2(Math.sin(a), Math.cos(a)), yak = (a, b, k) => a + (b - a) * Math.min(1, k);
-const dokun = matchMedia('(pointer: coarse)').matches;
+const dokun = matchMedia('(pointer: coarse)').matches, sakin = matchMedia('(prefers-reduced-motion: reduce)');   // sakin: kullanıcı cihazında hareketi azaltmışsa kamera sallanmaz
 
 /* ------------------------------------------------------------------ ayarlar */
 const KAYIT = 'sinav-oyunu-ayar';
@@ -83,15 +84,17 @@ function cizgiCiz() {
 }
 
 /* ---------------------------------------------------------------------- girdi */
-const tus = new Set(), pedal = { gaz: 0, fren: 0, kav: 0 }, tek = { tut: null, aci: 0, son: 0 }; let kg = 0, kf = 0, bekVites = null, kolAcik = 0, arkaya = false;
+const tus = new Set(), pedal = { gaz: 0, fren: 0, kav: 0 }, tek = { tut: null, aci: 0, son: 0 }, ayak = new Ayak(); let bekVites = null, kolAcik = 0, arkaya = false, kolda = false;
 const bas = (...k) => k.some(q => tus.has(q));
 function girdi(dt) {
   if (O) return O.girdi(dt);
   let yon = (bas('ArrowLeft', 'KeyA') ? 1 : 0) - (bas('ArrowRight', 'KeyD') ? 1 : 0), aci = tek.tut != null ? tek.aci : null, gaz = pedal.gaz, fren = pedal.fren, kav = pedal.kav;
-  kg = bas('ArrowUp', 'KeyW') ? Math.min(1, Math.max(kg, .28) + dt * .62) : 0; kf = bas('ArrowDown', 'KeyS') ? Math.min(1, Math.max(kf, .3) + dt * 1.7) : 0; gaz = Math.max(gaz, kg); fren = Math.max(fren, kf); if (bas('ShiftLeft', 'ShiftRight')) kav = 1;
-  try { for (const p of navigator.getGamepads?.() || []) { if (!p || p.mapping !== 'standard') continue; const x = p.axes[0] || 0; if (Math.abs(x) > .1 && !yon) yon = -Math.sign(x) * ((Math.abs(x) - .1) / .9) ** 1.4; gaz = Math.max(gaz, p.buttons[7]?.value || 0); fren = Math.max(fren, p.buttons[6]?.value || 0); if (p.buttons[4]?.pressed) kav = 1; } } catch { /* oyun kolu yok */ }
+  // W ve S gerçek bir ayak gibi basar; önde duran araç ya da kırmızı ışık çok yakınsa fren hemen dibe iner
+  let durma = 99; for (const q of T.isik) { const x = q.s - 6.03 - S.s; if (q.durum !== 'y' && x > -1 && x < durma) durma = x; }
+  ayak.bas(dt, bas('ArrowUp', 'KeyW'), bas('ArrowDown', 'KeyS'), a, !!S.durum.kom || gerekenFren(a, a.trafik, durma) > 3.4); gaz = Math.max(gaz, ayak.gaz); fren = Math.max(fren, ayak.fren); if (bas('ShiftLeft', 'ShiftRight')) kav = 1; if (yon || aci != null) kolda = false;
+  let pad = false; try { for (const p of navigator.getGamepads?.() || []) { if (!p || p.mapping !== 'standard') continue; pad = true; const x = p.axes[0] || 0; if (Math.abs(x) > .1 && !yon && aci == null) { yon = -Math.sign(x) * ((Math.abs(x) - .1) / .9) ** 1.4; kolda = true; } gaz = Math.max(gaz, p.buttons[7]?.value || 0); fren = Math.max(fren, p.buttons[6]?.value || 0); if (p.buttons[4]?.pressed) kav = 1; } } catch { /* oyun kolu yok */ } if (!pad) kolda = false;
   if (bekVites != null) { kav = 1; if (a.kavrama > .7) { a.vitesAl(bekVites); bekVites = null; } }
-  return { gaz, fren, kavrama: kav, kavramaHiz: a.vx < 1.5 ? .85 : 2.4, yon, aci };
+  return { gaz, fren, kavrama: kav, kavramaHiz: a.vx < 1.5 ? .85 : 2.4, yon, aci, kol: kolda };
 }
 function vitesSec(k) {                   // k: P R N D ya da -1..5
   if (izle) return; if (a.otomatik) { a.kodAl(k); return; }
@@ -103,7 +106,7 @@ const is = {
 };
 const sinyal = y => { a.sinyal = a.sinyal === y ? 0 : y; kolAcik = 0; ses.cal('dugme'); };
 const TUS = { KeyB: 'kemer', KeyI: 'kontak', KeyQ: 'sol', KeyE: 'sag', Space: 'elf', KeyX: 'dortlu', KeyH: 'korna', KeyC: 'kamera' };
-const TUSAD = [['W S', 'Gaz ve fren (ok tuşları da olur)'], ['A D', 'Direksiyon'], ['Q E', 'Sol ve sağ sinyal'], ['F N R P', 'İleri, boş, geri, park'], ['Shift + 1–5', 'Manuelde debriyaj ve vites'], ['Boşluk', 'El freni'], ['C', 'İçeriden / dışarıdan'], ['V', 'Arkaya bak (basılı tut)'], ['B I X H', 'Kemer, kontak, dörtlü, korna'], ['Esc', 'Duraklat'], ['Fare', 'Sürükleyerek etrafa bak']];
+const TUSAD = [['W S', 'Gaz ve fren (ok tuşları da olur)'], ['A D', 'Direksiyon (geri giderken ters tuşla topla)'], ['Q E', 'Sol ve sağ sinyal'], ['F N R P', 'İleri, boş, geri, park'], ['Shift + 1–5', 'Manuelde debriyaj ve vites'], ['Boşluk', 'El freni'], ['C', 'İçeriden / dışarıdan'], ['V', 'Arkaya bak (basılı tut)'], ['B I X H', 'Kemer, kontak, dörtlü, korna'], ['Esc', 'Duraklat'], ['Fare', 'Sürükleyerek etrafa bak']];
 
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -117,13 +120,14 @@ addEventListener('blur', () => { tus.clear(); arkaya = false; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { tus.clear(); if (durum === 'oyun') mola(true); ses.beklet(true); } else if (durum === 'oyun') ses.beklet(false); });
 
 // ekrandaki direksiyon: parmağın çevirdiği açı kadar döner, bırakınca araç yürürken kendisi toplar
+const PEDAL = { gaz: 1.25, fren: 1.5 };   // ekrandaki pedalın ilk yarısı yumuşaktır
 {
   const el = $('#direksiyon'), ac = e => { const k = el.getBoundingClientRect(); return Math.atan2(e.clientY - k.top - k.height / 2, e.clientX - k.left - k.width / 2); };
   el.addEventListener('pointerdown', e => { if (izle) return; e.preventDefault(); el.setPointerCapture(e.pointerId); tek.tut = e.pointerId; tek.son = ac(e); tek.aci = a.dir; });
-  el.addEventListener('pointermove', e => { if (tek.tut !== e.pointerId) return; const q = ac(e), d = acf(q - tek.son); tek.son = q; tek.aci = kis(tek.aci - d * 57.2958, -504, 504); });
+  el.addEventListener('pointermove', e => { if (tek.tut !== e.pointerId) return; const q = ac(e), d = acf(q - tek.son); tek.son = q; tek.aci = kis(tek.aci - d * 57.2958, -CLIO.direksiyonTur, CLIO.direksiyonTur); });
   const bit = e => { if (tek.tut === e.pointerId) tek.tut = null; }; el.addEventListener('pointerup', bit); el.addEventListener('pointercancel', bit); el.addEventListener('lostpointercapture', bit);
   for (const [id, ad] of [['p-gaz', 'gaz'], ['p-fren', 'fren'], ['p-kav', 'kav']]) {
-    const p = $('#' + id), ol = e => { const k = p.getBoundingClientRect(); pedal[ad] = ad === 'kav' ? 1 : kis(1.12 - (e.clientY - k.top) / k.height * .95, .15, 1); };
+    const p = $('#' + id), ol = e => { const k = p.getBoundingClientRect(); pedal[ad] = ad === 'kav' ? 1 : kis(1.12 - (e.clientY - k.top) / k.height * .95, .15, 1) ** PEDAL[ad]; };
     p.addEventListener('pointerdown', e => { e.preventDefault(); p.setPointerCapture(e.pointerId); ol(e); }); p.addEventListener('pointermove', e => { if (p.hasPointerCapture(e.pointerId)) ol(e); });
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) p.addEventListener(t, () => { pedal[ad] = 0; });
   }
@@ -131,7 +135,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { tus
 }
 
 /* --------------------------------------------------------------------- kamera */
-const bak = { yaw: 0, pit: 0, t: 9, oto: 0 }, yor = { yaw: 0, pit: .27, uz: 5.9, t: 9, th: 0, pUz: 8.2, pPit: .72, pYaw: .5, y: 0 }, sars = { g: 0, t: 0 }; let egik = 0, geriY = 0;
+const bak = { yaw: 0, pit: 0, t: 9, oto: 0 }, yor = { yaw: 0, pit: .27, uz: 5.9, t: 9, th: 0, pUz: 8.2, pPit: .72, pYaw: .5, y: 0 }, sars = { g: 0, t: 0 }, kafa = { x: 0, vx: 0, z: 0, vz: 0 }; let egik = 0, geriY = 0;
 {
   const par = new Map(); let ara = 0;
   tuval.addEventListener('pointerdown', e => { tuval.focus({ preventScroll: true }); tuval.setPointerCapture(e.pointerId); par.set(e.pointerId, [e.clientX, e.clientY]); ara = 0; });
@@ -157,17 +161,21 @@ function yerlesik(k, x, y, z, yaw, pit, takip = 1) { // kamerayı araç gövdesi
 function engel(x0, y0, x1, y1) {        // araçla dış kamera arasında duvar/bina varsa görüş mesafesi oranı
   let en = 1; const dx = x1 - x0, dy = y1 - y0; for (const e of H.yakin((x0 + x1) / 2, (y0 + y1) / 2, 9)) { if (e.t !== 1) continue; const ex = e.bx - e.ax, ey = e.by - e.ay, d = dx * ey - dy * ex; if (Math.abs(d) < 1e-6) continue; const t = ((e.ax - x0) * ey - (e.ay - y0) * ex) / d, u = ((e.ax - x0) * dy - (e.ay - y0) * dx) / d; if (t > .05 && t < en && u > -.02 && u < 1.02) en = t; } return en;
 }
+function kafaSalla(dt) {                // sürücünün başı: frende öne, gazda arkaya, virajda dışa gider ve geri gelir
+  if (sakin.matches) { sars.g = kafa.x = kafa.z = 0; return; } const h = dt / 2, X = kis(-a.ax * .0075, -.05, .075), Z = kis(a.ay * .004, -.035, .035); for (let i = 0; i < 2; i++) { kafa.vx += ((X - kafa.x) * 150 - kafa.vx * 13) * h; kafa.x += kafa.vx * h; kafa.vz += ((Z - kafa.z) * 120 - kafa.vz * 12) * h; kafa.z += kafa.vz * h; }
+}
 function kameraKur(dt) {
+  if (a.abs) sars.g = Math.max(sars.g, .16); kafaSalla(dt);
   const en = kam.aspect, v = Math.abs(a.vx); bak.t += dt; yor.t += dt; sars.g *= Math.exp(-dt * 5); sars.t += dt * 60; const sx = Math.sin(sars.t * 1.3) * sars.g, sy = Math.cos(sars.t * 1.7) * sars.g;
   if (kamera === 'ic' && durum !== 'menu') {
     if (bak.t > 1.3 && (v > 1.2 || bak.t > 6)) { bak.yaw = yak(bak.yaw, 0, dt * 3.2); bak.pit = yak(bak.pit, 0, dt * 3.2); }
-    bak.oto = yak(bak.oto, a.vites === -1 ? 0 : kis(a.dir / 504, -1, 1) * .52 * kis(v / 3, .25, 1), dt * 3); geriY = yak(geriY, arkaya ? 1 : 0, dt * 7);
-    const yaw = kis(bak.yaw + bak.oto, -2.9, 2.4) * (1 - geriY) - 2.62 * geriY, don = Math.abs(yaw), z = -.36 + (yaw < 0 ? .13 * kis(don - .6, 0, 1.4) : -.05 * kis(don - .5, 0, 1)), x = -.33 - a.ax * .004 + .1 * kis(don - 1.2, 0, 1);
-    kam.fov = en > 1.5 ? 57 : en > 1 ? 62 : 74; yerlesik(kam, x, 1.165 + sy * .02 - Math.abs(sx) * .01, z - a.ay * .003 + sx * .02, yaw, bak.pit - .075 - .03 * geriY + sy * .01, .45);
+    bak.oto = yak(bak.oto, a.vites === -1 ? 0 : kis(a.dir / CLIO.direksiyonTur, -1, 1) * .6 * kis(v / 3, .25, 1), dt * 3); geriY = yak(geriY, arkaya ? 1 : 0, dt * 7);
+    const yaw = kis(bak.yaw + bak.oto, -2.9, 2.4) * (1 - geriY) - 2.62 * geriY, don = Math.abs(yaw), z = -.36 + (yaw < 0 ? .13 * kis(don - .6, 0, 1.4) : -.05 * kis(don - .5, 0, 1)), x = -.33 + kafa.x + .1 * kis(don - 1.2, 0, 1);
+    kam.fov = en > 1.5 ? 57 : en > 1 ? 62 : 74; yerlesik(kam, x, 1.165 + sy * .02 - Math.abs(sx) * .01, z + kafa.z + sx * .02, yaw, bak.pit - .075 - kafa.x * .16 - .03 * geriY + sy * .01, .55);
   } else {
     const menu = durum === 'menu' || durum === 'yukle', P = parkta(), yol = P ? H.rota.nokta(S.s).th : a.th; if (menu) { yor.y += dt * .07; }
-    if (!P && yor.t > 2.5 && v > 2) { yor.yaw = yak(yor.yaw, 0, dt * 2); } yor.th += acf(yol - yor.th) * Math.min(1, dt * (P ? 2.2 : 3.4)); yor.k = yak(yor.k ?? 0, P ? 1 : 0, dt * 2.6);
-    const yaw = menu ? 2.45 + Math.sin(yor.y) * .5 : yor.yaw * (1 - yor.k) + yor.pYaw * yor.k, basik = !menu && basikEkran(), pit = menu ? .16 + .06 * Math.sin(yor.y * .7) : (yor.pit + (basik ? .05 : 0)) * (1 - yor.k) + yor.pPit * yor.k; let uz = (menu ? 6.3 : (yor.uz + v * .035) * (1 - yor.k) + yor.pUz * yor.k) * (en < 1 ? 1.3 : basik ? 1.45 - .25 * yor.k : 1);
+    if (!P && yor.t > 2.5 && v > 2) { yor.yaw = yak(yor.yaw, 0, dt * 2); } yor.th += acf(yol - yor.th) * Math.min(1, dt * (P ? 2.2 : 3.4)); yor.k = yak(yor.k ?? 0, P ? 1 : 0, dt * 2.6); yor.iv = yak(yor.iv ?? 0, a.ax, dt * 2.5);
+    const yaw = menu ? 2.45 + Math.sin(yor.y) * .5 : yor.yaw * (1 - yor.k) + yor.pYaw * yor.k, basik = !menu && basikEkran(), pit = menu ? .16 + .06 * Math.sin(yor.y * .7) : (yor.pit + (basik ? .05 : 0)) * (1 - yor.k) + yor.pPit * yor.k; let uz = (menu ? 6.3 : (yor.uz + v * .035 + kis(yor.iv * .09, -.55, .4)) * (1 - yor.k) + yor.pUz * yor.k) * (en < 1 ? 1.3 : basik ? 1.45 - .25 * yor.k : 1);
     const th = yor.th - yaw, tx = a.x + Math.cos(a.th) * .15, ty = a.y + Math.sin(a.th) * .15, ty3 = a.gy + .95 - .35 * yor.k, c = Math.cos(pit) * uz; if (pit < 1) uz *= Math.max(.42, engel(tx, ty, tx - Math.cos(th) * c, ty - Math.sin(th) * c) - .04); const c2 = Math.cos(pit) * uz, X = tx - Math.cos(th) * c2 + sx * .06, Y = ty - Math.sin(th) * c2;
     kam.fov = en < 1 ? 60 : 50; kam.position.set(X, Math.max(H.h(X, Y) + .45, ty3 + Math.sin(pit) * uz + sy * .06), -Y); kam.up.set(0, 1, 0); kam.lookAt(tx, ty3, -ty); kam.updateMatrixWorld();
   }
@@ -209,7 +217,7 @@ function boyut() {
 new ResizeObserver(() => boyut()).observe(sahneE); addEventListener('resize', boyut);
 
 /* ------------------------------------------------------------------- simülasyon */
-let lamT = 0, tirT = 0;
+let lamT = 0, tirT = 0, ipucu = false;
 function adim(dt) {
   T.isikGuncelle(dt, S.s, S.zorla); T.adim(dt, a); a.trafik = T.arac.filter(v => v.yol); a.adim(dt, girdi(dt)); S.adim(dt);
   for (const e of a.olay) aracOlay(e); a.olay.length = 0; for (const e of S.olay) sinavOlay(e); S.olay.length = 0;
@@ -220,7 +228,7 @@ function adim(dt) {
 }
 function aracOlay(e) {
   if (e.t === 'devir') { D.devir(e); if (durum === 'oyun') ses.cal('duba'); return; } if (durum !== 'oyun') return;
-  if (e.t === 'kontak') ses.cal(e.a ? 'mars' : 'dugme'); else if (e.t === 'vites') ses.cal('vites'); else if (e.t === 'dis') ses.cal('disli'); else if (e.t === 'uyari') bildir(e.m); else if (e.t === 'stop') { ses.cal('stop'); sars.g = .6; if (mod === 'serbest') bildir('Motor stop etti'); altyazi('Motor stop etti. Debriyaja bas ve yeniden çalıştır.'); }
+  if (e.t === 'kontak') ses.cal(e.a ? 'mars' : 'dugme'); else if (e.t === 'vites') { ses.cal('vites'); if (a.vites === -1 && !izle && !ipucu) { ipucu = true; bildir('Geri giderken direksiyon kendiliğinden toplanmaz, sen düzelt'); } } else if (e.t === 'dayandi') ses.cal('dayandi'); else if (e.t === 'dis') ses.cal('disli'); else if (e.t === 'uyari') bildir(e.m); else if (e.t === 'stop') { ses.cal('stop'); sars.g = .6; if (mod === 'serbest') bildir('Motor stop etti'); altyazi('Motor stop etti. Debriyaja bas ve yeniden çalıştır.'); }
   else if (e.t === 'carpma') { ses.cal('carp', kis(e.siddet / 4, .2, 1)); sars.g = Math.max(sars.g, kis(e.siddet * .4, .2, 1.6)); }
 }
 function sinavOlay(e) {
@@ -232,7 +240,7 @@ function sinavOlay(e) {
   else if (e.t === 'bitti') setTimeout(() => { if (durum === 'oyun') sonuc(e.gecti); }, izle ? 2500 : 900);
 }
 function yerlestir(s, o) {               // aracı güzergâhta verilen yere koy; kemer, motor ve vites türü korunur
-  const { kemer, motor, otomatik } = a, p = H.rota.nokta(s, o); a.kur(p.x, p.y, p.th); Object.assign(a, { kemer, motor, otomatik }); if (motor) a.we = 95; Object.assign(S, { s, o, sEski: s, disarida: false, serit: null, cikis: null, uzak: 0 }); S.bek = {}; yor.th = p.th; basS = a.yol; kalkti = false;
+  const { kemer, motor, otomatik } = a, p = H.rota.nokta(s, o); a.kur(p.x, p.y, p.th); Object.assign(a, { kemer, motor, otomatik }); if (motor) a.we = 95; Object.assign(S, { s, o, sEski: s, disarida: false, serit: null, cikis: null, uzak: 0 }); S.bek = {}; ayak.sifirla(); Object.assign(kafa, { x: 0, vx: 0, z: 0, vz: 0 }); yor.th = p.th; basS = a.yol; kalkti = false;
 }
 function yolaKoy() { let s = Math.max(3, S.s); for (let k = 0; k < 12; k++) { const p = H.rota.nokta(s, .1); if (!T.arac.some(v => v.yol && Math.hypot(v.x - p.x, v.y - p.y) < 8)) break; s = Math.max(3, s - 6); } yerlestir(s, .1); altyazi('Aracı yola koydum. El frenini indir, vitese tak ve devam et.'); }
 
@@ -258,7 +266,11 @@ function dongu(t) {
 
 /* -------------------------------------------------------------------- gösterge */
 const yazi = (e, m) => { if (e._m !== m) { e._m = m; e.textContent = m; } }, sinif = (e, k, v) => { v = !!v; if (e['_' + k] !== v) { e['_' + k] = v; e.classList.toggle(k, v); } };
-const E = {}; for (const k of ['yon', 'yon-m', 'yon-ad', 'yon-ok', 'puan', 'puan-n', 'soz', 'kume', 'km-h', 'km-d', 'km-v', 'km-l', 'hazirlik', 'h-vites', 'bildirim', 'dir-svg', 'direksiyon', 'b-sol', 'b-sag', 'b-dortlu', 'b-kontak', 'b-kemer', 'b-elf', 'g-vites', 'harita', 'k-ic', 'k-dis']) E[k] = document.getElementById(k);
+const E = {}; for (const k of ['yon', 'yon-m', 'yon-ad', 'yon-ok', 'puan', 'puan-n', 'soz', 'kume', 'km-h', 'km-d', 'km-v', 'km-l', 'km-w', 'km-dy', 'km-g', 'km-f', 'dir-yazi', 'hazirlik', 'h-vites', 'bildirim', 'dir-svg', 'direksiyon', 'b-sol', 'b-sag', 'b-dortlu', 'b-kontak', 'b-kemer', 'b-elf', 'g-vites', 'harita', 'k-ic', 'k-dis']) E[k] = document.getElementById(k);
+const yaylar = [...document.querySelectorAll('.yay')].map(e => [e.querySelector('.sol'), e.querySelector('.sag')]);
+function dirYaz() {                      // direksiyonun kaç tur döndüğü: düz, az sol, ½ sol, 1¼ sağ, tam sağ
+  const d = Math.abs(a.dir), y = a.dir > 0 ? ' sol' : ' sağ'; if (d < 9) return 'düz'; if (d > CLIO.direksiyonTur - 9) return 'tam' + y; return (['az', '¼', '½', '¾', '1 tur', '1¼'][Math.round(d / 90)] || 'tam') + y;
+}
 let sozT = 0;
 function altyazi(m) { E.soz.textContent = m; E.soz.hidden = false; sozT = Math.max(3.6, m.length * .075); }
 function bildir(m, tur = '', puan) { const d = document.createElement('div'); d.className = tur; d.textContent = m; if (puan) { const i = document.createElement('i'); i.textContent = '−' + puan; d.append(i); } E.bildirim.append(d); while (E.bildirim.children.length > (innerHeight < 430 ? 2 : 4)) E.bildirim.firstChild.remove(); setTimeout(() => d.remove(), tur === 'hata' ? 6000 : 4000); }
@@ -266,11 +278,11 @@ function hudKamera() { E['k-ic'].setAttribute('aria-pressed', kamera === 'ic'); 
 function vitesKur() { const L = a?.otomatik !== false ? ['P', 'R', 'N', 'D'] : ['1', '2', '3', '4', '5', 'N', 'R']; E['g-vites'].replaceChildren(...L.map(k => { const b = document.createElement('button'); b.textContent = k; b.dataset.v = k; b.setAttribute('aria-label', k + ' vites'); b.onclick = () => vitesSec(k); return b; })); }
 let hudT = 0, harT = 0;
 function hud(dt) {
-  if (sozT > 0) { sozT -= dt; if (sozT <= 0) E.soz.hidden = true; } E['dir-svg'].style.transform = `rotate(${(-a.dir).toFixed(1)}deg)`; $('#p-gaz i').style.height = a.gaz * 100 + '%'; $('#p-fren i').style.height = a.fren * 100 + '%'; $('#p-kav i').style.height = a.kavrama * 100 + '%';
+  if (sozT > 0) { sozT -= dt; if (sozT <= 0) E.soz.hidden = true; } E['dir-svg'].style.transform = `rotate(${(-a.dir).toFixed(1)}deg)`; E['km-w'].style.transform = `rotate(${(-a.dir).toFixed(1)}deg)`; { const p = 100 - Math.abs(a.dir) / CLIO.direksiyonTur * 100; for (const [l, q] of yaylar) { l.style.strokeDashoffset = a.dir > 0 ? p : 100; q.style.strokeDashoffset = a.dir < 0 ? p : 100; } } $('#p-gaz i').style.height = a.gaz ** (1 / PEDAL.gaz) * 100 + '%'; $('#p-fren i').style.height = a.fren ** (1 / PEDAL.fren) * 100 + '%'; E['km-g'].style.height = a.gaz * 100 + '%'; E['km-f'].style.height = a.fren * 100 + '%'; $('#p-kav i').style.height = a.kavrama * 100 + '%';
   sinif(E['b-sol'], 'yan', a.lam && (a.sinyal < 0 || a.dortlu)); sinif(E['b-sag'], 'yan', a.lam && (a.sinyal > 0 || a.dortlu)); sinif(E['b-dortlu'], 'yan', a.lam && a.dortlu); yazi(E['km-h'], String(Math.round(Math.abs(a.hiz))));
   hudT -= dt; if (hudT > 0) return; hudT = .1; const v = a.otomatik ? (a.kod === 'D' ? 'D' : a.kod) : a.vites === -1 ? 'R' : a.vites ? String(a.vites) : 'N';
   yazi(E['km-v'], a.otomatik && v === 'D' ? 'D' + a.vites : v); E['km-d'].style.width = kis(a.rpm / 5000 * 100, 0, 100) + '%'; const lim = S.hizSinir(); yazi(E['km-l'], String(lim)); sinif(E['km-l'], 'asti', Math.abs(a.hiz) > lim + 4); for (const b of E['g-vites'].children) sinif(b, 'acik', b.dataset.v === v);
-  sinif(E['b-kontak'], 'acik', a.motor); sinif(E['b-kemer'], 'acik', a.kemer); sinif(E['b-elf'], 'acik', a.elfreni); E.direksiyon.setAttribute('aria-valuenow', Math.round(a.dir)); sinif(G, 'park', parkta());
+  sinif(E['b-kontak'], 'acik', a.motor); sinif(E['b-kemer'], 'acik', a.kemer); sinif(E['b-elf'], 'acik', a.elfreni); { const m = dirYaz(); yazi(E['km-dy'], m); yazi(E['dir-yazi'], m); E.direksiyon.setAttribute('aria-valuenow', Math.round(a.dir)); E.direksiyon.setAttribute('aria-valuetext', m); } sinif(G, 'park', parkta());
   if (mod !== 'serbest') { yazi(E['puan-n'], String(S.puan)); const n = S.sonrakiler()[0]; E.yon.hidden = !n; if (n) { const m = n.s - S.s; yazi(E['yon-m'], m > 200 ? Math.round(m / 10) * 10 + ' m' : m > 8 ? Math.round(m / 5) * 5 + ' m' : 'Şimdi'); yazi(E['yon-ad'], n.ad); if (E['yon-ok']._o !== n.ok) { E['yon-ok']._o = n.ok; E['yon-ok'].setAttribute('href', '#i-' + n.ok); } sinif(E.yon, 'yakin', m < 60); } }
   const hz = !kalkti && !izle && !S.bitti; E.hazirlik.hidden = !hz; if (hz) { const ilk = S.sirali[0]?.id === 'kalkis' && S.gi === 0, d = { kemer: a.kemer, kontak: a.motor, sol: a.sinyal < 0, ileri: a.otomatik ? a.kod === 'D' : a.vites === 1, elf: !a.elfreni }; for (const b of E.hazirlik.querySelectorAll('button')) { b.hidden = b.dataset.is === 'sol' && !ilk; sinif(b, 'ok', d[b.dataset.is]); } yazi(E['h-vites'], a.otomatik ? 'Vitesi D’ye al' : 'Debriyaj, 1. vites'); }
   haritaCiz();
@@ -304,7 +316,7 @@ function vitrin() {                      // menünün arkasında kendi kendine g
   mod = 'serbest'; gorev = null; izle = true; a ??= new Araba(H); a.otomatik = true; T = new Trafik(H, W, TRAFIK.normal, 1 + (Math.random() * 1e4 | 0)); S = new Sinav(H, a, T, { mod: 'serbest' }); D.dikel(); const L = [860, 1200, 3450, 4120, 4300, 5250, 5620], s = L[Math.random() * L.length | 0]; Object.assign(a, { kemer: true, motor: true, otomatik: true }); yerlestir(s, .1); a.elfreni = false; a.kodAl('D'); S.kapi = s; O = new Oto(H, a, S, T); O.haz = true; O.o = .1; a.vx = 8; a.we = 160; yor.y = 0; a.olay.length = 0;
 }
 function basla(m, g, oto = false, devam) {
-  ses.baslat(); ses.beklet(false); anlat.sus(); mod = m; gorev = g || null; izle = oto; O = null; D.dikel(); tus.clear(); arkaya = false; bekVites = null; tek.tut = null; a.otomatik = oto || ayar.vites === 'oto'; T = new Trafik(H, W, TRAFIK[ayar.trafik], 1 + (Math.random() * 1e5 | 0)); S = new Sinav(H, a, T, { mod: m, gorev: g }); a.olay.length = 0; a.lam = false; if (g && g !== 'kalkis' && !oto) { a.kemer = true; a.motor = true; a.we = 95; } if (oto) O = new Oto(H, a, S, T);
+  ses.baslat(); ses.beklet(false); anlat.sus(); mod = m; gorev = g || null; izle = oto; O = null; D.dikel(); tus.clear(); arkaya = false; bekVites = null; tek.tut = null; kolda = false; ayak.sifirla(); a.otomatik = oto || ayar.vites === 'oto'; T = new Trafik(H, W, TRAFIK[ayar.trafik], 1 + (Math.random() * 1e5 | 0)); S = new Sinav(H, a, T, { mod: m, gorev: g }); a.olay.length = 0; a.lam = false; if (g && g !== 'kalkis' && !oto) { a.kemer = true; a.motor = true; a.we = 95; } if (oto) O = new Oto(H, a, S, T);
   if (devam) { Object.assign(a, { kemer: true, motor: true }); yerlestir(devam.s, devam.o); S.gi = devam.gi; S.kapi = devam.s; S.puan = devam.puan; S.hatalar = devam.hatalar; S.sure = devam.sure; }
   Object.assign(bak, { yaw: 0, pit: 0, oto: 0 }); Object.assign(yor, { yaw: 0, pit: .27, uz: 5.9, pUz: 8.2, pPit: .72, pYaw: .5, th: a.th, k: 0 }); sars.g = 0; kalkti = false; ekTaze = true; basS = a.yol; E.bildirim.replaceChildren(); E.soz.hidden = true; $('#buyuk').hidden = true; E.puan.firstElementChild.hidden = m === 'serbest'; E.yon.hidden = m === 'serbest'; vitesKur(); sinirla('oyun'); hudKamera(); boyut(); tuval.focus({ preventScroll: true }); olcu.L = []; if (m === 'serbest') altyazi('Serbest sürüş: istediğin sokağa gir. Puan tutulmaz.'); if (oto) bildir('Örnek sürüş: araç kendisi gidiyor');
 }

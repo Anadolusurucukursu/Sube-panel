@@ -91,6 +91,8 @@ export class Sinav {
   tamam(g, m) { this.olay.push({ t: 'tamam', id: g.id, ad: g.ad }); if (m) this.soyle(m); this.#sonraki(); }
   #sonraki(kacti) { if (kacti) this.kacti = true; this.gi++; this.durum = {}; }   // yapılmayan görev "tamam" sayılmaz, sıradakine geçilir
   #cikisBak(yon, sinirO) { if (this.cikis) return; this.cikis = { yon, sinirO, t: this.sure }; }
+  // el freni çekili ama aracın bir köşesi çizginin dışında: bir kez söyle, araç yürüyünce yeniden hazır ol
+  #disarida(D, b, ic, kilit, v) { if (v > 1.5) D.disi = 0; else if (!ic && kilit && D.t > 1.2 && this.o > b.o0 + .6 && !D.disi) { D.disi = 1; this.soyle('Aracın bir köşesi çizginin dışında. El frenini indir, ileri geri alıp düzelt.'); } }
   #kose(b, tol) { return this.a.koseler().every(([x, y]) => { const q = this.H.rota.izdusum(x, y, this.s, 25, 25); return q.s > b.s0 - tol && q.s < b.s1 + tol && q.o > b.o0 - tol && q.o < b.o1 + tol; }); }
   #manevra() { const D = this.durum, v = this.a.vx, y = v > .15 ? 1 : v < -.15 ? -1 : 0; if (y && D.yy !== y) { if (D.yy != null) D.man = (D.man || 0) + 1; D.yy = y; } }
   #gorev(g, dt) {
@@ -111,7 +113,7 @@ export class Sinav {
       if (!D.sin && this.s > 672) { D.sin = 1; if (!this.sinyalVar(1, 12)) this.hata('Park öncesi sağ sinyal vermedin', 10); }
       const ic = this.#kose(b, .06), dik = Math.abs(acf(this.aci - Math.PI / 2)) < .2; D.ic = ic; if (a.vx < -.2) D.gir = 1;
       if (ic && dik && D.t > .8) { if (!kilit) { if (!D.el) { D.el = 1; this.soyle('Güzel. Şimdi el frenini çek.'); } } else { if ((D.man || 0) > 5) this.hata('Parkta fazla manevra yaptın', 5); this.#cikisBak(1, 3.2); this.tamam(g, 'Park tamam. Sağ sinyal ver, yolu kontrol et ve çık.'); } }
-      else if (ic && !dik && D.t > 1 && !D.duz) { D.duz = 1; this.soyle('Aracı cebin içinde düzelt.'); }
+      else if (ic && !dik && D.t > 1 && !D.duz) { D.duz = 1; this.soyle('Aracı cebin içinde düzelt.'); } else this.#disarida(D, b, ic, kilit, v);
     } else if (g.id === 'isik') {
       if (this.trafik && this.s > 1575 && !D.z) { D.z = 1; this.zorla = 1; } if (this.s > 1580) this.zorla = null; if (this.s > g.son) this.tamam(g, 'Işık kontrolü tamam.');
     } else if (g.id === 'fren') {
@@ -123,7 +125,7 @@ export class Sinav {
       if (!D.sin && this.s > b.s0 - 4) { D.sin = 1; if (!this.sinyalVar(1, 12)) this.hata('Park öncesi sağ sinyal vermedin', 10); }
       const ic = this.#kose(b, .1), duz = Math.abs(this.aci) < .1; D.ic = ic;
       if (ic && duz && D.t > .8) { if (!kilit) { if (!D.el) { D.el = 1; this.soyle('Güzel. Şimdi el frenini çek.'); } } else { if ((D.man || 0) > 5) this.hata('Parkta fazla manevra yaptın', 5); this.#cikisBak(-1, 1.6); this.tamam(g, 'Park tamam. Sol sinyal ver, aynayı kontrol et ve çık.'); } }
-      else if (ic && !duz && D.t > 1 && !D.duz) { D.duz = 1; this.soyle('Aracı kaldırıma paralel hâle getir.'); }
+      else if (ic && !duz && D.t > 1 && !D.duz) { D.duz = 1; this.soyle('Aracı kaldırıma paralel hâle getir.'); } else this.#disarida(D, b, ic, kilit, v);
     } else if (g.id === 'yokus') {
       const b = B.yokus; if (!D.sin && this.o > 1.4) { D.sin = 1; if (!this.sinyalVar(1, 8)) this.hata('Yanaşırken sağ sinyal vermedin', 5, 'yks'); }
       if (!D.dur && dur && D.t > .6 && this.s > b.s0 - 4 && this.s < b.s1 + 8 && this.o > 1.2) { D.dur = 1; D.x = this.s; D.en = this.s; this.soyle(kilit ? 'Tamam. Şimdi yokuşta kalkış yap.' : 'El frenini çek, sonra kalkış yap.'); }

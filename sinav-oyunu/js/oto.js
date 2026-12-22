@@ -6,12 +6,12 @@ const TUR = CLIO.direksiyonTur, acf = a => Math.atan2(Math.sin(a), Math.cos(a)),
 const KONI = [4597.5, 5446.5];            // şeride dönerken geçilen son koniler
 export class Oto {
   constructor(H, araba, sinav, trafik) { Object.assign(this, { H, a: araba, S: sinav, trafik, t: 0, bek: 0, asama: '', o: sinav.o }); araba.otomatik = true; }
-  serit(s) { if (s > 792 && s < 846) return 2.5; if (s > 985 && s < 1092) return 2.9; if (s > 3330 && s < 3425) return 2.5; if (s > 238 && s < 806) return s < 275 ? 1.9 : 1.45; if (s > 1955 && s < 2245) return -1.6; if (s > 5176 && s < 5201) return 3.1; if ((s > 4570 && s < 4612) || (s > 5414 && s < 5462)) return -.5; return .1; }
-  // arka aks yolu üzerinden geri/ileri manevra izle: yol = [{x,y,th,k}]
-  izle(yol, dt, v0) {
+  serit(s) { if (s > 792 && s < 846) return 2.5; if (s > 985 && s < 1092) return 2.9; if (s > 3330 && s < 3425) return 2.5; if (s > 634 && s < 722) return .15; if (s > 238 && s < 806) return s < 275 ? 1.9 : 1.45; if (s > 1955 && s < 2245) return -1.6; if (s > 5176 && s < 5201) return 3.1; if ((s > 4570 && s < 4612) || (s > 5414 && s < 5462)) return -.5; return .1; }
+  // arka aks yolu üzerinden geri ya da ileri manevra izle: yol = [{x,y,th,k}]
+  izle(yol, dt, v0, ileri) {
     const a = this.a, c = Math.cos(a.th), s = Math.sin(a.th), rx = a.x - c * CLIO.arka, ry = a.y - s * CLIO.arka; let i = this.yi || 0, en = 1e9; for (let k = i; k < Math.min(yol.length, i + 40); k++) { const d = Math.hypot(yol[k].x - rx, yol[k].y - ry); if (d < en) { en = d; i = k; } } this.yi = i;
-    const p = yol[i], ile = yol[Math.min(yol.length - 1, i + 3)], e = -(rx - p.x) * Math.sin(p.th) + (ry - p.y) * Math.cos(p.th), te = acf(a.th - p.th), k = ile.k + 1.3 * te - .55 * e;
-    const kal = (yol.length - 1 - i) * .1, vh = -Math.min(v0, .25 + kal * .8), aci = kis(Math.atan(k * CLIO.L) * 57.3 * CLIO.oran, -TUR, TUR); const bitti = kal < .06;
+    const p = yol[i], ile = yol[Math.min(yol.length - 1, i + 3)], e = -(rx - p.x) * Math.sin(p.th) + (ry - p.y) * Math.cos(p.th), te = acf(a.th - p.th), k = ile.k + (ileri ? -1.3 : 1.3) * te - .55 * e;
+    const kal = (yol.length - 1 - i) * .1, vh = (ileri ? 1 : -1) * Math.min(v0, .25 + kal * .8), aci = kis(Math.atan(k * CLIO.L) * 57.3 * CLIO.oran, -TUR, TUR); const bitti = kal < .06;
     // direksiyon istenen açıya gelene dek bekler (dur, çevir, yürü); eller insan hızıyla çevirir
     const fark = Math.abs(aci - a.dir); return { ...this.hizla(bitti ? 0 : fark < 60 ? vh : fark < 130 ? vh * .4 : 0), aci, elHizi: 390, bitti };
   }
@@ -21,7 +21,7 @@ export class Oto {
   }
   sur(dt, hedefO, vmax, dur) {           // rotayı izleyerek ileri sür; dur: durulacak s (araç merkezi)
     const a = this.a, R = this.H.rota, s = this.S.s; const yon = Math.sign(hedefO - this.o); this.bekO = Math.abs(a.vx) < .1 ? (this.bekO || 0) + dt : 0; const sab = kis(1 - (this.bekO - 6) * .05, .45, 1);   // uzun beklerse daha kısa boşluğu kabul eder
-    if (Math.abs(hedefO - this.o) > .5 && this.trafik?.arac.some(t => { if (!t.yol) return false; const q = R.izdusum(t.x, t.y, s, 40, 14), f = Math.cos(t.th - R.nokta(q.s).th), ds = q.s - s; return q.uzak < 7 && f > .5 && (q.o - this.o) * yon > .4 && Math.abs(q.o - this.o) < 3.6 && ds < 8 && ds > (t.v < .4 ? -4.7 : -(7 + (Math.max(0, t.v - a.vx) * 4 + t.v * .6) * sab)); })) { hedefO = yon < 0 && this.o < 1.6 && KONI.some(k => k > s - 3 && k < s + 30) ? Math.min(this.o, .5) : this.o; if (this.o > 1.6 && s < 5470 && yon < 0) { vmax = 0; } else if (s > 1930 && s < 1984) { vmax = 12; dur = 1981; } }
+    if (Math.abs(hedefO - this.o) > .5 && this.trafik?.arac.some(t => { if (!t.yol) return false; const q = R.izdusum(t.x, t.y, s, 40, 14), f = Math.cos(t.th - R.nokta(q.s).th), ds = q.s - s; return q.uzak < 7 && f > .5 && (q.o - this.o) * yon > .4 && Math.abs(q.o - this.o) < (s < 760 ? 4.8 : 3.6) && ds < 8 && ds > (t.v < .4 ? -4.7 : -(7 + (Math.max(0, t.v - a.vx) * 4 + t.v * .6) * sab)); })) { hedefO = yon < 0 && this.o < 1.6 && KONI.some(k => k > s - 3 && k < s + 30) ? Math.min(this.o, .5) : this.o; if (this.o > 1.6 && s < 5470 && yon < 0) { vmax = 0; } else if (s > 1930 && s < 1984) { vmax = 12; dur = 1981; } }
     const dik = yon < 0 && this.o > .5 && KONI.some(k => k > s && k < s + 24); this.o += kis(hedefO - this.o, -1, 1) * Math.min(1, a.vx * (dik ? .38 : .2)) * dt;   // koni yakınsa daha dik açıyla çık
     const L = kis(2.8 + a.vx * .55, 3, 11), p = R.nokta(s + L + CLIO.arka * 0, this.o);
     const c = Math.cos(a.th), sn = Math.sin(a.th), dx = p.x - (a.x - c * CLIO.arka), dy = p.y - (a.y - sn * CLIO.arka), ly = -dx * sn + dy * c, d2 = dx * dx + dy * dy, k = 2 * ly / d2, aci = kis(Math.atan(k * CLIO.L) * 57.3 * CLIO.oran, -TUR, TUR);
@@ -40,11 +40,19 @@ export class Oto {
   }
   yolGeri(tur) {                         // görev cebi için geri manevra yolu (arka aks)
     const R = this.H.rota, B = this.H.W.bays, out = [], ek = (s, o, dth, k) => { const p = R.nokta(s, o); out.push({ x: p.x, y: p.y, th: p.th + dth, k }); };
-    if (tur === 'dik') { const sb = (B.dik.s0 + B.dik.s1) / 2, r = 4.7, o0 = 1.3; for (let f = 0; f < Math.PI / 2; f += .1 / r) ek(sb + r - r * Math.sin(f), o0 + r - r * Math.cos(f), f, -1 / r); for (let o = o0 + r; o < 8.55; o += .1) ek(sb, o, Math.PI / 2, 0); return { yol: out, s: sb + r + CLIO.arka, o: o0 }; }
+    if (tur === 'dik') { const b = B.dik, sb = b.s0 + 1.65, r = 4.3, o0 = b.ol + 2.5; for (let f = 0; f < Math.PI / 2; f += .1 / r) ek(sb + r - r * Math.sin(f), o0 + r - r * Math.cos(f), f, -1 / r); for (let o = o0 + r; o < b.o0 + 3.75; o += .1) ek(sb, o, Math.PI / 2, 0); return { yol: out, s: sb + r + CLIO.arka, o: o0 }; }
     if (tur === 'paralel') { const b = B.paralel, r = 4.55, o0 = .8, o1 = 3.28, se = b.s0 + 1.25, fi = Math.acos(1 - (o1 - o0) / (2 * r)), s0 = se + 2 * r * Math.sin(fi); for (let f = 0; f < fi; f += .1 / r) ek(s0 - r * Math.sin(f), o0 + r - r * Math.cos(f), f, -1 / r); for (let f = fi; f > 0; f -= .1 / r) ek(se + r * Math.sin(f), o1 - r + r * Math.cos(f), f, 1 / r); return { yol: out, s: s0 + CLIO.arka, o: o0 }; }
     const s0 = B.geri.s1 - 4; for (let q = 0; q < 26.6; q += .1) ek(s0 - q - CLIO.arka, 3.15, 0, 0); return { yol: out, s: s0, o: 3.15 };
   }
-  man(t) { if (this.mt !== t) { this.mt = t; this.m = this.yolGeri(t); this.geri = 0; } return this.m; }
+  // L parkta yoldan dubaların sağındaki durma şeridine giriş (arka aks): direksiyon yumuşakça sağa, sonra sola kırılır
+  yolGiris() {
+    const R = this.H.rota, b = this.H.W.bays.dik, o0 = .15, km = 1 / 5.5, Lr = 2, son = b.s0 + 5.95, out = [], ds = .1, D = b.ol + 2.5 - o0;
+    const iz = Lp => { const T = 2 * Lr + Lp, Y = [], k = x => { const y = x < T ? x : x - T; return (x < T ? 1 : -1) * km * Math.max(0, Math.min(1, y / Lr, (T - y) / Lr)); }; let s = 0, o = 0, t = 0; for (let x = 0; x <= 2 * T; x += ds) { Y.push([s, o, t, k(x)]); t += k(x + ds / 2) * ds; s += Math.cos(t) * ds; o += Math.sin(t) * ds; } return Y; };
+    let a = 0, c = 9; for (let i = 0; i < 30; i++) { const m = (a + c) / 2; if (iz(m).at(-1)[1] < D) a = m; else c = m; } const Y = iz(c), bas = b.s0 + 5.6 - Y.at(-1)[0];
+    const ek = (s, o, t, k) => { const p = R.nokta(s, o); out.push({ x: p.x, y: p.y, th: p.th - t, k: -k }); }; for (let s = bas - 3; s < bas - .05; s += ds) ek(s, o0, 0, 0); for (const [s, o, t, k] of Y) ek(bas + s, o0 + o, t, k); for (let s = b.s0 + 5.6 + ds; s <= son; s += ds) ek(s, o0 + D, 0, 0);
+    return { yol: out, s: bas - 3 };
+  }
+  man(t) { if (this.mt !== t) { this.mt = t; this.m = this.yolGeri(t); if (t === 'dik') this.m.giris = this.yolGiris(); this.geri = 0; } return this.m; }
   girdi(dt) {
     const a = this.a, S = this.S, s = S.s, g = S.sirali[S.gi], id = g?.id; this.t += dt; this.dt = dt; const kav = { kavrama: 0, yon: 0 }; if (S.bitti) return { gaz: 0, fren: 1, ...kav };
     if (!this.haz) { a.kemer = true; if (!a.motor && a.mars <= 0) a.marsBas(); if (a.motor) { a.sinyal = S.cal && S.cal !== 'kalkis' ? 0 : -1; this.b0 = (this.b0 || 0) + dt; if (this.b0 > 1.6) { a.kodAl('D'); a.elfreni = false; this.haz = true; } } return { gaz: 0, fren: 1, aci: 0, ...kav }; }
@@ -52,9 +60,9 @@ export class Oto {
     let sn = 0; for (const d of DONUS) if (s > d.s - (d.gobek && d.yon > 0 ? 14 : 38) && s < d.son && S.kapi <= d.s) sn = d.yon; if (S.sirali[0]?.id === 'kalkis' && s < 185) sn = -1; if (S.cikis) { if (!this.cik) { this.cik = { ...S.cikis, t: 0, s }; } }
     const birak = () => { a.elfreni = false; a.kodAl('D'); };
     if (this.cik) {                      // park sonrası: sinyal ver, bekle, çık
-      this.cik.t += dt; sn = this.cik.yon; const gelen = this.trafik?.arac.some(v => { if (!v.yol || v.v < .6) return false; const q = this.H.rota.izdusum(v.x, v.y, s, 34, 12), f = Math.cos(v.th - this.H.rota.nokta(q.s).th); return q.uzak < (f > 0 ? 3.4 : 1.2) && (f > 0 ? q.s < s + 3 && q.o > -2 : q.s > s - 4) && Math.abs(q.s - s) < 32; }); if (this.cik.t > 1.7 && !this.cik.git) { if (gelen) this.cik.t = 1.7; else this.cik.git = 1; } if (this.cik.t < 1.8) { a.sinyal = sn; if (this.cik.t > 1.2) birak(); return { gaz: 0, fren: 1, aci: this.cik.yon > 0 ? -TUR : a.dir, ...kav }; }
-      if (this.cik.yon > 0) { a.sinyal = 1; const kal = -acf(S.aci); if (Math.abs(S.aci) < .28 || S.s > 735) { this.cik = null; this.o = S.o; } else { const h = S.o > 4 ? 0 : -TUR; return { ...this.hizla(Math.abs(h - a.dir) < 90 ? 1.6 : .7), aci: h, elHizi: 420, ...kav }; } }
-      else if (s > 5000 && s < 5050 && !this.cik.f) { a.sinyal = -1; if (S.aci > .56) this.cik.f = 1; return { ...this.hizla(a.dir > TUR * .86 ? 1.2 : 0), aci: TUR, elHizi: 420, ...kav }; }   // önce tam kır, sonra yürü
+      this.cik.t += dt; sn = this.cik.yon; const gelen = this.cik.yon < 0 && this.trafik?.arac.some(v => { if (!v.yol || v.v < .6) return false; const q = this.H.rota.izdusum(v.x, v.y, s, 34, 12), f = Math.cos(v.th - this.H.rota.nokta(q.s).th); return q.uzak < (f > 0 ? 3.4 : 1.2) && (f > 0 ? q.s < s + 3 && q.o > -2 : q.s > s - 4) && Math.abs(q.s - s) < 32; }); if (this.cik.t > 1.7 && !this.cik.git) { if (gelen) this.cik.t = 1.7; else this.cik.git = 1; } if (this.cik.t < 1.8) { a.sinyal = sn; if (this.cik.t > 1.2) birak(); return { gaz: 0, fren: 1, aci: this.cik.yon > 0 ? -TUR : a.dir, ...kav }; }
+      if (this.cik.yon > 0) { a.sinyal = 1; if (Math.abs(S.aci) < .28 || S.s > 735) { this.cik = null; this.o = S.o; } else { const h = S.o > this.H.W.bays.dik.o0 + .1 ? 0 : -TUR; return { ...this.hizla(Math.abs(h - a.dir) < 90 ? 1.4 : 0), aci: h, elHizi: 420, ...kav }; } }   // L'den çıkış: burnu cepten çıkınca dur, sağa tam kır, yürü
+      else if (s > 4805 && s < 4860 && !this.cik.f) { a.sinyal = -1; if (S.aci > .56) this.cik.f = 1; return { ...this.hizla(a.dir > TUR * .86 ? 1.2 : 0), aci: TUR, elHizi: 420, ...kav }; }   // önce tam kır, sonra yürü
       else if (this.cik.f) {             // cepten burun çıktı: yavaşça sağa toplayıp şeride otur
         a.sinyal = -1; const p = this.H.rota.nokta(s + 4.4, .1), c = Math.cos(a.th), q = Math.sin(a.th), dx = p.x - a.x + c * CLIO.arka, dy = p.y - a.y + q * CLIO.arka, aci = kis(Math.atan(2 * (dy * c - dx * q) / (dx * dx + dy * dy) * CLIO.L) * 57.3 * CLIO.oran, -TUR, TUR), fark = Math.abs(aci - a.dir);
         const on = this.trafik?.arac.some(t => { if (!t.yol) return false; const z = this.H.rota.izdusum(t.x, t.y, s, 5, 20); return z.uzak < 6 && z.s > s + 1 && z.s - s - t.a - 2.03 < 1.6 && Math.abs(z.o - .1) < 1.9; });   // önünde duran araç
@@ -62,11 +70,13 @@ export class Oto {
       } else { this.o0 ??= (this.o = S.o); if ((Math.abs(S.o - .1) < .6 && Math.abs(S.aci) < .12) || s > this.cik.s + 45) { this.cik = null; this.o0 = null; } }
     }
     let hO = this.serit(s), vm = 46, dur = null; if (s > 1930 && s < 2240) vm = 27; if (s > 262 && s < 640) vm = 32;
+    const L = this.H.W.bays.dik; if (id !== 'dik' && s > L.s0 && s < L.s0 + 40 && S.o > L.ol + .5) { vm = 14; if (s < L.s0 + 10.8) hO = Math.max(4.2, Math.min(S.o, 4.6)); else sn = -1; }   // dubaları geçince sola, yola katıl
     if (id === 'dik' && s > 640) {
-      sn = 1; const m = this.man('dik'); if (!this.geri) { hO = m.o; vm = 18; dur = m.s; if (Math.abs(a.vx) < .05 && s > m.s - .5) { this.geri = 1; this.yi = 0; this.int = 0; a.kodAl('R'); a.sinyal = 1; } }
-      else { const q = this.izle(m.yol, dt, .9); if (q.bitti && Math.abs(a.vx) < .05) { a.elfreni = true; a.kodAl('P'); } a.sinyal = 1; return { ...q, ...kav }; }
+      if (s > 652) sn = 1; const m = this.man('dik'), G = m.giris; if (!this.geri) { hO = .15; vm = s > G.s - 12 ? 9 : 20; if (s - CLIO.arka > G.s) { this.geri = .5; this.yi = 0; this.int = 0; this.bekD = 0; } }
+      if (this.geri === .5) { const q = this.izle(G.yol, dt, 1.7, 1); a.sinyal = 1; if (q.bitti && Math.abs(a.vx) < .05 && (this.bekD += dt) > .9) { this.geri = 1; this.yi = 0; this.int = 0; a.kodAl('R'); } return { ...q, ...kav }; }
+      else if (this.geri) { const q = this.izle(m.yol, dt, .9); if (q.bitti && Math.abs(a.vx) < .05) { a.elfreni = true; a.kodAl('P'); } a.sinyal = 1; return { ...q, ...kav }; }
     } else if (id === 'fren' && s > 4482) { if (s < 4600) { hO = 3.1; sn = s < 4552 ? 1 : 0; vm = 37; } if (S.durum.kom) return { gaz: 0, fren: 1, aci: a.dir * .9, ...kav }; }
-    else if (id === 'paralel' && s > 4965) {
+    else if (id === 'paralel' && s > 4775) {
       sn = 1; const m = this.man('paralel'); if (!this.geri) { hO = m.o; vm = 18; dur = m.s; if (Math.abs(a.vx) < .05 && s > m.s - .5) { this.geri = 1; this.yi = 0; this.int = 0; a.kodAl('R'); } }
       else { const q = this.izle(m.yol, dt, .8); if (q.bitti && Math.abs(a.vx) < .05) { if (Math.abs(S.aci) < .09) { a.elfreni = true; a.kodAl('P'); } } a.sinyal = 1; return { ...q, ...kav }; }
     } else if (id === 'yokus' && s > 5135) {

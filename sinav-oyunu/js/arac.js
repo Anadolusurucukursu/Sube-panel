@@ -305,7 +305,7 @@ export class ClioModel {
     const bm = new THREE.MeshStandardMaterial({ color: '#f4f5f6', roughness: .25, metalness: .05 }), si = new THREE.MeshStandardMaterial({ color: '#17181a', roughness: .6 }); this.ayna = {}; this.yuz = [];
     for (const [ad, s] of [['sol', -1], ['sag', 1]]) {
       const a = new THREE.Group(), kb = new THREE.SphereGeometry(1, 20, 14); kb.scale(.085, .075, .115); const p = kb.attributes.position; for (let i = 0; i < p.count; i++) if (p.getX(i) < -.03) p.setX(i, -.03); kb.computeVertexNormals(); a.add(new THREE.Mesh(kb, bm)); const ayk = new THREE.Mesh(new THREE.BoxGeometry(.07, .03, .13), si); ayk.position.set(.01, -.045, -s * .12); a.add(ayk);
-      const cer = new THREE.Mesh(new THREE.PlaneGeometry(.205, .13), si); cer.rotation.y = -Math.PI / 2; cer.position.x = -.0305; a.add(cer); const m = new THREE.Mesh(yuvarlak(.19, .115, .025), new THREE.MeshBasicMaterial({ map: K[ad === 'sol' ? 'rtSol' : 'rtSag'] })); m.rotation.y = -Math.PI / 2; m.position.x = -.033; a.add(m); this.yuz.push(m); a.position.set(.67, 1.015, s * .955); a.rotation.y = s * .2; G.add(a); this.ayna[ad] = a;
+      const cer = new THREE.Mesh(new THREE.PlaneGeometry(.205, .13), si); cer.rotation.y = -Math.PI / 2; cer.position.x = -.0305; a.add(cer); const m = new THREE.Mesh(yuvarlak(.19, .115, .025), new THREE.MeshBasicMaterial({ map: K[ad === 'sol' ? 'rtSol' : 'rtSag'] })); m.rotation.y = -Math.PI / 2; m.position.x = -.033; a.add(m); this.yuz.push(m); a.position.set(.64, 1.04, s * .955); a.rotation.y = s * .2; G.add(a); this.ayna[ad] = a;
     }
   }
   aynaKip(canli) { if (this.kip === canli) return; this.kip = canli; for (const m of this.yuz) m.material = canli ? m.userData.canli : this.parlak; }   // dışarıdan bakınca ayna yalnız gökyüzünü yansıtır

@@ -103,8 +103,14 @@ function vitesSec(k) {                   // k: P R N D ya da -1..5
   if (izle) return; if (a.otomatik) { bekKod = null; if (a.fren > .04 && !vitesOlur(k)) { bekKod = k; bekKodT = 4; } else a.kodAl(k); return; }   // frende yavaşlarken seçilen vites araç durunca girer
   const g = k === 'R' ? -1 : k === 'N' ? 0 : +k; if (Number.isNaN(g)) return; if (dokun && g && a.motor && a.kavrama < .7) bekVites = g; else a.vitesAl(g);
 }
+const hazirlikta = () => !kalkti && !izle && !S.bitti; let marsT = -99;
+// Kontak: hazırlıkta ya da motor yeni çalışmışken ikinci basış motoru kapatmaz, yürürken de kapanmaz. Manuelde vitesteyken marş için vites boşa alınır
+function kontak() {
+  if (a.mars > 0) return; if (a.motor) { if (hazirlikta() || S.sure - marsT < 2.5) return; if (Math.abs(a.vx) > .5) return bildir('Motoru kapatmak için önce dur'); }
+  else { marsT = S.sure; if (!a.otomatik && a.vites && a.kavrama < .7) { a.vitesAl(0); bekVites = null; bildir('Vites boşa alındı, motor çalışıyor'); } } a.marsBas();
+}
 const is = {
-  kemer: () => { a.kemer = !a.kemer; ses.cal('kemer'); }, kontak: () => a.marsBas(), sol: () => sinyal(-1), sag: () => sinyal(1), ileri: () => vitesSec(a.otomatik ? 'D' : 1),
+  kemer: () => { if (a.kemer && hazirlikta()) return; a.kemer = !a.kemer; ses.cal('kemer'); }, kontak, sol: () => sinyal(-1), sag: () => sinyal(1), ileri: () => vitesSec(a.otomatik ? 'D' : 1),
   elf: () => { a.elfreni = !a.elfreni; ses.cal(a.elfreni ? 'elfreni' : 'elinik'); }, dortlu: () => { a.dortlu = !a.dortlu; ses.cal('dugme'); }, korna: () => ses.cal('korna'), kamera: () => kameraSec(kamera === 'ic' ? 'dis' : 'ic'),
 };
 const sinyal = y => { a.sinyal = a.sinyal === y ? 0 : y; kolAcik = 0; ses.cal('dugme'); };
@@ -113,17 +119,21 @@ let dokT = -1e9; addEventListener('pointerup', e => { if (e.pointerType !== 'mou
 function dokunca(b, f) { b.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') f(); }); b.addEventListener('click', e => { if (!e.detail || performance.now() - dokT > 900) f(); }); }
 const TUS = { KeyB: 'kemer', KeyI: 'kontak', KeyQ: 'sol', KeyE: 'sag', Space: 'elf', KeyX: 'dortlu', KeyH: 'korna', KeyC: 'kamera' };
 const TUSAD = [['W S', 'Gaz ve fren (ok tuşları da olur)'], ['A D', 'Direksiyon (geri giderken ters tuşla topla)'], ['Q E', 'Sol ve sağ sinyal'], ['F N R P', 'İleri, boş, geri, park'], ['Shift + 1–5', 'Manuelde debriyaj ve vites'], ['Boşluk', 'El freni'], ['C', 'İçeriden / dışarıdan'], ['V', 'Arkaya bak (basılı tut)'], ['B I X H', 'Kemer, kontak, dörtlü, korna'], ['Esc', 'Duraklat'], ['Fare', 'Sürükleyerek etrafa bak']];
-
+// Harf tuşları klavyedeki yerine değil üstündeki harfe göre çalışır (Türkçe Q ve F); kontak için ı da i de olur. basili: tuş → o anda gördüğü iş
+const basili = new Map(), yeri = e => e.code || String(e.key).toLowerCase(), kodu = e => { const h = e.key?.length === 1 ? e.key.toLocaleLowerCase('tr') : ''; return /^[abcdefhinpqrsvwxı]$/.test(h) ? 'Key' + (h === 'ı' ? 'I' : h.toUpperCase()) : h === ' ' ? 'Space' : /^[gjklmotuyzçğöşü]$/.test(h) ? '' : e.code || e.key; };
+const tuslariBirak = () => { tus.clear(); basili.clear(); arkaya = false; }; let izleT = -1e9;
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.code === 'Escape') { if (durum === 'oyun') mola(true); else if (durum === 'mola' && $('#uyari').hidden) mola(false); return; }
-  if (durum !== 'oyun') return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); tus.add(e.code); if (e.repeat) return;
-  if (e.code === 'KeyC') return kameraSec(kamera === 'ic' ? 'dis' : 'ic'); if (e.code === 'KeyV') { arkaya = true; return; } if (izle) return;
-  if (TUS[e.code]) return is[TUS[e.code]](); if (e.code === 'KeyF') return vitesSec(a.otomatik ? 'D' : a.vites > 0 ? Math.min(5, a.vites + 1) : 1); if (e.code === 'KeyR') return vitesSec('R'); if (e.code === 'KeyN' || e.code === 'Digit0') return vitesSec('N'); if (e.code === 'KeyP') return a.otomatik && vitesSec('P'); const d = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (d && !a.otomatik) vitesSec(+d[1]);
+  if (e.ctrlKey || e.metaKey || e.altKey) return; const c = kodu(e);
+  if (c === 'Escape') { if (durum === 'oyun') mola(true); else if (durum === 'mola' && $('#uyari').hidden) mola(false); return; }
+  if (durum !== 'oyun' || !c) return; if (/^(Arrow|Space)/.test(c)) e.preventDefault(); tus.add(c); basili.set(yeri(e), c); if (e.repeat) return;
+  if (c === 'KeyC') return kameraSec(kamera === 'ic' ? 'dis' : 'ic'); if (c === 'KeyV') { arkaya = true; return; } if (izle) { if (performance.now() - izleT > 6000 && (TUS[c] || /^(Arrow|Key[WASDFR])/.test(c))) { izleT = performance.now(); bildir('Örnek sürüş: araç kendisi gidiyor. Çıkmak için Esc'); } return; }
+  if (TUS[c]) return is[TUS[c]](); if (c === 'KeyF') return vitesSec(a.otomatik ? 'D' : a.vites > 0 ? Math.min(5, a.vites + 1) : 1); if (c === 'KeyR') return vitesSec('R'); if (c === 'KeyN' || c === 'Digit0') return vitesSec('N'); if (c === 'KeyP') return a.otomatik && vitesSec('P'); const d = /^(?:Digit|Numpad)([1-5])$/.exec(c); if (d && !a.otomatik) vitesSec(+d[1]);
 });
-addEventListener('keyup', e => { tus.delete(e.code); if (e.code === 'KeyV') arkaya = false; });
-addEventListener('blur', () => { tus.clear(); arkaya = false; });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { tus.clear(); if (durum === 'oyun') mola(true); ses.beklet(true); } else if (durum === 'oyun') ses.beklet(false); });
+addEventListener('keyup', e => { const c = basili.get(yeri(e)) ?? kodu(e); basili.delete(yeri(e)); tus.delete(c); if (c === 'KeyV') arkaya = false; });
+// Oyun başka bir sayfanın içinde açılabilir; yandaki yazı kutusu seçiliyken basılan tuşlar oyuna gelmez. Klavyeyle oynarken bu olursa oyun durur ve nedenini söyler; oyuna tıklayınca klavye geri gelir
+let odakT = 0; addEventListener('blur', () => { tuslariBirak(); clearTimeout(odakT); odakT = setTimeout(() => { if (durum === 'oyun' && !izle && !kolda && !G.classList.contains('dok') && !document.hasFocus()) mola(true, true); }, 300); });
+addEventListener('pointerdown', () => { if (!document.hasFocus()) { window.focus(); if (durum === 'oyun') tuval.focus({ preventScroll: true }); } }, true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { tuslariBirak(); if (durum === 'oyun') mola(true); ses.beklet(true); } else if (durum === 'oyun') ses.beklet(false); });
 
 // ekrandaki direksiyon: parmağın çevirdiği açı kadar döner, bırakınca araç yürürken kendisi toplar
 const PEDAL = { gaz: 1.25, fren: 1.5 };   // ekrandaki pedalın ilk yarısı yumuşaktır
@@ -231,18 +241,25 @@ function boyut() {
 new ResizeObserver(() => boyut()).observe(sahneE); addEventListener('resize', boyut);
 
 /* ------------------------------------------------------------------- simülasyon */
-let lamT = 0, tirT = 0, ipucu = false;
+let lamT = 0, tirT = 0, ipucu = false, gazT = 0, takT = 0;
+// gaza basılıyor ama araç yürümüyor: eksik olan adımı söyler
+function yurumuyor(dt) {
+  takT -= dt; if (!(bas('ArrowUp', 'KeyW') || pedal.gaz > .25) || Math.abs(a.vx) > .4 || a.mars > 0 || S.bitti) { gazT = 0; return; } if ((gazT += dt) < .8 || takT > 0) return;
+  const m = !a.motor ? ['kontak', 'Motor kapalı, önce çalıştır', 'Motor kapalı. I tuşuna bas'] : a.otomatik && (a.kod === 'P' || a.kod === 'N') ? ['ileri', `Vites ${a.kod}’de, D’ye al`, `Vites ${a.kod}’de. F tuşuyla D’ye al`] : !a.otomatik && !a.vites ? ['ileri', 'Vites boşta, 1. vitese tak', 'Vites boşta. Shift basılıyken 1’e bas'] : a.elfreni ? ['elf', 'El freni çekili, indir', 'El freni çekili. Boşluk tuşuyla indir'] : !a.otomatik && a.kavrama > .6 ? ['', 'Debriyaj basılı, yavaşça bırak', 'Debriyaj basılı, yavaşça bırak'] : null; if (!m) return;
+  // hazırlık kartında ilgili adım yanıp söner; dokunmatikte kart yalnız sıradaki adımı gösterdiği için ayrıca yazı çıkmaz
+  takT = 5; const dok = G.classList.contains('dok'), L = hazirlikta() ? [...E.hazirlik.querySelectorAll('button')].filter(q => !q.hidden && !q.classList.contains('ok')) : [], b = dok ? L[0] : L.find(q => q.dataset.is === m[0]); if (b) { for (const q of E.hazirlik.querySelectorAll('.dikkat')) q.classList.remove('dikkat'); void b.offsetWidth; b.classList.add('dikkat'); } if (!(b && dok) || sakin.matches) bildir(m[dok ? 1 : 2]);
+}
 function adim(dt) {
   T.isikGuncelle(dt, S.s, S.zorla); T.adim(dt, a); a.trafik = T.arac.filter(v => v.yol); a.adim(dt, girdi(dt)); S.adim(dt);
   for (const e of a.olay) aracOlay(e); a.olay.length = 0; for (const e of S.olay) sinavOlay(e); S.olay.length = 0;
   // sinyal rölesi ve direksiyon toplanınca kapanan kol
   if (a.sinyal || a.dortlu) { lamT += dt; if (lamT > .36) { lamT = 0; a.lam = !a.lam; if (durum === 'oyun') ses.cal(a.lam ? 'tik' : 'tak'); } } else if (a.lam || lamT) { a.lam = false; lamT = .3; }
   if (a.sinyal && !O) { const d = -a.dir * a.sinyal; if (d > 80) kolAcik = 1; else if (kolAcik && d < 18) { a.sinyal = 0; kolAcik = 0; } } else kolAcik = 0;
-  if (a.tirman > .03 && tirT <= 0 && durum === 'oyun') { tirT = .35; ses.cal('bordur', kis(Math.abs(a.vx) / 4, .25, 1)); sars.g = Math.max(sars.g, .25); } tirT -= dt; if (a.yol - basS > 2.5) kalkti = true;
+  if (a.tirman > .03 && tirT <= 0 && durum === 'oyun') { tirT = .35; ses.cal('bordur', kis(Math.abs(a.vx) / 4, .25, 1)); sars.g = Math.max(sars.g, .25); } tirT -= dt; if (a.yol - basS > 2.5) kalkti = true; if (durum === 'oyun' && !O) yurumuyor(dt);
 }
 function aracOlay(e) {
   if (e.t === 'devir') { D.devir(e); if (durum === 'oyun') ses.cal('duba'); return; } if (durum !== 'oyun') return;
-  if (e.t === 'kontak') ses.cal(e.a ? 'mars' : 'dugme'); else if (e.t === 'vites') { ses.cal('vites'); if (a.vites === -1 && !izle && !ipucu) { ipucu = true; bildir('Geri giderken direksiyon kendi toplanmaz, sen düzelt'); } } else if (e.t === 'dayandi') ses.cal('dayandi'); else if (e.t === 'dis') ses.cal('disli'); else if (e.t === 'uyari') bildir(e.m); else if (e.t === 'stop') { ses.cal('stop'); sars.g = .6; if (mod === 'serbest') bildir('Motor stop etti'); altyazi('Motor stop etti. Debriyaja bas ve yeniden çalıştır.'); }
+  if (e.t === 'kontak') ses.cal(e.a ? 'mars' : 'dugme'); else if (e.t === 'vites') { ses.cal('vites'); if (a.vites === -1 && !izle && !ipucu) { ipucu = true; bildir('Geri giderken direksiyon kendi toplanmaz, sen düzelt'); } } else if (e.t === 'dayandi') ses.cal('dayandi'); else if (e.t === 'dis') ses.cal('disli'); else if (e.t === 'uyari') bildir(e.m); else if (e.t === 'stop') { ses.cal('stop'); sars.g = .6; if (mod === 'serbest') bildir('Motor stop etti'); altyazi(G.classList.contains('dok') ? 'Motor stop etti. Kontağı açıp yeniden çalıştır.' : 'Motor stop etti. I tuşuyla yeniden çalıştır.'); }
   else if (e.t === 'carpma') { ses.cal('carp', kis(e.siddet / 4, .2, 1)); sars.g = Math.max(sars.g, kis(e.siddet * .4, .2, 1.6)); }
 }
 function sinavOlay(e) {
@@ -333,11 +350,11 @@ function vitrin() {                      // menünün arkasında kendi kendine g
   mod = 'serbest'; gorev = null; izle = true; a ??= new Araba(H); a.otomatik = true; T = new Trafik(H, W, TRAFIK.normal, 1 + (Math.random() * 1e4 | 0)); S = new Sinav(H, a, T, { mod: 'serbest' }); D.dikel(); const L = [860, 1200, 3450, 4120, 4300, 5250, 5620], s = L[Math.random() * L.length | 0]; Object.assign(a, { kemer: true, motor: true, otomatik: true }); yerlestir(s, .1); a.elfreni = false; a.kodAl('D'); S.kapi = s; O = new Oto(H, a, S, T); O.haz = true; O.o = .1; a.vx = 8; a.we = 160; yor.y = 0; a.olay.length = 0;
 }
 function basla(m, g, oto = false, devam) {
-  if (!devam) tamAc(); ses.baslat(); ses.beklet(false); anlat.sus(); mod = m; gorev = g || null; izle = oto; O = null; D.dikel(); tus.clear(); arkaya = false; bekVites = null; tek.tut = null; kolda = false; ayak.sifirla(); a.otomatik = oto || ayar.vites === 'oto'; T = new Trafik(H, W, TRAFIK[ayar.trafik], 1 + (Math.random() * 1e5 | 0)); S = new Sinav(H, a, T, { mod: m, gorev: g }); a.olay.length = 0; a.lam = false; if (g && g !== 'kalkis' && !oto) { a.kemer = true; a.motor = true; a.we = 95; } if (oto) O = new Oto(H, a, S, T);
+  if (!devam) tamAc(); ses.baslat(); ses.beklet(false); anlat.sus(); mod = m; gorev = g || null; izle = oto; O = null; D.dikel(); tuslariBirak(); marsT = -99; gazT = takT = 0; bekVites = null; tek.tut = null; kolda = false; ayak.sifirla(); a.otomatik = oto || ayar.vites === 'oto'; T = new Trafik(H, W, TRAFIK[ayar.trafik], 1 + (Math.random() * 1e5 | 0)); S = new Sinav(H, a, T, { mod: m, gorev: g }); a.olay.length = 0; a.lam = false; if (g && g !== 'kalkis' && !oto) { a.kemer = true; a.motor = true; a.we = 95; } if (oto) O = new Oto(H, a, S, T);
   if (devam) { Object.assign(a, { kemer: true, motor: true }); yerlestir(devam.s, devam.o); S.gi = devam.gi; S.kapi = devam.s; S.puan = devam.puan; S.hatalar = devam.hatalar; S.sure = devam.sure; }
   Object.assign(bak, { yaw: 0, pit: 0, oto: 0 }); Object.assign(yor, { yaw: 0, pit: .27, uz: 5.9, pUz: 8.2, pPit: .72, pYaw: .5, th: a.th, k: 0 }); sars.g = 0; kalkti = false; ekTaze = true; aynaTam = null; basS = a.yol; E.bildirim.replaceChildren(); E.soz.hidden = true; $('#buyuk').hidden = true; G.classList.remove('durisik'); yigin(); $('#puan>div').hidden = m === 'serbest'; E.yon.hidden = m === 'serbest'; G.classList.toggle('puansiz', m === 'serbest'); vitesKur(); sinirla('oyun'); hudKamera(); boyut(); tuval.focus({ preventScroll: true }); olcu.L = []; if (m === 'serbest') altyazi('Serbest sürüş: istediğin sokağa gir. Puan tutulmaz.'); if (oto) bildir('Örnek sürüş: araç kendisi gidiyor');
 }
-function mola(b) { if (b) { sinirla('mola'); $('#mola').hidden = false; ses.beklet(true); anlat.sus(); molaYaz(); $('#o-devam').focus(); } else { sinirla('oyun'); ses.beklet(false); tuval.focus({ preventScroll: true }); } }
+function mola(b, odak) { if (b) { sinirla('mola'); $('#mola').hidden = false; $('#o-neden').hidden = !odak; ses.beklet(true); anlat.sus(); molaYaz(); if (!odak) $('#o-devam').focus(); } else { sinirla('oyun'); ses.beklet(false); tuval.focus({ preventScroll: true }); } }
 function molaYaz() { $('#o-ses').textContent = ayar.ses ? 'Sesi kapat' : 'Sesi aç'; $('#o-cizgi').textContent = ayar.cizgi ? 'Yön çizgisini kapat' : 'Yön çizgisini aç'; $('#o-vites').textContent = ayar.vites === 'oto' ? 'Manuel vitese geç' : 'Otomatik vitese geç'; $('#o-vites').hidden = izle; $('#o-cizgi').hidden = izle || mod === 'serbest'; $('#o-yol').hidden = izle; }
 function sorun(bas2, m, b1, f1, b2, f2) { sinirla('mola'); ses.beklet(true); $('#uyari').hidden = false; $('#u-bas').textContent = bas2; $('#u-soz').textContent = m; const kapa = f => () => { sinirla('oyun'); ses.beklet(false); tuval.focus({ preventScroll: true }); f(); }; $('#u-1').textContent = b1; $('#u-2').textContent = b2; $('#u-1').onclick = kapa(f1); $('#u-2').onclick = kapa(f2); $('#u-1').focus(); }
 function menuyeDon() { anlat.sus(); ses.beklet(true); vitrin(); sinirla('menu'); boyut(); }

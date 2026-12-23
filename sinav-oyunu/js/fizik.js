@@ -25,7 +25,7 @@ export class Araba {
   get kat() { return this.ust ? this.H.kol : this.H; }
   #katBak() { const z = this.H.kol?.yer(this.x, this.y) ?? null; if (z === null) this.ust = false; else if (!this.ust && z - this.H.h(this.x, this.y) < .4) this.ust = true; }
   #temas() { const c = Math.cos(this.th), s = Math.sin(this.th), H = this.kat, w = CLIO.iz / 2; return [[CLIO.on, w], [CLIO.on, -w], [-CLIO.arka, w], [-CLIO.arka, -w]].map(([a, b]) => H.zemin(this.x + c * a + s * b, this.y + s * a - c * b)); }
-  marsBas() { if (this.motor) { this.motor = false; this.olay.push({ t: 'kontak', a: 0 }); return; } if (!this.otomatik && this.vites && this.kavrama < .7) { this.olay.push({ t: 'uyari', m: 'Marş için debriyaja bas ya da vitesi boşa al' }); return; } if (this.otomatik && this.kod !== 'P' && this.kod !== 'N') { this.kod = 'N'; } this.mars = .7; this.olay.push({ t: 'kontak', a: 1 }); }
+  marsBas() { if (this.motor) { this.motor = false; this.olay.push({ t: 'kontak', a: 0 }); return; } if (!this.otomatik && this.vites && this.kavrama < .7) { this.olay.push({ t: 'uyari', m: 'Marş için debriyaja bas ya da vitesi boşa al' }); return; } if (this.otomatik && this.kod !== 'P' && this.kod !== 'N') { this.kod = 'N'; this.vites = 0; } this.mars = .7; this.olay.push({ t: 'kontak', a: 1 }); }
   vitesAl(g) {                           // elle vites
     if (this.otomatik) return; if (g === this.vites) return;
     if (g && this.motor && this.kavrama < .6) { this.olay.push({ t: 'uyari', m: 'Vites için debriyaja tam bas' }); this.olay.push({ t: 'dis' }); return; }

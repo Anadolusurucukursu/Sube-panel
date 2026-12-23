@@ -69,6 +69,7 @@ body:not(.suruyor) .hud,body:not(.suruyor) #kumanda{visibility:hidden;opacity:0}
 #hazirlik button:hover{background:#eaf1f9}
 #hazirlik button::before{content:"";width:22px;height:22px;border-radius:50%;border:2.5px solid #9aa7b3}
 #hazirlik .ok{color:#76828d}
+#hazirlik .dikkat{animation:dikkat .45s ease-in-out 3}@keyframes dikkat{50%{background:#ffd9c9}}
 #hazirlik .ok::before{border-color:var(--yes);background:var(--yes) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.4 3.4L15 7' fill='none' stroke='%23fff' stroke-width='2.6'/%3E%3C/svg%3E")}
 #kume{left:calc(14px + var(--sol));bottom:calc(84px + var(--alt));display:flex;align-items:center;gap:12px;background:var(--koyu);border-radius:12px;padding:8px 14px}
 #kume b{font-size:44px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
@@ -357,7 +358,7 @@ claude-share{margin-top:10px;--claude-height:46px;--claude-radius:10px;--claude-
   <claude-share></claude-share>
 </div></div>
 
-<div class="pencere" id="mola" hidden><div class="kart"><h2>Duraklatıldı</h2><button class="dugme" id="o-devam">Devam et</button><button class="dugme bos" id="o-bastan">Baştan başla</button><button class="dugme bos" id="o-yol">Aracı yola koy</button><button class="dugme bos" id="o-ses">Sesi kapat</button><button class="dugme bos" id="o-cizgi">Yön çizgisini aç</button><button class="dugme bos" id="o-vites">Manuel vitese geç</button><button class="dugme bos" id="o-tam">Tam ekran</button><button class="dugme bos" id="o-menu">Menüye dön</button><div class="tuslar yalniztus" id="tuslar2" style="margin-top:16px"></div></div></div>
+<div class="pencere" id="mola" hidden><div class="kart"><h2>Duraklatıldı</h2><p id="o-neden" hidden>Klavye oyundan çıktı. “Devam et”e tıklayınca geri gelir.</p><button class="dugme" id="o-devam">Devam et</button><button class="dugme bos" id="o-bastan">Baştan başla</button><button class="dugme bos" id="o-yol">Aracı yola koy</button><button class="dugme bos" id="o-ses">Sesi kapat</button><button class="dugme bos" id="o-cizgi">Yön çizgisini aç</button><button class="dugme bos" id="o-vites">Manuel vitese geç</button><button class="dugme bos" id="o-tam">Tam ekran</button><button class="dugme bos" id="o-menu">Menüye dön</button><div class="tuslar yalniztus" id="tuslar2" style="margin-top:16px"></div></div></div>
 
 <div class="pencere" id="uyari" hidden><div class="kart"><h2 id="u-bas"></h2><p id="u-soz"></p><div class="iki" style="margin:0"><button id="u-1"></button><button id="u-2"></button></div></div></div>
 

@@ -5,6 +5,8 @@
 <title>Direksiyon sınavı güzergâhı</title>
 <meta name="claude:search" content="Üç boyutlu direksiyon sınavı oyunu. Oyuncu beyaz bir Renault Clio 4 ile Peyami Safa, Ordu, Taşocağı ve Dilmenler caddelerinden geçen 6,5 kilometrelik sınav güzergâhını sürer; 90 derece ve paralel park, yokuş kalkışı, ani fren, 25 metre geri ve göbek dönüşü yapar. İçeriden ve dışarıdan kamera, otomatik ya da manuel vites, trafik, ışıklar ve hata puanı vardır. Sürüş simülatörü, ehliyet sınavı, driving test simulator, car parking game.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#0b0f13">
 <style>
 @font-face{font-family:"Barlow Semi Condensed";font-weight:500;font-display:swap;src:url(yazi/barlow-latin-500.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122}
 @font-face{font-family:"Barlow Semi Condensed";font-weight:600;font-display:swap;src:url(yazi/barlow-latin-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122}
@@ -15,7 +17,7 @@
 :root{color-scheme:light;--mavi:#1557a5;--mavi2:#0f3f7a;--tur:#e4572e;--mur:#15202b;--gri:#5a6875;--cizgi:#d5dbe1;--kag:#fff;--koyu:rgba(16,22,29,.78);--yes:#1d8a52;--kir:#c8202b;--sol:env(safe-area-inset-left,0px);--sag:env(safe-area-inset-right,0px);--alt:env(safe-area-inset-bottom,0px);--ust:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
-body{font:500 17px/1.45 "Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;color:var(--mur);background:#8fa9c0;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+body{font:500 17px/1.45 "Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;color:var(--mur);background:#0b0f13;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
 button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffb14a;outline-offset:2px}
 h1,h2,h3,p{margin:0}
@@ -230,6 +232,7 @@ details[open] summary::after{transform:rotate(225deg);margin-top:5px}
 .tuslar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:2px 0 16px;font-size:16px}
 .tuslar kbd{background:#e6ecf2;color:var(--mur);line-height:24px;font-size:15px;padding:0 8px}
 .kaynak{font-size:14px;line-height:1.45;color:var(--gri);padding-bottom:14px}
+claude-share{margin-top:10px;--claude-height:46px;--claude-radius:10px;--claude-background:#e6ecf2;--claude-color:#15202b;--claude-font-family:"Barlow Semi Condensed",Arial,sans-serif}
 #yuk{margin:0 0 14px;height:26px;position:relative;border-radius:7px;background:#e1e7ed;overflow:hidden;font-size:15px;font-weight:600;line-height:26px;padding-left:10px;color:var(--mur)}
 #yuk i{position:absolute;inset:0 auto 0 0;width:0;background:#b9d2ee;transition:width .2s}
 #yuk span{position:relative}
@@ -351,6 +354,7 @@ details[open] summary::after{transform:rotate(225deg);margin-top:5px}
   </div></details>
   <details class="yalniztus"><summary>Tuşlar</summary><div class="tuslar" id="tuslar"></div></details>
   <details><summary>Kaynaklar ve notlar</summary><p class="kaynak">Yollar, bina yerleri ve kat sayıları OpenStreetMap katkıcıları ve Overture Maps verisinden, eğimler Copernicus DEM yükseklik verisinden alındı. Sınav alanları, şeritler, ışıklar ve bordürler güzergâh videolarına göre yerleştirildi. Bina cepheleri benzetmedir, birebir kopya değildir. Işık süreleri ve trafik temsilidir. Puanlama çalışma amaçlıdır; resmî değerlendirme formunun aynısı değildir. Yazı tipi Barlow (OFL), 3B çizim three.js.</p></details>
+  <claude-share></claude-share>
 </div></div>
 
 <div class="pencere" id="mola" hidden><div class="kart"><h2>Duraklatıldı</h2><button class="dugme" id="o-devam">Devam et</button><button class="dugme bos" id="o-bastan">Baştan başla</button><button class="dugme bos" id="o-yol">Aracı yola koy</button><button class="dugme bos" id="o-ses">Sesi kapat</button><button class="dugme bos" id="o-cizgi">Yön çizgisini aç</button><button class="dugme bos" id="o-vites">Manuel vitese geç</button><button class="dugme bos" id="o-tam">Tam ekran</button><button class="dugme bos" id="o-menu">Menüye dön</button><div class="tuslar yalniztus" id="tuslar2" style="margin-top:16px"></div></div></div>

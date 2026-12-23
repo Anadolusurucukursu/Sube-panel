@@ -39,7 +39,7 @@ export class Harita {
       k.c = c.c; this.parca.set(Math.floor(c.c[0] / W.chunk) + ',' + Math.floor(c.c[1] / W.chunk), k);
       if (k.a) k.hucre = this.#hucrele(k.a);
     }
-    this.kova = new Map(); this.#engeller();
+    this.kova = new Map(); this.#engeller(); this.#kolKur();
   }
   #hucrele(l) {                          // asfalt üçgenlerini 10 m'lik hücrelere ayır
     const H = Array.from({ length: 256 }, () => []), { v, i } = l;
@@ -77,9 +77,20 @@ export class Harita {
     W.posts.forEach((p, i) => this.daire(p[0], p[1], .05, 'duba', i)); W.cones.forEach((p, i) => this.daire(p[0], p[1], .16, 'koni', i));
     for (const p of W.lamps) this.daire(p[0], p[1], .11, 'direk'); for (const p of W.trees) if (p[2] < 5) this.daire(p[0], p[1], .14, 'ağaç');
     for (const p of W.signs) this.daire(p[0], p[1], .05, 'levha'); for (const p of W.people) this.daire(p[0], p[1], .28, 'yaya');
-    for (const [p] of W.walls) for (let i = 1; i < p.length; i++) this.dogru(p[i - 1][0], p[i - 1][1], p[i][0], p[i][1], 'duvar');
+    for (const [x, y, th] of W.yastik || []) this.kutu(x - Math.cos(th) * .85, y - Math.sin(th) * .85, th, 1.5, .5, 'bariyer'); for (const d of W.decks) for (const [x, y] of d.c || []) this.daire(x, y, .62, 'kolon');
+    for (const [p, , k] of W.walls) for (let i = 1; i < p.length; i++) this.dogru(p[i - 1][0], p[i - 1][1], p[i][0], p[i][1], k === 4 ? 'bariyer' : 'duvar');
     for (const b of W.bld) if (b.d < 90) { const p = b.p, n = p.length; for (let i = 0; i < n; i += 2) this.dogru(p[i], p[i + 1], p[(i + 2) % n], p[(i + 3) % n], 'bina'); }
     for (const p of W.parked) { const [a, b] = BOYUT[p[3]]; this.kutu(p[0], p[1], p[2], a, b, 'park hâlindeki araç'); }
+  }
+  // üstünde sürülebilen köprü (Taşocağı ayrımında sağdan yükselen kol): yüksekliği ve korkulukları ayrı bir kat olarak tutulur
+  #kolKur() {
+    const d = this.W.decks.find(q => q.n); if (!d) return; const { p, z } = d, n = p.length - 1, w = d.w / 2 + .9, X = p.map(q => q[0]), Y = p.map(q => q[1]), x0 = Math.min(...X) - w, x1 = Math.max(...X) + w, y0 = Math.min(...Y) - w, y1 = Math.max(...Y) + w, K = [];
+    const yer = (x, y) => {
+      if (x < x0 || x > x1 || y < y0 || y > y1) return null; let en = w, r = null;
+      for (let i = 1; i <= n; i++) { const [ax, ay] = p[i - 1], dx = p[i][0] - ax, dy = p[i][1] - ay, t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy); if (t < (i === 1 ? 0 : -.3) || t > (i === n ? 1 : 1.3)) continue; const k = Math.min(1, Math.max(0, t)), D = Math.hypot(x - ax - dx * k, y - ay - dy * k); if (D < en) { en = D; r = z[i - 1] + (z[i] - z[i - 1]) * k + .03; } } return r;
+    };
+    for (const s of [1, -1]) { const q = p.map((c, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(n, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return [c[0] + dy / l * s * (w - .28), c[1] - dx / l * s * (w - .28)]; }); for (let i = 2; i <= n; i++) K.push({ t: 1, ax: q[i - 1][0], ay: q[i - 1][1], bx: q[i][0], by: q[i][1], tur: 'bariyer' }); }
+    const h = (x, y) => yer(x, y) ?? this.h(x, y); this.kol = { yer, h, zemin: (x, y) => yer(x, y) ?? this.zemin(x, y), yakin: (x, y, r = 4) => K.filter(e => Math.hypot((e.ax + e.bx) / 2 - x, (e.ay + e.by) / 2 - y) < r + 4) };
   }
   yakin(x, y, r = 4) {
     const S = new Set(); for (let i = Math.floor((x - r) / 20); i <= Math.floor((x + r) / 20); i++) for (let j = Math.floor((y - r) / 20); j <= Math.floor((y + r) / 20); j++) for (const e of this.kova.get(i * 4096 + j) || []) S.add(e);

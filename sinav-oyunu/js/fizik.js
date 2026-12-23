@@ -15,13 +15,16 @@ const puruz = (s, f) => .0021 * Math.sin(s * .83 + f) + .0015 * Math.sin(s * 1.9
 export class Araba {
   constructor(H) { this.H = H; this.olay = []; this.kur(0, 0, 0); this.otomatik = true; }
   kur(x, y, th) {
-    Object.assign(this, { x, y, th, vx: 0, vy: 0, r: 0, dir: 0, dirV: 0, topla: false, yonO: 0, dayali: false, motor: false, we: 0, vites: 0, gaz: 0, fren: 0, kavrama: 0, elfreni: true, ax: 0, ay: 0, sinyal: 0, dortlu: false, kemer: false, kor: 0, kod: 'P', yol: 0, donus: 0, stopSure: 0, vurus: 0, mars: 0, tekerDonus: 0, sonVites: 0, kavramaIc: 1, egim: 0, egimT: 0, kayma: 0, dis: 0, tirman: 0, vCarp: 0, lam: false, turbo: 0, bos: 0, asr: 0, abs: false, esp: 0, ivme: 0, sf: 0, sr: 0, Ff: 0, deO: 0 });
+    Object.assign(this, { x, y, th, vx: 0, vy: 0, r: 0, dir: 0, dirV: 0, topla: false, yonO: 0, dayali: false, motor: false, we: 0, vites: 0, gaz: 0, fren: 0, kavrama: 0, elfreni: true, ax: 0, ay: 0, sinyal: 0, dortlu: false, kemer: false, kor: 0, kod: 'P', yol: 0, donus: 0, stopSure: 0, vurus: 0, mars: 0, tekerDonus: 0, sonVites: 0, kavramaIc: 1, egim: 0, egimT: 0, kayma: 0, dis: 0, tirman: 0, vCarp: 0, lam: false, turbo: 0, bos: 0, asr: 0, abs: false, esp: 0, ivme: 0, sf: 0, sr: 0, Ff: 0, deO: 0, ust: false });
     this.y4 = this.#temas(); this.vyuk = 0; this.vp = 0; this.vr = 0; this.#govde(1, true); this.devrilen = new Set();
   }
   get hiz() { return this.vx * 3.6; }
   get rpm() { return this.we * RPM; }
   get delta() { return this.dir / CLIO.oran * Math.PI / 180; }
-  #temas() { const c = Math.cos(this.th), s = Math.sin(this.th), H = this.H, w = CLIO.iz / 2; return [[CLIO.on, w], [CLIO.on, -w], [-CLIO.arka, w], [-CLIO.arka, -w]].map(([a, b]) => H.zemin(this.x + c * a + s * b, this.y + s * a - c * b)); }
+  // köprü koluna başından giren araç üst kata geçer; yükseklik ve engeller oradan alınır
+  get kat() { return this.ust ? this.H.kol : this.H; }
+  #katBak() { const z = this.H.kol?.yer(this.x, this.y) ?? null; if (z === null) this.ust = false; else if (!this.ust && z - this.H.h(this.x, this.y) < .4) this.ust = true; }
+  #temas() { const c = Math.cos(this.th), s = Math.sin(this.th), H = this.kat, w = CLIO.iz / 2; return [[CLIO.on, w], [CLIO.on, -w], [-CLIO.arka, w], [-CLIO.arka, -w]].map(([a, b]) => H.zemin(this.x + c * a + s * b, this.y + s * a - c * b)); }
   marsBas() { if (this.motor) { this.motor = false; this.olay.push({ t: 'kontak', a: 0 }); return; } if (!this.otomatik && this.vites && this.kavrama < .7) { this.olay.push({ t: 'uyari', m: 'Marş için debriyaja bas ya da vitesi boşa al' }); return; } if (this.otomatik && this.kod !== 'P' && this.kod !== 'N') { this.kod = 'N'; } this.mars = .7; this.olay.push({ t: 'kontak', a: 1 }); }
   vitesAl(g) {                           // elle vites
     if (this.otomatik) return; if (g === this.vites) return;
@@ -34,7 +37,7 @@ export class Araba {
   adim(dt, g) {
     const n = Math.max(1, Math.round(dt * 240)), h = dt / n, yak = (a, b, hiz) => a + sinir(b - a, -hiz * dt, hiz * dt);
     this.gaz = yak(this.gaz, g.gaz, 3.2); this.fren = yak(this.fren, g.fren, g.fren > this.fren ? 5.5 : 6); this.kavrama = g.kavrama >= this.kavrama ? yak(this.kavrama, g.kavrama, 9) : yak(this.kavrama, g.kavrama, g.kavramaHiz || 1.15);
-    this.#engelTara(); for (let i = 0; i < n; i++) { this.#direksiyon(h, g); this.#ic(h); }
+    this.#katBak(); this.#engelTara(); for (let i = 0; i < n; i++) { this.#direksiyon(h, g); this.#ic(h); }
     this.#carpis(); this.#govde(dt);
   }
   // Direksiyon: önce elin ya da lastiğin istediği dönme hızı bulunur, direksiyon o hıza kendi ataletiyle ulaşır.
@@ -83,7 +86,7 @@ export class Araba {
     this.kavramaIc = kav; return Tk * oran * .93 / C.R;
   }
   #ic(h) {
-    const C = CLIO, H = this.H, c = Math.cos(this.th), s = Math.sin(this.th), v = this.vx, vv = Math.abs(v), y = v < 0 ? -1 : 1; let r = this.r, vy = this.vy;   // vy ve r sola +
+    const C = CLIO, H = this.kat, c = Math.cos(this.th), s = Math.sin(this.th), v = this.vx, vv = Math.abs(v), y = v < 0 ? -1 : 1; let r = this.r, vy = this.vy;   // vy ve r sola +
     if (!this.egimT || --this.egimT < 0) { const e = 1.2; this.egim = (H.h(this.x + c * e, this.y + s * e) - H.h(this.x - c * e, this.y - s * e)) / (2 * e); this.egimT = 6; }
     const d = this.delta, sd = Math.sin(d), cd = Math.cos(d), td = sd / cd, ce = 1 / Math.sqrt(1 + this.egim * this.egim), se = this.egim * ce, Fg = -C.m * G * se;
     // --- dingil yükleri: frende ağırlık öne, gazda arkaya biner
@@ -130,7 +133,7 @@ export class Araba {
   }
   #carpis() {
     this.vCarp = this.vx;               // çarpışma öncesi hız (kusur hesabı için)
-    const C = CLIO, k = [...this.H.yakin(this.x, this.y, 4)]; for (const t of this.trafik) if (Math.hypot(t.x - this.x, t.y - this.y) < 9) k.push({ t: 2, x: t.x, y: t.y, th: t.th, a: t.a, b: t.b, tur: 'araç', arac: t });
+    const C = CLIO, k = [...this.kat.yakin(this.x, this.y, 4)]; if (!this.ust) for (const t of this.trafik) if (Math.hypot(t.x - this.x, t.y - this.y) < 9) k.push({ t: 2, x: t.x, y: t.y, th: t.th, a: t.a, b: t.b, tur: 'araç', arac: t });
     for (const e of k) {
       const c = Math.cos(this.th), s = Math.sin(this.th);
       if (e.t === 0) {

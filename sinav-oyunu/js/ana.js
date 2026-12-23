@@ -168,7 +168,7 @@ function yerlesik(k, x, y, z, yaw, pit, takip = 1) { // kamerayı araç gövdesi
   k.quaternion.copy(q1).multiply(q3.setFromAxisAngle(eks, yaw - Math.PI / 2)).multiply(q3.setFromAxisAngle(ekx, pit)); k.updateMatrixWorld();
 }
 function engel(x0, y0, x1, y1) {        // araçla dış kamera arasında duvar/bina varsa görüş mesafesi oranı
-  let en = 1; const dx = x1 - x0, dy = y1 - y0; for (const e of H.yakin((x0 + x1) / 2, (y0 + y1) / 2, 9)) { if (e.t !== 1) continue; const ex = e.bx - e.ax, ey = e.by - e.ay, d = dx * ey - dy * ex; if (Math.abs(d) < 1e-6) continue; const t = ((e.ax - x0) * ey - (e.ay - y0) * ex) / d, u = ((e.ax - x0) * dy - (e.ay - y0) * dx) / d; if (t > .05 && t < en && u > -.02 && u < 1.02) en = t; } return en;
+  let en = 1; if (a.ust) return en; const dx = x1 - x0, dy = y1 - y0; for (const e of H.yakin((x0 + x1) / 2, (y0 + y1) / 2, 9)) { if (e.t !== 1 || e.tur === 'bariyer') continue; const ex = e.bx - e.ax, ey = e.by - e.ay, d = dx * ey - dy * ex; if (Math.abs(d) < 1e-6) continue; const t = ((e.ax - x0) * ey - (e.ay - y0) * ex) / d, u = ((e.ax - x0) * dy - (e.ay - y0) * dx) / d; if (t > .05 && t < en && u > -.02 && u < 1.02) en = t; } return en;
 }
 function kafaSalla(dt) {                // sürücünün başı: frende öne, gazda arkaya, virajda dışa gider ve geri gelir
   if (sakin.matches) { sars.g = kafa.x = kafa.z = 0; return; } const h = dt / 2, X = kis(-a.ax * .0075, -.05, .075), Z = kis(a.ay * .004, -.035, .035); for (let i = 0; i < 2; i++) { kafa.vx += ((X - kafa.x) * 150 - kafa.vx * 13) * h; kafa.x += kafa.vx * h; kafa.vz += ((Z - kafa.z) * 120 - kafa.vz * 12) * h; kafa.z += kafa.vz * h; }
@@ -266,7 +266,7 @@ function sahneGuncelle(dt) {
 }
 function arkaMesafe() {                  // arka tampona en yakın engel
   const c = Math.cos(a.th), s = Math.sin(a.th); let en = 9; const n = (x, y, p = 0) => { const dx = x - a.x, dy = y - a.y, lx = dx * c + dy * s, lz = Math.abs(dx * s - dy * c); if (lx > -1.3 || lz > 1.2) return; en = Math.min(en, Math.hypot(Math.min(0, lx + CLIO.hx), Math.max(0, lz - CLIO.hz)) - p); }, kutu = e => { const u = Math.cos(e.th), v = Math.sin(e.th); for (let i = -1; i <= 1; i += .25) for (const j of [-1, 1]) { n(e.x + u * e.a * i + v * e.b * j, e.y + v * e.a * i - u * e.b * j); n(e.x + u * e.a * j + v * e.b * i, e.y + v * e.a * j - u * e.b * i); } };
-  for (const e of H.yakin(a.x - c * 2.6, a.y - s * 2.6, 3)) if (e.t === 0) { if (!a.devrilen.has(e.tur + e.no)) n(e.x, e.y, e.r); } else if (e.t === 2) kutu(e); else { const l = Math.hypot(e.bx - e.ax, e.by - e.ay), k = Math.ceil(l / .3); if (l > 60) { const t = kis(((a.x - c * 2.6 - e.ax) * (e.bx - e.ax) + (a.y - s * 2.6 - e.ay) * (e.by - e.ay)) / l / l, 0, 1); n(e.ax + (e.bx - e.ax) * t, e.ay + (e.by - e.ay) * t); } else for (let i = 0; i <= k; i++) n(e.ax + (e.bx - e.ax) * i / k, e.ay + (e.by - e.ay) * i / k); }
+  for (const e of a.kat.yakin(a.x - c * 2.6, a.y - s * 2.6, 3)) if (e.t === 0) { if (!a.devrilen.has(e.tur + e.no)) n(e.x, e.y, e.r); } else if (e.t === 2) kutu(e); else { const l = Math.hypot(e.bx - e.ax, e.by - e.ay), k = Math.ceil(l / .3); if (l > 60) { const t = kis(((a.x - c * 2.6 - e.ax) * (e.bx - e.ax) + (a.y - s * 2.6 - e.ay) * (e.by - e.ay)) / l / l, 0, 1); n(e.ax + (e.bx - e.ax) * t, e.ay + (e.by - e.ay) * t); } else for (let i = 0; i <= k; i++) n(e.ax + (e.bx - e.ax) * i / k, e.ay + (e.by - e.ay) * i / k); }
   for (const v of T.arac) if (v.yol && Math.hypot(v.x - a.x, v.y - a.y) < 9) kutu(v); return Math.max(0, en);
 }
 let sonT = 0, sen = null, senT = 0;

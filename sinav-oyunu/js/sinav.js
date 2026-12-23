@@ -59,7 +59,7 @@ export class Sinav {
     this.trafik.manevra = !cepte && (a.vx < -.2 || !!this.cikis || (!this.bitti && { dik: [L.bas - 5, L.s0 + 12], paralel: [4800, 4870], geri: [5400, 5455] }[this.sirali[this.gi]?.id]?.every((q, i) => i ? this.s < q : this.s > q)) || false);
   }
   #aracOlay(e) {
-    if (e.t === 'carpma') { if (e.tur === 'araç' && this.#onunHatasi(e.e?.arac)) { if (this.sure - (this.sog.bana ?? -99) > 6) { this.sog.bana = this.sure; this.soyle('Diğer araç sana çarptı. Senin hatan sayılmaz, devam et.'); } } else if (e.tur === 'araç' || e.tur === 'park hâlindeki araç') this.ele('Başka bir araca çarptın'); else if (e.tur === 'yaya') this.ele('Yayaya çarptın'); else this.hata((e.tur[0].toUpperCase() + e.tur.slice(1)).replace('Ağaç', 'Ağaca').replace('Duvar', 'Duvara').replace('Direk', 'Direğe').replace('Bina', 'Binaya').replace('Levha', 'Levhaya') + ' çarptın', 25, 'sabit', 4); }
+    if (e.t === 'carpma') { if (e.tur === 'araç' && this.#onunHatasi(e.e?.arac)) { if (this.sure - (this.sog.bana ?? -99) > 6) { this.sog.bana = this.sure; this.soyle('Diğer araç sana çarptı. Senin hatan sayılmaz, devam et.'); } } else if (e.tur === 'araç' || e.tur === 'park hâlindeki araç') this.ele('Başka bir araca çarptın'); else if (e.tur === 'yaya') this.ele('Yayaya çarptın'); else this.hata((e.tur[0].toUpperCase() + e.tur.slice(1)).replace('Ağaç', 'Ağaca').replace('Duvar', 'Duvara').replace('Direk', 'Direğe').replace('Bina', 'Binaya').replace('Levha', 'Levhaya').replace('Bariyer', 'Bariyere').replace('Kolon', 'Kolona') + ' çarptın', 25, 'sabit', 4); }
     if (e.t === 'devir') this.hata(e.tur === 'duba' ? 'Dubaya değdin' : 'Koniye değdin', 10, 'dev' + e.no, 1); if (e.t === 'stop') this.hata('Motor stop etti', 5, 'stop', 3);
   }
   // çarpışmada kusur: oyuncu karşı araca doğru gitmiyorsa ya da arkadan vurulduysa kusur ondadır
@@ -72,10 +72,11 @@ export class Sinav {
     const a = this.a, v = Math.abs(a.hiz), lim = this.hizSinir();
     this.bek.hiz = v > lim + 5 ? (this.bek.hiz || 0) + dt : 0; if (this.bek.hiz > 1.5) { v > lim + 20 ? this.hata('Hız sınırını çok aştın', 15, 'hiz', 12) : this.hata('Hız sınırını aştın (' + lim + ')', 5, 'hiz', 12); }
     if (v > 6 && !a.kemer) this.hata('Emniyet kemeri takılı değil', 10, 'kemer', 1e9); if (v > 8 && a.elfreni) this.hata('El freni çekili sürdün', 5, 'elf', 30);
-    let kal = 0; for (const [x, y] of a.tekerler()) if (!this.H.asfalt(x, y)) kal++; this.bek.kal = kal ? (this.bek.kal || 0) + dt : 0; if (this.bek.kal > .12) this.hata('Kaldırıma çıktın', 10, 'kal', 8);
+    let kal = 0; if (!a.ust) for (const [x, y] of a.tekerler()) if (!this.H.asfalt(x, y)) kal++; this.bek.kal = kal ? (this.bek.kal || 0) + dt : 0; if (this.bek.kal > .12) this.hata('Kaldırıma çıktın', 10, 'kal', 8);
     const ters = Math.abs(this.aci) > 2.1 && a.vx > 1.5 && !this.durum.park; this.bek.ters = ters ? (this.bek.ters || 0) + dt : 0; if (this.bek.ters > 2.5) this.ele('Ters yönde sürdün');
-    const kars = !this.ciftYon() && this.o < -7 && this.uzak < 30 && !this.#donuste(20); this.bek.kars = kars ? (this.bek.kars || 0) + dt : 0; if (this.bek.kars > 1.2) this.hata('Karşı yöne geçtin', 25, 'kars', 15);
-    if (this.uzak > 25 && this.mod !== 'serbest') { this.bek.uz = (this.bek.uz || 0) + dt; if (this.bek.uz > 3 && !this.disarida) { this.disarida = true; this.olay.push({ t: 'disari' }); this.hata('Güzergâhtan çıktın', 5, 'gz', 20); } } else { this.bek.uz = 0; if (this.disarida && this.uzak < 12) { this.disarida = false; this.olay.push({ t: 'iceri' }); } }
+    const kars = !a.ust && !this.ciftYon() && this.o < -7 && this.uzak < 30 && !this.#donuste(20); this.bek.kars = kars ? (this.bek.kars || 0) + dt : 0; if (this.bek.kars > 1.2) this.hata('Karşı yöne geçtin', 25, 'kars', 15);
+    if ((this.uzak > 25 || a.ust) && this.mod !== 'serbest') { this.bek.uz = (this.bek.uz || 0) + dt; if (this.bek.uz > (a.ust ? 1.2 : 3) && !this.disarida) { this.disarida = true; this.olay.push({ t: 'disari' }); this.hata('Güzergâhtan çıktın', 5, 'gz', 20); } } else { this.bek.uz = 0; if (this.disarida && this.uzak < 12) { this.disarida = false; this.olay.push({ t: 'iceri' }); } }
+    if (a.ust) { this.serit = null; return; }      // Taşocağı ayrımında yanlış kola (köprüye) çıkan araç: şerit ve ışık kuralları aranmaz
     // kırmızı ışık: ön tampon dur çizgisini geçti mi
     for (const g of this.trafik?.isik || []) { const cz = g.s - 3.4 - 2.03; if (this.sEski < cz && this.s >= cz && this.uzak < 8 && this.s - this.sEski < 5) { if (g.durum === 'k') this.ele('Kırmızı ışıkta geçtin'); else this.gecti = g.i; } }
     // şerit değiştirme

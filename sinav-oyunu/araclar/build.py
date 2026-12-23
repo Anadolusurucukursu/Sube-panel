@@ -120,6 +120,34 @@ katilim=kserit(KP['yer'],KL.length,-11.5,3.5)
 def yamala(g,ek,r):            # yalnız ek parçanın çevresini yumuşatarak birleştir; kalan yerler aynı kalır
     d=ek.buffer(12); y=unary_union([g.intersection(d),ek]).buffer(r).buffer(-r).intersection(ek.buffer(6)).simplify(.03); return unary_union([g,y,ek])
 asphalt=clean(yamala(yamala(asphalt0,apron,.4),katilim,.6),2.0)
+# Haritada iki yönün ekseni yer yer 5-6 m'ye kadar yaklaşıyor, yollar üst üste biniyor. Videoda arada refüj, bariyer ya da duvar var:
+# karşı yönün ekseni güzergâhtan en az UZ(s) kadar sola alınır, arası refüj olur. Taşocağı ayrımında sağdaki kol (2558) açılır, arada taralı alan kalır.
+UZ=[(2500,0),(2540,10.9),(2575,12.6),(2705,12.6),(2745,14.2),(2965,14.2),(3012,13.4),(3045,0),(3640,0),(3662,10.6),(3885,10.6),(3905,0)]
+AYR=[(2625,0),(2655,1.3),(2707,4.2),(2750,4.0),(2792,1.0),(2815,0)]; KARSI=(2527,2530,2557,2464,2472); yol1={}
+def tablo(T,s): return float(np.interp(s,[a for a,_ in T],[b for _,b in T],left=0,right=0))
+def konum(p): z=route.project(Point(p)); c,t,n=at(min(RL-1,z)); return z,float((np.array(p)-c)@n),n
+for i in (*KARSI,2558):
+    q=resamp(np.array(by[i]['p2']),4); r=[]
+    for p in q: z,o,n=konum(p); r.append(n*(tablo(AYR,z) if i==2558 else min(0,-tablo(UZ,z)-o) if -24<o<-3 else 0))
+    yol1[i]=q+gaussian_filter(np.array(r),[2.0,0],mode='nearest')
+def kesit(L,s,a=-26,b=26):       # s hizasında çizginin yan konumu (güzergâha en yakın olanı)
+    q,t,n=at(s); x=LineString([q+n*a,q+n*b]).intersection(L); return min((float((np.array(g.coords[0])-q)@n) for g in getattr(x,'geoms',[x]) if not x.is_empty and g.geom_type=='Point'),key=abs,default=None)
+def aralik(L,a,b,w):             # çizginin güzergâhın a-b arasına düşen parçası, w yarı enli yol olarak
+    q=[p for p in resamp(np.array(L),4) if a<route.project(Point(p))<b]; return LineString(q).buffer(w,cap_style=2)
+karsi=unary_union([aralik(yol1[2527],2496,2712,4.7),aralik(yol1[2557],2700,3040,4.7),aralik(yol1[2464],3820,3912,4.7),aralik(yol1[2472],3646,3840,4.7)])
+ko=[LineString(yol1[i]) for i in (2527,2557,2472,2464)]
+def refuj(a,b,uc):               # yolumuzun sol kenarı ile karşı yolun iç kenarı arası; uc: yuvarlak uç yarıçapı
+    A=[];B=[]
+    for s in np.linspace(a,b,int((b-a)/3)+1):
+        o=[x for x in (kesit(l,s,-26,-3) for l in ko) if x is not None]
+        if not o: continue
+        q,t,n=at(s); A.append(q-n*4.72); B.append(q+n*min(-5.3,max(o)+4.7))
+    g=Polygon(A+B[::-1]).buffer(0); return g.buffer(-uc,quad_segs=8).buffer(uc,quad_segs=8) if uc else g
+REF=unary_union([refuj(2467,2984,.36),refuj(2970,2996,0),refuj(3673,3786,.5),refuj(3801,3897,.5)])
+G=lambda s,o:at(s)[0]+at(s)[2]*o
+burun=[(s,kesit(LineString(yol1[2558]),s,0,26)-3.5) for s in np.arange(2672,2707.1,3)]; ayrim=Polygon([G(s,4.5) for s,_ in burun]+[G(s,max(4.55,o+.3)) for s,o in burun[::-1]]).buffer(0)
+_k=[p for p in resamp(np.array(yol1[2558]),3) if 2622<route.project(Point(p))<2709 and kesit(route,1) is not None]; kol=unary_union([LineString(_k).buffer(3.5,quad_segs=8),ayrim])
+asphalt=clean(yamala(yamala(asphalt,karsi,.6),kol,.4).difference(REF),2.0)
 log('asphalt yeni',asphalt.area-asphalt0.area)
 # ---------- buildings
 B=[]
@@ -183,7 +211,7 @@ res=unary_union([s['gp'] for s in ground_use if s['cls'] in('residential','uncla
 def kaldirim(as_,ap,ek=[]):
     q=unary_union([maj.buffer(3.4),res.buffer(1.7),ap.buffer(2),*ek]).difference(as_)
     return unary_union([q, as_.buffer(.9).buffer(-.9).difference(as_), as_.buffer(2.2).buffer(-2.2).difference(as_)])
-side=kaldirim(asphalt,apron,[katilim.buffer(1.6)]); side0=kaldirim(asphalt0,apron0)
+side=kaldirim(asphalt,apron,[katilim.buffer(1.6),karsi.buffer(3.4),kol.buffer(2.4)]); side0=kaldirim(asphalt0,apron0)
 isl=[]
 for x,y in RB:
     c=Point(x,y)
@@ -241,7 +269,8 @@ log('chunks',len(chunks))
 # ---------- curbs (closed rings, asphalt on the left)
 curbs=[]
 sidep=prep(side.union(grass).buffer(.3))
-paint=unary_union([route.interpolate(s).buffer(1) for s in(0,)]+[shapely.ops.substring(route,a,b).buffer(13) for a,b in((1020,1330),(1560,2330),(2560,2700),(3260,3560),(3860,4110),(5448,5648),(5888,6128))])
+# boyalı bordürler yalnız videolarda boyalı görünen yerlerde [s0,s1,o0,o1,1 canlı / 2 aşınmış]; kalan her yer boyasız beton
+BOYA=[(1008,1112,-9.5,9.5,1),(1112,1132,3,9.5,1),(1112,1652,-9.8,-3.6,1),(1556,1652,3,12.5,1),(1656,1942,-9.8,-3.6,1),(1656,1942,3.6,6.8,2),(1942,2232,-21,-14.2,2),(2268,2347,-9,-3.6,1),(5778,5896,-9,-3.6,2),(5896,5950,-9,-3.6,1),(5938,6030,-14,9.5,1),(6226,6254,-8,-3.6,2)]
 PP=4827; PN=5            # paralel park: hedef cebin başı ve cep sayısı; ilk cep göbek çıkışından (s 4748) 70 m sonra
 sari=strip(PP-9-4,PP+9*(PN-1)+6,2,8,2)
 def halka(g):
@@ -250,16 +279,19 @@ def halka(g):
             l=LineString(ring.coords).intersection(region)
             for q in getattr(l,'geoms',[l]):
                 if q.geom_type=='LineString' and q.length>=1: yield q
-eskiB=list(halka(asphalt0)); eskiY=[int(q.representative_point().within(paint)) for q in eskiB]; eskiT=STRtree(eskiB)
-def sariydi(q):
-    m=q.interpolate(.5,normalized=True); k=int(eskiT.nearest(m)); return eskiY[k] if eskiB[k].distance(m)<.4 else 0
+boya=[(strip(a,b,c,d,2).buffer(0),y) for a,b,c,d,y in BOYA]+[(sari,1)]
 for q0 in halka(asphalt):
-    for q,y in [(g,1) for g in getattr(q0.intersection(sari),'geoms',[q0.intersection(sari)])]+[(g,None) for g in getattr(q0.difference(sari),'geoms',[q0.difference(sari)])]:
+    par=[]; kal=q0
+    for g,y in boya:
+        if not kal.intersects(g): continue
+        i=shapely.ops.linemerge(kal.intersection(g)) if kal.intersection(g).geom_type=='MultiLineString' else kal.intersection(g); par+=[(x,y) for x in getattr(i,'geoms',[i])]; kal=kal.difference(g)
+    if kal.geom_type=='MultiLineString': kal=shapely.ops.linemerge(kal)
+    for q,y in par+[(g,0) for g in getattr(kal,'geoms',[kal])]:
         if q.is_empty or q.geom_type!='LineString' or q.length<.3: continue
         c=np.array(q.segmentize(8).simplify(.02).segmentize(8).coords)
         m=q.interpolate(min(1,q.length/2)); e=q.interpolate(min(1,q.length/2)+.2); t=np.array([e.x-m.x,e.y-m.y]); n=np.array([t[1],-t[0]])/max(1e-9,np.hypot(*t))
         if asphalt.contains(Point(m.x+n[0]*.15,m.y+n[1]*.15)): c=c[::-1]
-        curbs.append(dict(p=np.round(c,2).ravel().tolist(),y=sariydi(q) if y is None else y))
+        curbs.append(dict(p=np.round(c,2).ravel().tolist(),y=y))
 log('curbs',len(curbs))
 # ---------- markings  (quads: center polyline, width, dash)
 mk=[]   # [x0,y0,x1,y1,w,col]
@@ -275,6 +307,15 @@ ain=prep(asphalt)
 def edge_ok(m,n,off): s=1 if off>0 else -1; return ain.contains(Point(m)) and not ain.contains(Point(m+n*s*.75))
 def hdg(c): c=np.array(c); d=c[-1]-c[0]; return math.atan2(d[1],d[0])
 onem=lambda s: 2 if s['cls'] in('primary','trunk','motorway') else 1.5 if s['cls'] in('secondary',) else 1 if s['cls'] in MAJ or s['name'] in('Küçük Halkalı Caddesi',) else 0
+def zeminde(s,l):
+    g=l
+    for a,b in lvl_ranges(s): g=g.difference(shapely.ops.substring(l,max(0,a*l.length-60),min(l.length,b*l.length+60)).buffer(.05))
+    return [x for x in getattr(g,'geoms',[g]) if x.length>2]
+eski={i:(by[i]['p2'],by[i].get('gp')) for i in yol1}
+def eksen(yeni):                 # çizgi, köprü ve trafik yeni ekseni kullanır; ağaç ve direklerin rastgele dizilişi eskisini
+    for i,q in yol1.items(): by[i]['p2'],by[i]['gp']=(q,unary_union([x.buffer(by[i]['W']/2,quad_segs=6) for x in zeminde(by[i],LineString(q))])) if yeni else eski[i]
+eksen(1)
+def rota_o(m): s=route.project(Point(m)); c,t,n=at(s); return float((np.array(m)-c)@n)
 JT=STRtree([s['gp'] for s in ground_use]); JH=[LineString(s['p2']) for s in ground_use]
 def kesisen(s):
     def f(m,n):
@@ -296,12 +337,11 @@ for s in ground_use:
     if s['ow']:
         nl=3 if s['W']>=9 else 2 if s['W']>=6 else 1
         bos=kesisen(s)
-        for k in range(1,nl): line(p,-h+.35+(s['W']-.7)/nl*k,.13,0,(4,6),lambda m,n,o:ain.contains(Point(m)) and bos(m,n))
+        for k in range(1,nl): line(p,-h+.35+(s['W']-.7)/nl*k,.13,0,(4,6),lambda m,n,o:ain.contains(Point(m)) and bos(m,n) and (s['i']!=2558 or rota_o(m)>5.6))
         ek=lambda m,n,o:edge_ok(m,n,o) and bos(m,n)
         line(p,-h+.28,.14,0,None,ek); line(p,h-.28,.14,0,None,ek)
     elif s['cls']=='tertiary': bos=kesisen(s); line(p,0,.13,0,(3,4),lambda m,n,o:bos(m,n)); 
 KQ=np.array([kat(l,0) for l in np.arange(KP['yer'],KL.length+.1,2)]); ainL=lambda m,n,o: ain.contains(Point(m))
-def rota_o(m): s=route.project(Point(m)); c,t,n=at(s); return float((np.array(m)-c)@n)
 line(KQ,3.22,.14,0,None,lambda m,n,o: ain.contains(Point(m)) and rota_o(m)<-4.55); line(KQ,0,.13,0,(4,6),lambda m,n,o: ain.contains(Point(m)) and rota_o(m)<-6)
 line(KQ,-3.22,.14,0,None,lambda m,n,o: ain.contains(Point(m)) and rota_o(m)<-4.55); line(KQ,-4.78,.14,0,None,lambda m,n,o: ain.contains(Point(m)) and rota_o(m)<-5.4)
 line(KQ,-8,.13,0,(4,6),ainL); line(KQ,-11.22,.14,0,None,ainL)
@@ -310,20 +350,44 @@ _z=prep(strip(APR[0]-2,APR[1]-4,-1.2,1.2)); mk=[m for m in mk if isinstance(m[0]
 def across(s,o0,o1,L,w,gap,col=0):   # zebra along route
     q,t,n=at(s); o=o0
     while o<o1: a=q+n*(o+w/2)-t*L/2; b=a+t*L; mk.append([*a,*b,w,col]); o+=w+gap
+def rotada(a,b,off,w,dash=None,col=0,test=None): line(np.array([at(s)[0] for s in np.arange(a,b+.1,2)]),off,w,col,dash,test)
+_q=np.array([p for p in resamp(np.array(yol1[2527]),3) if 2468<route.project(Point(p))<2714])      # Taşocağı karşı yönü
+for k in(1,2): line(_q,-4.35+2.9*k,.13,0,(4,6),lambda m,n,o: ain.contains(Point(m)))
+line(_q,-4.42,.14,0,None,edge_ok); line(_q,4.42,.14,0,None,edge_ok)
 def bar(s,o0,o1,w,col=0): q,t,n=at(s); mk.append([*(q+n*o0),*(q+n*o1),w,col])
 HW=4.7
 ZB=[1047,2290,3795,4657,4753,5478,5663,5903,3850,6088]
 for s in ZB: across(s,-HW+.4,HW-.4,3.4,.5,.5)
-for s in(284,290,300,306): bar(s,-HW+.3,HW-.3,.45)      # double optical bars before Kucuk Halkali
 SIG=[dict(s=1140,ped=1),dict(s=1652,ped=0),dict(s=2275,ped=1),dict(s=3790,ped=1)]
 for g in SIG: bar(g['s']-3.2,-HW+.3,HW-.3,.4); 
 for s in(1143.5,3793.5): 
     q=strip(s,s+4,-HW+.2,HW-.2,1); mk.append(['P',np.round(np.array(q.exterior.coords)[:-1],2).tolist(),2])
 for o in(-3,0,3): 
     for s in(1600,1625): mk.append(['A',*at(s)[0].tolist(),*at(s)[1].tolist(),o,0])
-# yellow box junction near work-zone start
-for k in range(-4,5):
-    a,b=at(2012+k*1.1),at(2012+k*1.1); mk.append([*(at(2006)[0]+at(2006)[2]*k),*(at(2016)[0]+at(2016)[2]*(k*.6)),.12,1])
+for o,k in((-2.9,0),(0,0),(2.9,1)): mk.append(['A',*at(3738)[0].tolist(),*at(3738)[1].tolist(),o,0,k])      # sağ şerit sağa döner
+# Taşocağı ayrımı: önce sık kesik, sonra dolu çizgi; arada taralı alan
+for s in np.arange(2634,2674,2.6): mk.append([*G(s,4.55),*G(s+1.3,4.55),.2,0])
+rotada(2674,2706,4.55,.14); _s=[(s,o+.3) for s,o in burun if o+.3>4.6]
+for (a,p),(b,r) in zip(_s,_s[1:]): mk.append([*G(a,p),*G(b,r),.14,0])
+for s in np.arange(2684,2702,3.1):
+    r=float(np.interp(s,*zip(*burun)))+.1; l=4.8; m=(l+r)/2; w=(r-l)/2
+    if w<.55: continue
+    k=lambda A: ['P',[np.round(G(x,y),2).tolist() for x,y in A],0]
+    r2=float(np.interp(s+w+.4,*zip(*burun)))+.1; mk.append(k([(s+w,l),(s+w+.8,l),(s+.8,m),(s,m)])); mk.append(k([(s,m),(s+.8,m),(s+w+.8,r2),(s+w,r2)]))
+# yavaşlatma çizgileri: şerit çizgisinde kesilen enine çubuklar
+for s0,n in((2737,2),(2749,3),(2762,5),(5834,2),(5848,2)):
+    for j in range(n):
+        for o in((-2.95,0,2.95)): bar(s0+j*(.75 if s0<5000 else 1.6),o-1.15,o+1.15,.24)
+# ışık ve göbek yaklaşımında şerit çizgileri dolu [s0,s1,yalnız sol çizgi]
+for a,b,sol in((1012,1036,0),(1590,1648,0),(2236,2271,0),(3745,3786,0),(4150,4171,0),(4636,4654,0),(5380,5452,1)):
+    kes=[];z=prep(strip(a-2,b,-4,1 if sol else 4,2))
+    for m in mk:
+        if not isinstance(m[0],str) and abs(m[4]-.13)<1e-6 and m[5]==0 and z.contains(Point((m[0]+m[2])/2,(m[1]+m[3])/2)): kes.append(rota_o(((m[0]+m[2])/2,(m[1]+m[3])/2)))
+    if not kes: log('dolu çizgi yeri yok',a,b); continue
+    mk=[m for m in mk if isinstance(m[0],str) or abs(m[4]-.13)>1e-6 or m[5]!=0 or not z.contains(Point((m[0]+m[2])/2,(m[1]+m[3])/2))]; kes=sorted(kes); kume=[[kes[0]]]
+    for x in kes[1:]: (kume[-1].append(x) if x-kume[-1][-1]<.6 else kume.append([x]))
+    log('dolu çizgi',a,b,[round(float(np.median(k)),2) for k in kume])
+    for k in kume: rotada(a,b,float(np.median(k)),.131,None,0,lambda m,n,o: ain.contains(Point(m)))
 # ---------- exam bays
 def bayrect(s0,s1,o0,o1): return np.round(np.array(strip(s0,s1,o0,o1,99).exterior.coords)[:-1],2).tolist()
 posts=[];cones=[];bays={}
@@ -373,7 +437,7 @@ def putsign(s,kind,o=None,face=None,h=2.3,side_=1):
     q,t,n=at(s); d=o if o is not None else off_edge(q,n*side_)
     if d is None: return
     p=q+n*side_*(d+(.45 if o is None else 0)); signs.append([*np.round(p,2).tolist(),round(math.atan2(-t[1],-t[0]) if face is None else face,3),kind,h])
-done=[]
+eksen(0); done=[]
 dual=[s for s in ground_use if s['cls'] in MAJ and not s['rb'] and LineString(s['p2']).distance(route)<110]
 for s in dual:
     p=s['p2'] if s['ow']>=0 else s['p2'][::-1]; q=resamp(np.array(p),30); n=normals(q) if len(q)>1 else None
@@ -424,7 +488,7 @@ def wall(s0,s1,o,h,k,st=8):
             run=[]
 wall(632,800,-7.4,2.6,0); wall(470,610,-8,1.9,5); wall(455,600,8,2.2,2); wall(845,1010,9,2.6,5); wall(830,1010,-20,1.6,1)
 wall(WZ[0]+20,WZ[1]-10,7.6,2.3,2); wall(1180,1560,8.6,2.2,1); wall(1690,1960,8.6,2.2,1); wall(5373,5476,8.4,5.2,1); wall(5253,5368,8.6,2.1,3); wall(4500,4650,8.6,2.2,1)
-wall(2360,2470,7.8,4.2,1); wall(3440,3560,9,2.2,2); wall(3930,4030,9,2.2,5); wall(2560,2990,7.6,.8,4); wall(5528,5708,9.2,2,5)
+wall(2360,2470,7.8,4.2,1); wall(3440,3560,9,2.2,2); wall(3930,4030,9,2.2,5); wall(2560,2712,-6.3,.8,4); wall(2712,2824,6.3,.8,4); wall(2716,2834,-5.7,1.3,6,6); wall(5528,5708,9.2,2,5)
 # signs seen in the videos
 for s in(4632,3895,5463,5888): putsign(s,'gobek'); 
 for s in(4648,3930,5480,5908): putsign(s,'yolver')
@@ -439,7 +503,7 @@ for x,y in RB[:3]:
         if r:
             g=max(r,key=lambda q:q.area); th=a*math.pi/2+.6; e=LineString([(x,y),(x+80*math.cos(th),y+80*math.sin(th))]).intersection(g.boundary)
             if not e.is_empty: z=np.array(getattr(e,'geoms',[e])[0].coords[0]); signs.append([*np.round(z,2).tolist(),round(th,3),'sagdangit',1.6])
-gant=[[2730,'Mahmutbey','Edirne · Ankara'],[1330,'Halkalı  İkitelli','Havalimanı'],[3480,'Güneşli','Bağcılar']]
+gant=[[2612,'Mahmutbey','Edirne · Ankara'],[1330,'Halkalı  İkitelli','Havalimanı'],[3480,'Güneşli','Bağcılar']]
 gant=[[*np.round(at(s)[0],2).tolist(),round(math.atan2(-at(s)[1][1],-at(s)[1][0]),3),a,b] for s,a,b in gant]
 # parked cars
 def park(s0,s1,o,p=.6,rev=False,kinds=(0,0,1,1,2,2,3)):
@@ -468,13 +532,13 @@ for r in pq.read_table('map/infrastructure.parquet').to_pylist():
         s=route.project(Point(q)); c,t,n=at(s); d=off_edge(c,n)
         if d and np.dot(q-c,n)>0: stops.append([*np.round(c+n*(d+1.7),2).tolist(),round(math.atan2(-n[1],-n[0]),3)])
 # elevated decks
-decks=[]
+eksen(1); decks=[]
 for s in el:
     l=LineString(s['p2'])
     if l.distance(route)>150 or s['i'] in(2527,2600): continue
     for a,b in lvl_ranges(s):
-        a,b=max(0,a*l.length-62),min(l.length,b*l.length+62); q=resamp(np.array(shapely.ops.substring(l,a,b).coords),8); dd=np.linspace(0,b-a,len(q)); 
-        f=np.minimum(1,np.minimum(dd,(b-a)-dd)/60); f=f*f*(3-2*f); decks.append(dict(p=np.round(q,2).tolist(),z=np.round(hgt(q)+6.6*f,2).tolist(),w=s['W']))
+        a,b=max(0,a*l.length-62),min(l.length,b*l.length+62); ay=s['i']==2558; q=resamp(np.array(shapely.ops.substring(l,a,b).coords),5 if ay else 8); dd=np.linspace(0,b-a,len(q))      # ay: yolumuzun sağından yükselip üstümüzden geçen kol
+        f=np.minimum(1,np.minimum(dd/(104 if ay else 60),((b-a)-dd)/60)); f=f*f*(3-2*f); decks.append(dict(p=np.round(q,2).tolist(),z=np.round(hgt(q)+6.6*f,2).tolist(),w=s['W']))
 # ---------- traffic paths
 Gm=graph({'primary','secondary','tertiary','residential','unclassified','trunk'}); Gs=graph({'primary','secondary','tertiary'})
 def ends(s,fw): cs=sorted((c['at'],c['connector_id']) for c in s['conn']); return (cs[0],cs[-1]) if fw else (cs[-1],cs[0])
@@ -532,7 +596,7 @@ def serit_bos(z):
         d=l.project(P0); a=l.interpolate(max(0,d-1)); b=l.interpolate(min(l.length,d+1)); th=math.atan2(b.y-a.y,b.x-a.x); c=l.interpolate(d); o=(z[0]-c.x)*math.sin(th)-(z[1]-c.y)*math.cos(th)
         if any(abs(o-x)<2.35 for x in ([2.1] if tw[min(len(tw)-1,int(d/2))] else [-2.9,.1])): return False
     return True
-as3=prep(asphalt0.buffer(.35))
+as3=prep(asphalt.buffer(.35)); kenar_=asphalt.boundary
 for s in ground_use:
     if s['rb'] or s['cls'] in('motorway','trunk') or s['name']=='Küçük Halkalı Caddesi': continue
     l=LineString(s['p2']); 
@@ -545,7 +609,7 @@ for s in ground_use:
             z=q[k]+n[k]*y*(s['W']/2-1.12); P0=Point(z)
             if route.distance(P0)<(9 if big else 12) or bu.distance(P0)<2.2 or not bos(z,n[k]) or not serit_bos(z) or any(P0.distance(w)<5.7 for w in pkP): continue
             t=np.array([-n[k][1],n[k][0]]); koy=[z+t*a*2.3+n[k]*b*.92 for a in(-1,0,1) for b in(-1,1)]
-            if not all(as3.contains(Point(c)) for c in koy): continue
+            if not all(as3.contains(Point(c)) for c in koy) or kenar_.distance(P0)>1.7: continue      # kaldırım kenarı olmayan yere park edilmez
             th=math.atan2(-n[k][0]*-1,-n[k][1]) if False else math.atan2(n[k][0],-n[k][1]); 
             if y<0: th+=math.pi
             parked.append([*np.round(z,2).tolist(),round(th+random.uniform(-.025,.025),3),random.choice((1,1,1,2,2,2,0,3) if not big else (1,1,2,2,1,4)),random.randrange(8)]); pkP.append(P0); n1+=1
@@ -575,10 +639,32 @@ kw=KP['w']/2+.9; dl=[l for l in np.arange(KP['l0'],KP['l1']-3,4) if 6.6*ramp(l)<
 hat=lambda P: [np.round(q,2).tolist() for q in P]
 walls.append([hat([kat(dl[0],KP['o']-kw)]+[kat(l,KP['o']+kw) for l in dl]+[kat(dl[-1],KP['o']-kw)]+[kat(l,KP['o']-kw) for l in dl[::-1]]),4,9])      # 9: görünmez engel, gövdeyi köprü çizer
 walls.append([hat([kat(l,-4.0) for l in np.arange(KP['l1']+4,KL.length-9,6)]+[at(s)[0]-at(s)[2]*5.25 for s in np.arange(2424,2466,7)]),.8,4])      # iki yön arasında bariyer
+# Taşocağı ayrımındaki kol (ilk köprü): yolumuzun sağında dolu gövdeyle yükselir, istinat duvarı bitince üstümüzden geçer; refüjde üç kolon
+K0=decks[0]; kp=np.array(K0['p']); kn=normals(kp); m_=0
+while m_+1<len(kp) and Point(kp[m_+1]-kn[m_+1]*4.4).distance(route)>5.9: m_+=1
+ic=[kp[i]-kn[i]*4.52 for i in range(m_+1)]; yk=[K0['z'][i]-yer(*ic[i])+.95 for i in range(m_+1)]
+walls.append([[[*np.round(q,2).tolist(),round(h,2)] for q,h in zip(ic,yk) if h>1.05],1.0,6]); alan_=LineString(kp).buffer(3.7,cap_style=2)
+K0.update(n=1,m=m_,c=[np.round(G(s,o),2).tolist() for s,o in((2852.5,-7.1),(2859,-7.1),(2865.5,-7.1),(2879,-21.2),(2885.5,-21.2)) if alan_.contains(Point(G(s,o)))]); log('kol: dolu gövde',m_,'s',round(route.project(Point(kp[m_]))),'kolon',len(K0['c']))
+ky=[K0['z'][i]-yer(*kp[i]) for i in range(len(kp))]; ks=max(i for i in range(len(kp)) if ky[i]>2.6)+1
+for y_ in(-1,1):                 # rampanın gövdesine yandan girilmesin
+    for r_ in(range(1,m_+1),range(ks,len(kp)-1)): walls.append([[np.round(kp[i]+kn[i]*y_*4.3,2).tolist() for i in r_],1,9])
+walls.append([[[*np.round(G(s,o),2).tolist(),h] for s,o,h in((2830,-5.7,1.3),(2839,-5.8,2.1),(2849.5,-6.1,4.4))],1.3,6])
+yastik=[[*np.round(G(2703.8,6.9),2).tolist(),round(math.atan2(-at(2704)[1][1],-at(2704)[1][0]),3)]]; putsign(2709.5,'catal',o=6.9,h=1.55)
+# karşı yolun dışındaki ağaç ve direkler yeni eksenle birlikte kayar
+yE=[LineString(eski[i][0]) for i in(2527,2557)]; yY=[LineString(yol1[i]) for i in(2527,2557)]; dolu_=prep(asphalt.buffer(.8))
+for q in trees+lamps:
+    z,o,n=konum(q[:2])
+    if not 2510<z<3040 or not -30<o<-4: continue
+    e,y=[[x for x in (kesit(l,z,-26,-3) for l in L) if x is not None] for L in(yE,yY)]
+    if e and y and o<max(e)-3:
+        q[:2]=np.round(np.array(q[:2])+n*(max(y)-max(e)),2).tolist()
+        if dolu_.contains(Point(q[:2])): q[0]=1e6
+trees=[q for q in trees if q[0]<1e5 and not (lambda z:2700<z[0]<2836 and 4<z[1]<14)(konum(q[:2]))]; lamps=[q for q in lamps if q[0]<1e5]
+for s in np.arange(2889,2962,9): trees.append([*np.round(G(float(s),-7.1),2).tolist(),int(s)%2,.72])
 # yeni asfaltın ve köprülerin altında kalanları ayıkla; köprü rampası boyunca refüje selvi dik
 yeniA=prep(asphalt.difference(asphalt0.buffer(.05)).buffer(1.1)); alt=[LineString(d['p']).buffer(d['w']/2+1.9,cap_style=2) for d in decks]; altP=[prep(g) for g in alt]
 temiz=lambda L: [q for q in L if not yeniA.contains(Point(q[:2])) and not any(g.contains(Point(q[:2])) for g in altP)]
-say=[len(trees),len(lamps),len(signs),len(people)]; trees=temiz(trees); lamps=temiz(lamps); signs=temiz(signs); people=[q for q in people if not yeniA.contains(Point(q[:2]))]; log('ayıklanan ağaç, lamba, levha, insan',[a-len(b) for a,b in zip(say,(trees,lamps,signs,people))])
+say=[len(trees),len(lamps),len(signs),len(people)]; trees=temiz(trees); lamps=temiz(lamps); signs=temiz(signs); people=[q for q in people if not yeniA.contains(Point(q[:2])) and not 2690<route.project(Point(q[:2]))<2850]; log('ayıklanan ağaç, lamba, levha, insan',[a-len(b) for a,b in zip(say,(trees,lamps,signs,people))])
 for s,o,b in((2341.5,5.85,.92),(2348,5.8,1.0),(2354.5,5.75,.88),(2361,5.6,.8)): q,t,n=at(s); trees.append([*np.round(q-n*o,2).tolist(),3,b])
 hb=map_coordinates(H,[(np.array([p[0].centroid.y for p in B])-gy0)/st,(np.array([p[0].centroid.x for p in B])-gx0)/st],order=1,mode='nearest')
 bl=[]
@@ -607,11 +693,12 @@ mainr=route
 for g in signs:
     c_,s_=math.cos(g[2]),math.sin(g[2]); y_=[l for l in lamps if math.dist(l[:2],g[:2])<1.7]
     if y_: f_=max((l[0]-g[0])*c_+(l[1]-g[1])*s_ for l in y_)+1.5; g[0]=round(g[0]+c_*f_,2); g[1]=round(g[1]+s_*f_,2)
-W_=dict(grid=dict(x=gx0,y=gy0,s=st,nx=nx,ny=ny,h=b64(np.round(H*100-0),np.int16)),chunk=CH,chunks=list(chunks.values()),curbs=curbs,marks=[rnd(m) for m in mk],bld=bl,posts=posts,cones=cones,bays=bays,lamps=lamps,signs=signs,trees=trees,walls=walls,parked=parked,people=people,tent=tent,pylons=pyl,stops=stops,decks=decks,paths=paths,gantries=gant,signals=[dict(g,p=np.round(at(g['s'])[0],2).tolist(),t=np.round(at(g['s'])[1],4).tolist()) for g in SIG],
+W_=dict(grid=dict(x=gx0,y=gy0,s=st,nx=nx,ny=ny,h=b64(np.round(H*100-0),np.int16)),chunk=CH,chunks=list(chunks.values()),curbs=curbs,marks=[rnd(m) for m in mk],bld=bl,posts=posts,cones=cones,bays=bays,lamps=lamps,yastik=yastik,signs=signs,trees=trees,walls=walls,parked=parked,people=people,tent=tent,pylons=pyl,stops=stops,decks=decks,paths=paths,gantries=gant,signals=[dict(g,p=np.round(at(g['s'])[0],2).tolist(),t=np.round(at(g['s'])[1],4).tolist()) for g in SIG],
  route=np.round(resamp(np.array(route.coords),2),2).ravel().tolist(),rlen=RL,hw=HW)
 json.dump(W_,open(OUT,'w'),separators=(',',':'),ensure_ascii=False)
 import os; log('written',os.path.getsize(OUT)/1e6,'MB', {k:round(len(json.dumps(v))/1e3) for k,v in W_.items() if not isinstance(v,(int,float))})
 # debug picture
+if not os.environ.get('RESIM'): sys.exit()
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 def show(ax,g,c,z=1):
     for p in getattr(g,'geoms',[g]):

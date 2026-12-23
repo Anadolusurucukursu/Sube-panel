@@ -76,10 +76,16 @@ function seritO(s) {
   const id = S.sirali[S.gi]?.id; if (id === 'fren' && s > 4508 && s < 4584) return 3.1; if (id === 'yokus' && s > 5150 && s < 5200) return 3.1; if (id === 'geri' && s > 5385 && s < 5450) return 3.15; if (id === 'bitis' && s > 6394) return 3.1;
   return Oto.prototype.serit.call(null, s);
 }
+const O2 = Object.create(Oto.prototype, { H: { get: () => H } });      // yalnız yol hesabı için
 function cizgiCiz() {
   const ac = ayar.cizgi && durum === 'oyun' && !izle && mod !== 'serbest'; cizgi.m.visible = ac; if (!ac) return;
   const id = S.sirali[S.gi]?.id, { P, n } = cizgi; let N = []; const geri = S.durum.park && (id === 'dik' ? S.durum.hazir : id === 'paralel'), G = id === 'dik' && (cizgi.gir ??= Oto.prototype.yolGiris.call({ H }));   // G: L parkın durma şeridine giriş
-  if (geri) { const y = (cizgi.iz[id] ??= Oto.prototype.yolGeri.call({ H }, id).yol); for (let i = 0; i < n; i++) N.push(y[Math.round(i / (n - 1) * (y.length - 1))]); }
+  if (id === 'udonus' && (S.s > 520 || S.durum.ic)) {      // U dönüşü: kutuya girene dek örnek yol, içeride aracın o anki yerinden çizilen iz
+    const D = S.durum, u = Oto.prototype, ic = D.ic || D.cik, y = ic ? u.rehberU.call(O2, a, D.k ?? 0) : (cizgi.u ??= u.yolU.call(O2).a); let b = 0, o = kis(1.45, S.o - 1.2, S.o + 1.2);
+    if (!ic) for (let s = S.s + 5; s < 586 && N.length < n; s++, o += kis(1.45 - o, -.18, .18)) N.push(H.rota.nokta(s, o));
+    if (!ic && !N.length) { let en = 1e9; y.forEach((p, i) => { const q = Math.hypot(p.x - a.x, p.y - a.y); if (q < en) { en = q; b = i; } }); }
+    const e = Math.min(y.length - 1, b + 240), m = N.length, k = n - m; for (let i = 0; i < k; i++) N.push(y[m ? Math.min(y.length - 1, i * 10) : Math.round(b + i / (n - 1) * (e - b))]);
+  } else if (geri) { const y = (cizgi.iz[id] ??= Oto.prototype.yolGeri.call({ H }, id).yol); for (let i = 0; i < n; i++) N.push(y[Math.round(i / (n - 1) * (y.length - 1))]); }
   else { let o = null; for (let i = 0; i < n; i++) { const s = Math.min(W.rlen - 1, S.s + 5 + i); if (G && s > G.s) { N.push(G.yol[Math.min(G.yol.length - 1, Math.round((s - G.s) * 10))]); continue; } const h = seritO(s), g = S.o - H.kayma(S.s); o = o == null ? kis(h, g - 1.2, g + 1.2) : o + kis(h - o, -.18, .18); N.push(H.rota.nokta(s, o + H.kayma(s))); } }
   const w = .16; for (let i = 0; i < n; i++) { const p = N[i], x = Math.sin(p.th) * w, y = Math.cos(p.th) * w; for (const [j, k] of [[0, 1], [3, -1]]) { const X = p.x + x * k, Y = p.y - y * k; P[6 * i + j] = X; P[6 * i + j + 1] = H.h(X, Y) + .025; P[6 * i + j + 2] = -Y; } } cizgi.g.attributes.position.needsUpdate = true;
 }
@@ -192,9 +198,9 @@ function kameraKur(dt) {
     const dk = G.classList.contains('dok'), ya = yatay(), taban = en > 1.3 && !dk ? -.17 : 0, egim = ya ? -.03 : dk ? .05 : -.075, yaw = kis(bak.yaw + bak.oto + taban, -2.9, 2.4) * (1 - geriY) - 2.62 * geriY, don = Math.abs(yaw), z = -.36 + (yaw < 0 ? .13 * kis(don - .6, 0, 1.4) : -.05 * kis(don - .5, 0, 1)), x = -.33 + (ya ? .015 : 0) + kafa.x + .1 * kis(don - 1.2, 0, 1);
     kam.fov = 2 * Math.atan(icTan(en)) * 57.2958; yerlesik(kam, x, 1.165 + (ya ? .062 : 0) + sy * .02 - Math.abs(sx) * .01, z + kafa.z + sx * .02, yaw, bak.pit + egim - kafa.x * .16 - .03 * geriY + sy * .01, .55);
   } else {
-    const menu = durum === 'menu' || durum === 'yukle', P = parkta(), yol = P ? H.rota.nokta(S.s).th : a.th; if (menu) { yor.y += dt * .07; }
+    const menu = durum === 'menu' || durum === 'yukle', P = parkta(), yol = P ? S.durum.yon ?? H.rota.nokta(S.s).th : a.th; if (menu) { yor.y += dt * .07; }
     if (!P && yor.t > 2.5 && v > 2) { yor.yaw = yak(yor.yaw, 0, dt * 2); } yor.th += acf(yol - yor.th) * Math.min(1, dt * (P ? 2.2 : 3.4)); yor.k = yak(yor.k ?? 0, P ? 1 : 0, dt * 2.6); yor.iv = yak(yor.iv ?? 0, a.ax, dt * 2.5);
-    const yaw = menu ? 2.45 + Math.sin(yor.y) * .5 : yor.yaw * (1 - yor.k) + yor.pYaw * yor.k, basik = !menu && yatay(), pit = menu ? .16 + .06 * Math.sin(yor.y * .7) : (yor.pit - (basik ? .04 : 0)) * (1 - yor.k) + yor.pPit * yor.k; let uz = (menu ? 6.3 : (yor.uz + v * .035 + kis(yor.iv * .09, -.55, .4)) * (1 - yor.k) + yor.pUz * yor.k) * (en < 1 ? 1.3 : basik ? 1.12 : 1);
+    const yaw = menu ? 2.45 + Math.sin(yor.y) * .5 : yor.yaw * (1 - yor.k) + yor.pYaw * yor.k, basik = !menu && yatay(), pit = menu ? .16 + .06 * Math.sin(yor.y * .7) : (yor.pit - (basik ? .04 : 0)) * (1 - yor.k) + yor.pPit * yor.k; let uz = (menu ? 6.3 : (yor.uz + v * .035 + kis(yor.iv * .09, -.55, .4)) * (1 - yor.k) + yor.pUz * yor.k) * (en < 1 ? 1.3 : basik ? 1.12 : 1) * (yor.gen = yak(yor.gen ?? 1, P && S.durum.alan ? 1.3 : 1, dt * 2.6));      // U dönüşünde kutunun tamamı görünsün
     const th = yor.th - yaw, tx = a.x + Math.cos(a.th) * .15, ty = a.y + Math.sin(a.th) * .15, ty3 = a.gy + .95 - .35 * yor.k, c = Math.cos(pit) * uz; if (pit < 1) uz *= Math.max(.42, engel(tx, ty, tx - Math.cos(th) * c, ty - Math.sin(th) * c) - .04); const c2 = Math.cos(pit) * uz, X = tx - Math.cos(th) * c2 + sx * .06, Y = ty - Math.sin(th) * c2;
     kam.fov = en < 1 ? 60 : 50; kam.position.set(X, Math.max(H.h(X, Y) + .45, ty3 + Math.sin(pit) * uz + sy * .06), -Y); kam.up.set(0, 1, 0); kam.lookAt(tx, ty3, -ty); kam.updateMatrixWorld();
   }
@@ -273,7 +279,11 @@ function sinavOlay(e) {
 function yerlestir(s, o) {               // aracı güzergâhta verilen yere koy; kemer, motor ve vites türü korunur
   const { kemer, motor, otomatik } = a, p = H.rota.nokta(s, o); p.th -= Math.atan((H.kayma(s + 2) - H.kayma(s - 2)) / 4); a.kur(p.x, p.y, p.th); Object.assign(a, { kemer, motor, otomatik }); if (motor) a.we = 95; Object.assign(S, { s, o, sEski: s, disarida: false, serit: null, cikis: null, uzak: 0 }); S.bek = {}; ayak.sifirla(); Object.assign(kafa, { x: 0, vx: 0, z: 0, vz: 0 }); yor.th = p.th; basS = a.yol; kalkti = false; aynaTam = null; if (O) O.o = o - H.kayma(s);
 }
-function yolaKoy() { let s = Math.max(3, S.s); for (let k = 0; k < 12; k++) { const p = H.rota.nokta(s, .1 + H.kayma(s)); if (!T.arac.some(v => v.yol && Math.hypot(v.x - p.x, v.y - p.y) < 8)) break; s = Math.max(3, s - 6); } yerlestir(s, .1 + H.kayma(s)); altyazi('Aracı yola koydum. El frenini indir, vitese tak ve devam et.'); }
+function yolaKoy() {
+  let s = Math.max(3, S.s); if (S.sirali[S.gi]?.id === 'udonus' && s > 575) { if (S.durum.cik) s = Math.max(s, 622); else { S.durum = { b: 1 }; s = 584; } }      // U dönüşü yarım kaldıysa baştan yaklaş
+  const o = u => (S.ciftYon() ? Oto.prototype.serit(u) : .1) + H.kayma(u); for (let k = 0; k < 12; k++) { const p = H.rota.nokta(s, o(s)); if (!T.arac.some(v => v.yol && Math.hypot(v.x - p.x, v.y - p.y) < 8)) break; s = Math.max(3, s - 6); }
+  yerlestir(s, o(s)); altyazi('Aracı yola koydum. El frenini indir, vitese tak ve devam et.');
+}
 
 /* -------------------------------------------------------------- kareye aktarma */
 function sahneGuncelle(dt) {
@@ -329,12 +339,12 @@ function haritaBoyut() { const e = E.harita, k = Math.min(2, devicePixelRatio ||
 function haritaYaz(x, w, h, k, my, gece) {
   if (!yollarP) { yollarP = new Path2D(); for (const p of W.paths) izle2(yollarP, p.p); rotaP = new Path2D(); izle2(rotaP, W.route.flatMap((_, i, R) => { if (i % 2) return []; const s = H.rota.d[i / 2], k = H.kayma(s), p = k ? H.rota.nokta(s, k) : { x: R[i], y: R[i + 1] }; return [p.x, p.y]; })); }
   const R = gece ? ['#10202c', '#2b4456', '#4c6b80', '#2f7fd6', '#5fb0ff'] : ['#e9edf0', '#b8c1c9', '#fff', '#8fb7e6', '#1557a5']; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = R[0]; x.fillRect(0, 0, w, h); x.translate(w / 2, h * my); x.rotate(a.th - Math.PI / 2); x.scale(k, k); x.translate(-a.x, a.y); x.lineJoin = x.lineCap = 'round'; x.strokeStyle = R[1]; x.lineWidth = 11; x.stroke(yollarP); x.lineWidth = 8.5; x.strokeStyle = R[2]; x.stroke(yollarP); if (mod !== 'serbest') { x.strokeStyle = R[3]; x.lineWidth = 6; x.stroke(rotaP); }
-  if (mod !== 'serbest') { x.strokeStyle = R[4]; x.lineWidth = 6; x.beginPath(); for (let s = S.s; s < Math.min(W.rlen, S.s + 320); s += 8) { const p = H.rota.nokta(s, H.kayma(s)); s === S.s ? x.moveTo(p.x, -p.y) : x.lineTo(p.x, -p.y); } x.stroke(); const g = S.sonrakiler().find(q => q.gorev); if (g) { const p = H.rota.nokta(g.s, 3); x.fillStyle = '#e4572e'; x.beginPath(); x.arc(p.x, -p.y, 7, 0, 7); x.fill(); } }
+  if (mod !== 'serbest') { x.strokeStyle = R[4]; x.lineWidth = 6; x.beginPath(); for (let s = S.s; s < Math.min(W.rlen, S.s + 320); s += 8) { const p = H.rota.nokta(s, H.kayma(s)); s === S.s ? x.moveTo(p.x, -p.y) : x.lineTo(p.x, -p.y); } x.stroke(); const g = S.sonrakiler().find(q => q.gorev); if (g) { const p = H.rota.nokta(g.s, g.o); x.fillStyle = '#e4572e'; x.beginPath(); x.arc(p.x, -p.y, 7, 0, 7); x.fill(); } }
   x.setTransform(1, 0, 0, 1, w / 2, h * my); const b = 15.3 * k; x.fillStyle = '#fff'; x.strokeStyle = '#15202b'; x.lineWidth = 3.8 * k; x.beginPath(); x.moveTo(0, -b); x.lineTo(b * .72, b * .8); x.lineTo(0, b * .42); x.lineTo(-b * .72, b * .8); x.closePath(); x.fill(); x.stroke();
 }
 function haritaCiz() { if (!hx || !E.harita.width) return haritaBoyut(); const w = E.harita.width; haritaYaz(hx, w, E.harita.height, w / kis(E.harita.clientWidth * 2.1, 150, 230), .64); }
 const kisaAd = s => { s = s.replace('Göbek: ', '').replace('Caddesi', 'Cad.'); return s[0].toLocaleUpperCase('tr') + s.slice(1); };
-const CADDE = [[0, 'Peyami Safa Caddesi'], [258, 'Küçük Halkalı Caddesi'], [612, 'Oğuzhan Sokak'], [814, 'Ordu Caddesi'], [1040, 'Taşocağı Yolu Caddesi'], [3392, 'Peyami Safa Caddesi'], [4714, 'Ordu Caddesi'], [5524, 'Dilmenler Caddesi'], [6024, 'Peyami Safa Caddesi']];
+const CADDE = [[0, 'Peyami Safa Caddesi'], [258, 'Küçük Halkalı Caddesi'], [606, 'Oğuzhan Sokak'], [814, 'Ordu Caddesi'], [1040, 'Taşocağı Yolu Caddesi'], [3392, 'Peyami Safa Caddesi'], [4714, 'Ordu Caddesi'], [5524, 'Dilmenler Caddesi'], [6024, 'Peyami Safa Caddesi']];
 let ekTaze = true;
 const cadde = u => { let ad = ''; for (const [s, q] of CADDE) if (u >= s) ad = q; return ad; }, caddeAdi = () => S.uzak > 25 ? '' : cadde(S.s);
 function ekranCiz() {                    // araç içi ekran: harita, saat, cadde adı
@@ -369,7 +379,7 @@ function sonucHarita() {
 }
 
 /* ---------------------------------------------------------------- menü bağlantıları */
-const ACIKLA = { dik: 'Oğuzhan Sokak, dubalar arasına geri geri', isik: 'Taşocağı Yolu, dur çizgisinde bekle', fren: 'Peyami Safa, 35 km/sa hızla', gobek: 'Ordu Caddesi’ne üçüncü çıkış', paralel: 'Ordu Caddesi, göbekten 70 metre sonra', yokus: 'Ordu Caddesi, dik yokuş', geri: 'Ordu Caddesi, duvar kenarında düz geri', bitis: 'Sağa yanaş, el freni, motoru kapat' };
+const ACIKLA = { udonus: 'Oğuzhan Sokak başı, en çok üç hamlede', dik: 'Oğuzhan Sokak, dubalar arasına geri geri', isik: 'Taşocağı Yolu, dur çizgisinde bekle', fren: 'Peyami Safa, 35 km/sa hızla', gobek: 'Ordu Caddesi’ne üçüncü çıkış', paralel: 'Ordu Caddesi, göbekten 70 metre sonra', yokus: 'Ordu Caddesi, dik yokuş', geri: 'Ordu Caddesi, duvar kenarında düz geri', bitis: 'Sağa yanaş, el freni, motoru kapat' };
 $('#gorevler').replaceChildren(...GOREV.filter(g => ACIKLA[g.id]).map(g => { const li = document.createElement('li'), d = document.createElement('div'), b = document.createElement('b'), k = document.createElement('small'), i = document.createElement('button'), c = document.createElement('button'); b.textContent = g.ad; k.textContent = ACIKLA[g.id]; d.append(b, k); i.textContent = 'İzle'; c.textContent = 'Başla'; i.disabled = c.disabled = true; i.setAttribute('aria-label', g.ad + ' örneğini izle'); c.setAttribute('aria-label', g.ad + ' görevine başla'); i.onclick = () => basla('calis', g.id, true); c.onclick = () => basla('calis', g.id); li.append(d, i, c); return li; }));
 for (const q of ['#tuslar', '#tuslar2']) $(q).replaceChildren(...TUSAD.flatMap(([k, m]) => { const x = document.createElement('kbd'), y = document.createElement('span'); x.textContent = k; y.textContent = m; return [x, y]; }));
 function ayarYaz() { for (const s of document.querySelectorAll('.sec')) for (const b of s.children) b.setAttribute('aria-pressed', ayar[s.dataset.ayar] === b.value); for (const i of document.querySelectorAll('.anahtar input')) i.checked = ayar[i.dataset.ayar]; ses.sus(!ayar.ses); anlat.acik = ayar.anlat && ayar.ses; if (!anlat.acik) anlat.sus(); }

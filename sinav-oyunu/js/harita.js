@@ -65,6 +65,8 @@ export class Harita {
     return false;
   }
   zemin(x, y) { return this.h(x, y) + (this.asfalt(x, y) ? 0 : BORDUR); }
+  // yol çalışması: güzergâhın s metresinde sürülen şeridin yana kayması (eksi: sola, karşı yola). Kesim dışında 0
+  kayma(s, k = 'o') { const g = this.W.gecis, u = s - g.s0, n = g.o.length - 1; if (u <= 0 || u >= n) return 0; const i = u | 0; return g[k][i] + (g[k][i + 1] - g[k][i]) * (u - i); }
   // ---- engeller
   ekle(e, x0, y0, x1, y1) {
     for (let i = Math.floor(x0 / 20); i <= Math.floor(x1 / 20); i++) for (let j = Math.floor(y0 / 20); j <= Math.floor(y1 / 20); j++) { const k = i * 4096 + j; (this.kova.get(k) || this.kova.set(k, []).get(k)).push(e); }
@@ -80,6 +82,7 @@ export class Harita {
     for (const [x, y, th] of W.yastik || []) this.kutu(x - Math.cos(th) * .85, y - Math.sin(th) * .85, th, 1.5, .5, 'bariyer'); for (const d of W.decks) for (const [x, y] of d.c || []) this.daire(x, y, .62, 'kolon');
     for (const [p, , k] of W.walls) for (let i = 1; i < p.length; i++) this.dogru(p[i - 1][0], p[i - 1][1], p[i][0], p[i][1], k === 4 ? 'bariyer' : 'duvar');
     for (const b of W.bld) if (b.d < 90) { const p = b.p, n = p.length; for (let i = 0; i < n; i += 2) this.dogru(p[i], p[i + 1], p[(i + 2) % n], p[(i + 3) % n], 'bina'); }
+    for (const [tur, x, y, th, r] of W.santiye.esya) if (tur === 'yigin') this.daire(x, y, r * .85, 'engel'); else { const [a, b] = { bariyer: [.6, .24], tablo: [.1, .8], kazici: [2.2, 1.25] }[tur]; this.kutu(x, y, th, a, b, tur === 'bariyer' ? tur : 'engel'); }
     for (const p of W.parked) { const [a, b] = BOYUT[p[3]]; this.kutu(p[0], p[1], p[2], a, b, 'park hâlindeki araç'); }
   }
   // üstünde sürülebilen köprü (Taşocağı ayrımında sağdan yükselen kol): yüksekliği ve korkulukları ayrı bir kat olarak tutulur

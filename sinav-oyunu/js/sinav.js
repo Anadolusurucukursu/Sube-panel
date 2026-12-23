@@ -1,12 +1,13 @@
 // Direksiyon sınavı akışı: talimatlar, görev alanları ve hata puanları. three.js'ten bağımsızdır.
 const acf = a => Math.atan2(Math.sin(a), Math.cos(a));
-// Dönüşler: s = sinyalin en geç verilmiş olması gereken yer, son = dönüşün bittiği yer, yon: 1 sağ, -1 sol
+// Dönüşler: s = sinyalin en geç verilmiş olması gereken yer, son = dönüşün bittiği yer, yon: 1 sağ, -1 sol, 0 sinyal aranmaz
 export const DONUS = [
   { s: 240, son: 272, yon: 1, ok: 'sag', ad: 'Küçük Halkalı Caddesi', soz: 'Sağ sinyalini ver, ilk sağdan dönüyoruz.', once: 60 },
   { s: 597, son: 628, yon: -1, ok: 'sol', ad: 'Oğuzhan Sokak', soz: 'Sol sinyalini ver, sola doğru geniş dönüyoruz.' },
   { s: 798, son: 828, yon: 1, ok: 'sag', ad: 'Ordu Caddesi', soz: 'Sağ sinyal ver, yolu kontrol et. Ordu Caddesi’ne dönüyoruz.', once: 64 },
   { s: 1006, son: 1080, yon: 1, ok: 'sag', ad: 'Taşocağı Yolu Caddesi', soz: 'Sağ sinyal ver. Sağdaki koldan Taşocağı Yolu’na çıkıyoruz.' },
-  { s: 1980, son: 2010, yon: -1, ok: 'solserit', ad: 'Yol çalışması', soz: 'İleride yol çalışması var. Sol sinyal ver, sol şeride geç.' },
+  { s: 1980, son: 2010, yon: -1, ok: 'solserit', ad: 'Yol çalışması', soz: 'İleride yol çalışması var. Sol sinyal ver, karşı yola geçiyoruz.' },
+  { s: 2162, son: 2206, yon: 0, ok: 'sagserit', ad: 'Kendi yoluna dön', soz: 'Dubalar bitince sağa, kendi yolumuza dönüyoruz.', once: 45 },
   { s: 3340, son: 3404, yon: 1, ok: 'sagcik', ad: 'Peyami Safa Caddesi', soz: 'Sağ sinyalini ver, sağdan aşağıya doğru gidiyoruz.' },
   { s: 3922, son: 3950, yon: -1, ok: 'gobek2', ad: 'Göbek: karşıya', soz: 'Göbeğe sol sinyalle gir, ikinci çıkıştan düz devam et.', gobek: 1 },
   { s: 4022, son: 4055, yon: 1, ok: 'sagcik', ad: 'Göbekten çık', soz: 'Göbekten çıkarken sağ sinyal ver.', gobek: 1, once: 45 },
@@ -59,7 +60,7 @@ export class Sinav {
     this.trafik.manevra = !cepte && (a.vx < -.2 || !!this.cikis || (!this.bitti && { dik: [L.bas - 5, L.s0 + 12], paralel: [4800, 4870], geri: [5400, 5455] }[this.sirali[this.gi]?.id]?.every((q, i) => i ? this.s < q : this.s > q)) || false);
   }
   #aracOlay(e) {
-    if (e.t === 'carpma') { if (e.tur === 'araç' && this.#onunHatasi(e.e?.arac)) { if (this.sure - (this.sog.bana ?? -99) > 6) { this.sog.bana = this.sure; this.soyle('Diğer araç sana çarptı. Senin hatan sayılmaz, devam et.'); } } else if (e.tur === 'araç' || e.tur === 'park hâlindeki araç') this.ele('Başka bir araca çarptın'); else if (e.tur === 'yaya') this.ele('Yayaya çarptın'); else this.hata((e.tur[0].toUpperCase() + e.tur.slice(1)).replace('Ağaç', 'Ağaca').replace('Duvar', 'Duvara').replace('Direk', 'Direğe').replace('Bina', 'Binaya').replace('Levha', 'Levhaya').replace('Bariyer', 'Bariyere').replace('Kolon', 'Kolona') + ' çarptın', 25, 'sabit', 4); }
+    if (e.t === 'carpma') { if (e.tur === 'araç' && this.#onunHatasi(e.e?.arac)) { if (this.sure - (this.sog.bana ?? -99) > 6) { this.sog.bana = this.sure; this.soyle('Diğer araç sana çarptı. Senin hatan sayılmaz, devam et.'); } } else if (e.tur === 'araç' || e.tur === 'park hâlindeki araç') this.ele('Başka bir araca çarptın'); else if (e.tur === 'yaya') this.ele('Yayaya çarptın'); else this.hata((e.tur[0].toUpperCase() + e.tur.slice(1)).replace('Ağaç', 'Ağaca').replace('Duvar', 'Duvara').replace('Direk', 'Direğe').replace('Bina', 'Binaya').replace('Levha', 'Levhaya').replace('Bariyer', 'Bariyere').replace('Kolon', 'Kolona').replace('Engel', 'Engele') + ' çarptın', 25, 'sabit', 4); }
     if (e.t === 'devir') this.hata(e.tur === 'duba' ? 'Dubaya değdin' : 'Koniye değdin', 10, 'dev' + e.no, 1); if (e.t === 'stop') this.hata('Motor stop etti', 5, 'stop', 3);
   }
   // çarpışmada kusur: oyuncu karşı araca doğru gitmiyorsa ya da arkadan vurulduysa kusur ondadır
@@ -74,13 +75,13 @@ export class Sinav {
     if (v > 6 && !a.kemer) this.hata('Emniyet kemeri takılı değil', 10, 'kemer', 1e9); if (v > 8 && a.elfreni) this.hata('El freni çekili sürdün', 5, 'elf', 30);
     let kal = 0; if (!a.ust) for (const [x, y] of a.tekerler()) if (!this.H.asfalt(x, y)) kal++; this.bek.kal = kal ? (this.bek.kal || 0) + dt : 0; if (this.bek.kal > .12) this.hata('Kaldırıma çıktın', 10, 'kal', 8);
     const ters = Math.abs(this.aci) > 2.1 && a.vx > 1.5 && !this.durum.park; this.bek.ters = ters ? (this.bek.ters || 0) + dt : 0; if (this.bek.ters > 2.5) this.ele('Ters yönde sürdün');
-    const kars = !a.ust && !this.ciftYon() && this.o < -7 && this.uzak < 30 && !this.#donuste(20); this.bek.kars = kars ? (this.bek.kars || 0) + dt : 0; if (this.bek.kars > 1.2) this.hata('Karşı yöne geçtin', 25, 'kars', 15);
+    const kay = this.H.kayma(this.s), kars = !a.ust && !this.ciftYon() && (kay < -4 ? this.o - kay < -2.6 : this.o < -7) && this.uzak < 30 && !this.#donuste(20); this.bek.kars = kars ? (this.bek.kars || 0) + dt : 0; if (this.bek.kars > 1.2) this.hata('Karşı yöne geçtin', 25, 'kars', 15);
     if ((this.uzak > 25 || a.ust) && this.mod !== 'serbest') { this.bek.uz = (this.bek.uz || 0) + dt; if (this.bek.uz > (a.ust ? 1.2 : 3) && !this.disarida) { this.disarida = true; this.olay.push({ t: 'disari' }); this.hata('Güzergâhtan çıktın', 5, 'gz', 20); } } else { this.bek.uz = 0; if (this.disarida && this.uzak < 12) { this.disarida = false; this.olay.push({ t: 'iceri' }); } }
     if (a.ust) { this.serit = null; return; }      // Taşocağı ayrımında yanlış kola (köprüye) çıkan araç: şerit ve ışık kuralları aranmaz
     // kırmızı ışık: ön tampon dur çizgisini geçti mi
     for (const g of this.trafik?.isik || []) { const cz = g.s - 3.4 - 2.03; if (this.sEski < cz && this.s >= cz && this.uzak < 8 && this.s - this.sEski < 5) { if (g.durum === 'k') this.ele('Kırmızı ışıkta geçtin'); else this.gecti = g.i; } }
     // şerit değiştirme
-    if (this.ciftYon() || this.#donuste(30) || this.durum.park) { this.serit = null; return; }
+    if (this.ciftYon() || kay || this.#donuste(30) || this.durum.park) { this.serit = null; return; }
     const m = [-2.95, .1, 3.1], i = m.findIndex(c => Math.abs(this.o - c) < .75); if (i < 0) return;
     if (this.serit != null && i !== this.serit && v > 4) { const y = i > this.serit ? 1 : -1; if (!this.sinyalVar(y, 6) && !this.cikis) this.hata('Sinyal vermeden şerit değiştirdin', 5, 'serit', 6); } this.serit = i;
   }
@@ -89,7 +90,7 @@ export class Sinav {
     for (const d of this.donus) {
       if (this.kapi > d.s) continue; const once = d.once || 90;
       if (!d.duy && this.s > d.s - once && this.s < d.s) { d.duy = true; this.soyle(d.soz); }
-      if (!d.bak && this.sEski < d.s + 8 && this.s >= d.s + 8 && this.s - this.sEski < 6) { d.bak = true; this.sonDonus = d; if (!this.sinyalVar(d.yon, 4)) this.hata((d.yon > 0 ? 'Sağ' : 'Sol') + ' sinyal vermedin: ' + d.ad, 10, 'sin' + d.s, 5); }
+      if (!d.bak && this.sEski < d.s + 8 && this.s >= d.s + 8 && this.s - this.sEski < 6) { d.bak = true; this.sonDonus = d; if (d.yon && !this.sinyalVar(d.yon, 4)) this.hata((d.yon > 0 ? 'Sağ' : 'Sol') + ' sinyal vermedin: ' + d.ad, 10, 'sin' + d.s, 5); }
     }
   }
   tamam(g, m) { this.olay.push({ t: 'tamam', id: g.id, ad: g.ad }); if (m) this.soyle(m); this.#sonraki(); }

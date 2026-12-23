@@ -117,18 +117,19 @@ export class Sinav {
     const dur = v < .4; D.t = dur ? (D.t || 0) + dt : 0; const kilit = a.elfreni || (a.otomatik && a.kod === 'P');
     if (g.id === 'dik') {
       // L: yol tarafındaki üç dubanın sağında durma şeridi, onun sağında geri girilecek yer. u: boş yerin başından ne kadar ileride
-      const b = B.dik, u = this.s - b.s0, y = this.aci, w = a.vx, serit = this.o > b.ol + .6, yol = Math.abs(w) + w * w / 6 + (D.pay || 0);      // yol: tepki süresinde ve frende gidilen; pay: önceki duruşta ne kadar geç kaldıysa
+      const b = B.dik, u = this.s - b.s0, y = this.aci, w = a.vx, serit = this.o > b.ol + .6, yol = Math.abs(w) + w * w / 6 + (D.pay || 0);      // yol: tepki süresinde ve frende gidilen; pay: sürücü önceki duruşlarda kaç metre geç (+) ya da erken (−) durduysa
       D.park = u > -7 && u < 17 && (serit || Math.abs(y) > .3 || w < -.1 || D.gir);
       if (!D.sin && u > -16 && (this.o > b.ol + .4 || u > 2)) { D.sin = 1; if (!this.sinyalVar(1, 12)) this.hata('Park öncesi sağ sinyal vermedin', 10); }
       const ic = this.#kose(b, .06), dik = Math.abs(acf(y - Math.PI / 2)) < .2; D.ic = ic; if (w < -.2 && u > -5) D.gir = 1; if (w < -.15 && u > -3 && y > .3 && y > (D.y0 || 0) + .25) D.tur = 1; if (a.vites === -1 && (D.tur || (u > 6.4 && u < 9.8))) D.hazir = 1;
+      if (w > .3 && D.tur) { D.son = 0; if (y < 1.2) D.top = 0; if (y < .25) Object.assign(D, { tur: 0, yer: 0, dr: 0, y0: 0 }); }      // ileri çıkıp yeniden deneyen sürücüye ipuçları baştan verilir
       if (serit && !D.tur) {      // direksiyonu dururken sağa tam kıran araç, u1 6,7 ile 7,9 arasından geri gelirse cebe değmeden girer; çapraz duran araçta bu yer kayar
         const u1 = u + 3.9 * Math.sin(y);
-        if (!D.dr && w > .5 && u > 0 && u < 8 && u + yol > 7.3) { D.dr = 1; this.soyle('Burada dur.'); } else if (!D.dr && w < -.15 && D.yer === 4 && u1 - yol < 7.3) { D.dr = -1; this.soyle('Dur.'); }
+        if (!D.dr && w > .3 && u > 0 && u < 8 && u + yol > 7.3) { D.dr = 1; this.soyle('Burada dur.'); } else if (!D.dr && w < -.15 && D.yer === 4 && u1 - yol < 7.3) { D.dr = -1; this.soyle('Dur.'); }
         else if (dur && D.t > .5 && Math.abs(y) < .4) {
           const m = u < -4 ? 1 : u1 < 6.7 ? 2 : u1 < 7.9 - .6 * Math.max(0, this.o - 4.2) ? 3 : 4;
-          if (m !== D.yer && !(Math.abs(a.yol - D.ky) < .25)) {      // yerinden oynamadan ipucu değişmez
-            if (D.dr) D.pay = Math.max(0, Math.min(1.6, D.dr * (u1 - 7.3))); Object.assign(D, { ky: a.yol, y0: y, yer: m, dr: 0 }); if (m > 2) D.hazir = 1; const R = a.vites === -1;
-            this.soyle(['', 'Burası dolu. Sondaki boş yere kadar ilerle.', R ? 'İleri vitese tak, biraz ilerle.' : 'Biraz daha ilerle, boş yeri tam geç.', R ? 'Direksiyonu sağa tam kır, yavaşça geri gir.' : 'Geri vitese tak. Direksiyonu sağa tam kır, yavaşça geri gir.', 'Fazla ilerledin. Geri vitese tak, düz geri gel.'][m]);
+          if (D.dr || m !== D.yer && !(Math.abs(a.yol - D.ky) < .25)) {      // yerinden oynamadan ipucu değişmez; “dur”dan sonra her zaman yeni ipucu gelir
+            if (D.dr) D.pay = Math.max(-.6, Math.min(1.8, (D.pay || 0) + .8 * D.dr * (u1 - 7.3))); Object.assign(D, { ky: a.yol, y0: y, yer: m, dr: 0 }); if (m > 2) D.hazir = 1; const R = a.vites === -1;
+            this.soyle(['', 'Burası dolu. Sondaki boş yere kadar ilerle.', R ? 'İleri vitese tak, biraz ilerle.' : 'Biraz daha ilerle, boş yeri tam geç.', R ? 'Direksiyonu sağa tam kır, yavaşça geri gir.' : 'Geri vitese tak. Direksiyonu sağa tam kır, yavaşça geri gir.', R ? 'Biraz daha düz geri gel.' : 'Fazla ilerledin. Geri vitese tak, düz geri gel.'][m]);
           }
         }
       } else if (D.tur && w < -.15) {
@@ -136,7 +137,7 @@ export class Sinav {
       }
       if (ic && dik && D.t > .8) { if (!kilit) { if (!D.el) { D.el = 1; this.soyle('Güzel. Şimdi el frenini çek.'); } } else { if ((D.man || 0) > 5) this.hata('Parkta fazla manevra yaptın', 5); this.#cikisBak(1, b.o0 - .6); this.tamam(g, 'Park tamam. Sağ sinyal ver, çevreni kontrol et ve sağa çık.'); } }
       else if (ic && !dik && D.t > 1 && !D.duz) { D.duz = 1; this.soyle('Aracı cebin içinde düzelt.'); }
-      else if (D.son && dik && !kilit && D.t > .8 && this.o - 2.03 < b.o0 && !D.az) { D.az = 1; D.son = 0; this.soyle('Biraz daha geri gel.'); } else this.#disarida(D, b, ic, kilit, v);
+      else if (D.son && dik && !kilit && D.t > .8 && this.o - 2.03 < b.o0) { D.son = 0; this.soyle('Biraz daha geri gel.'); } else this.#disarida(D, b, ic, kilit, v);
     } else if (g.id === 'isik') {
       if (this.trafik && this.s > 1575 && !D.z) { D.z = 1; this.zorla = 1; } if (this.s > 1580) this.zorla = null; if (this.s > g.son) this.tamam(g, 'Işık kontrolü tamam.');
     } else if (g.id === 'fren') {

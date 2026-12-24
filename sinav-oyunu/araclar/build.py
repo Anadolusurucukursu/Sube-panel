@@ -983,7 +983,7 @@ mainr=route
 for g in signs:
     c_,s_=math.cos(g[2]),math.sin(g[2]); y_=[l for l in lamps if math.dist(l[:2],g[:2])<1.7]
     if y_: f_=max((l[0]-g[0])*c_+(l[1]-g[1])*s_ for l in y_)+1.5; g[0]=round(g[0]+c_*f_,2); g[1]=round(g[1]+s_*f_,2)
-# ---------- tanınan yapılar: js/nirengi.js bunları tabanlarından kendisi kurar; göbek ve Altınbaş köşesinin ağaçları, duvarları fotoğraflardaki gibi
+# ---------- tanınan yapılar: js/nirengi.js bunları tabanlarından kendisi kurar; göbek ve üniversite köşesinin ağaçları, duvarları fotoğraflardaki gibi
 for i_,a_ in {32:'avm',452:'blok',453:'blok',456:'camKule',457:'neo',459:'cerceve',460:'kampus',461:'halka',462:'kizilBlok',464:'kizilKule',489:'beyazKule',492:'komurKule'}.items(): bl[i_].update(s='ozel',ad=a_)
 # videolarda görünen yapılar (js/cadde.js): kat sayısı haritadan, haritada yoksa videodaki açılardan
 for i_,(a_,f_) in {74:('balans',20),15:('lamelli',11),16:('delikIkiz',38),19:('delikli',31),20:('delikli',31),50:('delikli',42),5:('delikli',28),4:('delikli',15),24:('panjurlu',5),94:('ucCam',11),724:('silindir',34),275:('acikKule',25),271:('siyahOfis',10),467:('ikili',10),465:('seritKule',23),

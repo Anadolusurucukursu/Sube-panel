@@ -1,14 +1,14 @@
 // Renault Clio 4 gövdesi: fotoğraflardan ölçülerek kurulmuş yüzey ve parçalar (clio/govde.json), tek doku atlası, tekerlek.
 // Eksenler: x ileri, y yukarı, z sağ; başlangıç aracın boyunun ortası. Veri yalnız sol yarıyı tutar, sağ taraf aynalanır.
 import * as THREE from '../vendor/three.module.min.js';
-import { getir, cozB64 } from './kaynak.js';
+import { getir, dene, cozB64 } from './kaynak.js';
 const kis = (v, a, b) => v < a ? a : v > b ? b : v;
 const D = { T: {}, on: new Map() };                 // yüklenen veri, dokular, üretilmiş örgüler
 export const CAM = {};                              // cam çokgenleri: ön x,z; yan x,y; arka z,y
 export const YUZEY = { z: () => .8, y: () => 1.4 };   // gövde yüzeyi: z(x, y) yarım genişlik, y(x, z) üst yüzey yüksekliği
 
 const doku = async (ad, n, veri) => {
-  const b = await (await getir('clio/' + ad)).blob(), o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let im;
+  const b = await dene(async () => (await getir('clio/' + ad)).blob()), o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let im;
   try { im = await createImageBitmap(b, n ? { ...o, resizeWidth: n[0], resizeHeight: n[1], resizeQuality: 'high' } : o); } catch { im = await createImageBitmap(b); }
   const t = new THREE.Texture(im); t.flipY = false; t.anisotropy = 8; t.colorSpace = veri ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.needsUpdate = true; return t;
 };
@@ -17,7 +17,7 @@ export function clioYukle(N = 2048) {      // aynı boy ikinci kez istenirse eld
   if (D.boy !== N) { D.boy = N; D.soz = yukle(N).catch(e => { D.boy = 0; throw e; }); } return D.soz;
 }
 async function yukle(N) {
-  const k = N < 2048, h = k ? [512, 512] : null, [J, W, ...L] = await Promise.all([D.kose ? null : getir('clio/govde.json').then(c => c.json()), D.kose ? null : getir('clio/teker.json').then(c => c.json()),
+  const k = N < 2048, h = k ? [512, 512] : null, veri = ad => D.kose ? null : dene(async () => (await getir('clio/' + ad)).json()), [J, W, ...L] = await Promise.all([veri('govde.json'), veri('teker.json'),
     doku('renk.webp', k && [1024, 1024]), doku('pm.webp', [1024, 1024], true), doku('normal.webp', k && [1024, 1024], true), doku('isik.webp', h, true), doku('dolu.webp', h, true), doku('teker.webp', k && [512, 256]), doku('teker_n.webp', k && [512, 256], true), doku('teker_pm.webp', null, true)]);
   ['renk', 'pm', 'normal', 'isik', 'dolu', 'teker', 'tekerN', 'tekerPm'].forEach((a, i) => { D.T[a]?.dispose(); D.T[a] = L[i]; }); if (!J) return;
   D.P = new Int16Array(cozB64(J.P)); D.N = new Int16Array(cozB64(J.N)); D.U = new Uint16Array(cozB64(J.U)); D.A = new Uint8Array(cozB64(J.A)); D.grup = J.grup.map(g => ({ ...g, I: new Uint16Array(cozB64(g.I)) })); D.teker = W; Object.assign(CAM, J.cam);

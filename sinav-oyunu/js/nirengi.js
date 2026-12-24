@@ -1,5 +1,5 @@
-// Videolarda ve fotoğraflarda tanınan yapılar: göbekteki turuncu panelli bloklar, Altınbaş kampüsü ve köşesi, çevredeki kuleler, 212 AVM.
-// Tabanlar haritadan, kat sayısı, renk ve ayrıntılar görüntülerden alındı. 212 AVM'nin cephesi görüntülerde yok; yeri ve tabanı gerçek, yüzü tahmindir.
+// Videolarda ve fotoğraflarda tanınan yapılar: göbekteki turuncu panelli bloklar, üniversite kampüsü ve köşesi, çevredeki kuleler, AVM.
+// Tabanlar haritadan, kat sayısı, renk ve ayrıntılar görüntülerden alındı. AVM'nin cephesi görüntülerde yok; yeri ve tabanı gerçek, yüzü tahmindir.
 import * as THREE from '../vendor/three.module.min.js';
 import { hex, kenarlar, parca, otele, taban, AK, BEYAZ, uz, ort, cember, bol, aks, otur, on, cikma } from './cephe.js';
 import { CADDE, cadde } from './cadde.js';
@@ -31,10 +31,10 @@ function panolar(P) {
   P.ciz('donme', 880, 192, 144, 144, (x, w) => { x.fillStyle = '#c8201e'; x.beginPath(); x.arc(w / 2, w / 2, w / 2 - 2, 0, 7); x.fill(); x.fillStyle = '#f5f5f2'; x.beginPath(); x.arc(w / 2, w / 2, w * .37, 0, 7); x.fill(); x.strokeStyle = x.fillStyle = '#16181a'; x.lineWidth = 11; x.beginPath(); x.moveTo(88, 108); x.lineTo(88, 72); x.quadraticCurveTo(88, 56, 72, 56); x.lineTo(60, 56); x.stroke(); x.beginPath(); x.moveTo(64, 38); x.lineTo(38, 56); x.lineTo(64, 74); x.fill(); x.strokeStyle = '#c8201e'; x.lineWidth = 12; x.beginPath(); x.moveTo(32, 32); x.lineTo(112, 112); x.stroke(); });
   P.ciz('ayna', 0, 384, 512, 256, (x, w, h) => {      // kayrak yarım daire
     x.fillStyle = '#33363b'; x.fillRect(0, 0, w, h); for (let i = 0; i < 420; i++) { x.fillStyle = `rgba(${i % 2 ? '255,255,255' : '0,0,0'},${.02 + (i * 37 % 10) / 260})`; x.fillRect((i * 97) % w, (i * 53) % h, 20 + i % 60, 2); } for (let y = 150; y < h; y += 9) { x.fillStyle = 'rgba(0,0,0,.34)'; x.fillRect(0, y, w, 3); x.fillStyle = 'rgba(255,255,255,.07)'; x.fillRect(0, y + 3, w, 2); }
-    metin(x, 'ALTINBAŞ', 132, 88, 52, '#e8e6e0', 250); metin(x, 'ÜNİVERSİTESİ', 133, 130, 31, '#d8d6d0', 250, '600'); });
-  P.ciz('avm', 512, 480, 512, 160, (x, w, h) => { x.clearRect(0, 0, w, h); metin(x, '212', 8, h / 2 + 6, 176, '#d22a24', 236); metin(x, 'AVM', 256, h / 2 + 6, 176, '#f7f7f5', 250); });
-  P.ciz('kule', 0, 640, 512, 80, (x, w, h) => { x.fillStyle = '#23272c'; x.fillRect(0, 0, w, h); metin(x, 'ALTINBAŞ ÜNİVERSİTESİ', 18, h / 2 + 3, 56, '#eef0ef', w - 36); });
-  P.ciz('kapi', 512, 640, 512, 80, (x, w, h) => { x.fillStyle = '#f3f3ef'; x.fillRect(0, 0, w, h); metin(x, 'ALTINBAŞ ÜNİVERSİTESİ', 18, h / 2 + 3, 54, '#2b3036', w - 36); });
+    x.textAlign = 'center'; metin(x, 'ÜNİVERSİTE', w / 2, 106, 58, '#e8e6e0', 300); });
+  P.ciz('avm', 512, 480, 512, 160, (x, w, h) => { x.clearRect(0, 0, w, h); x.textAlign = 'center'; metin(x, 'AVM', w / 2, h / 2 + 6, 176, '#f7f7f5', w - 16); });
+  P.ciz('kule', 0, 640, 512, 80, (x, w, h) => { x.fillStyle = '#23272c'; x.fillRect(0, 0, w, h); x.textAlign = 'center'; metin(x, 'ÜNİVERSİTE', w / 2, h / 2 + 3, 62, '#eef0ef', w - 36); });
+  P.ciz('kapi', 512, 640, 512, 80, (x, w, h) => { x.fillStyle = '#f3f3ef'; x.fillRect(0, 0, w, h); x.textAlign = 'center'; metin(x, 'ÜNİVERSİTE', w / 2, h / 2 + 3, 62, '#2b3036', w - 36); });
 }
 
 // ---- göbeğin karşısındaki iki blok: uzun yüzleri turuncu panelli, ucu taş kaplı, üstünde kavisli metal çatı ve ahşap latalı teras
@@ -89,7 +89,7 @@ function beyazKule(Y, p, t) {
   Y.silme(p, z2 - .1, z2 + .2, .2, BEYAZ, t); Y.teras(p, z3, 1, r, t); const i = otele(p, -5.5); Y.kutle(i, z3, z3 + 3.2, hex('#d8d8d4'), t); Y.kalip(p, dip - 1, z3 + 1);
 }
 
-// ---- Altınbaş Üniversitesi kampüsü: caddedeki alçak krem kanat ve sütunlu geçit, yeşil camlı kule, arkadaki koyu bantlı blok
+// ---- üniversite kampüsü: caddedeki alçak krem kanat ve sütunlu geçit, yeşil camlı kule, arkadaki koyu bantlı blok
 const KO = [70.6, 391.3], KN = (u, v) => [KO[0] + .9496 * u + .3136 * v, KO[1] - .3136 * u + .9496 * v];
 function kampus(Y, p, t, P) {
   const S = [KO, [113.6, 377.1], [122.1, 402.6], [118.3, 403.8], [127.1, 430.1], [115.2, 434], [117.2, 439.8], [101, 444.9], [98.7, 437.7], [89, 440.7], [80.8, 413.9], [78.3, 414.6]], [dip, mx] = otur(Y, S, KREM), top = mx + 7.4, K = kenarlar(S), dz = (w, n = 2) => [w, 'krem', .96, n, 1.02], pe = (w, n = 1) => [w, 'krem', 2 * n - 1, 1];
@@ -147,7 +147,7 @@ function yonDirek(Y, x, y, th, L, P, G, alt = 2.95) {
 // direğe takılan küçük levha
 function kucuk(Y, x, y, th, ad, w, b, h, P, G) { const z = Y.H.h(x, y) + .1, K = kenarlar(taban(x + Math.cos(th) * .11, y + Math.sin(th) * .11, th + Math.PI / 2, w, .03)), k = K.find(q => q.n[0] * Math.cos(th) - q.n[2] * Math.sin(th) > .9); P.as(ad, k, k.l / 2, z + h, w, b, .01); if (G) { const g = kutuG(.03, b * .96, w * .94, .11, z + h + b / 2, 0, '#8b9294'); if (ad !== 'donme') { g.rotateY(th); g.translate(x, 0, -y); G.push(g); } } }
 
-// 212 AVM: dört katlı geniş gövde, köşede camlı giriş kulesi, çatıda ışıklık
+// AVM: dört katlı geniş gövde, köşede camlı giriş kulesi, çatıda ışıklık
 function avm(Y, p, t, P) {
   const [dip, z0] = otur(Y, p), z1 = z0 + 20, K = kenarlar(p), g = hex('#d9dcdc'); for (const k of K) if (k.l > 4) bol(Y, k, z0, z1, [[k.l, 'avm', aks(k), 4]], t); else Y.duz(k, z0, z1, g, t); Y.silme(p, z1 - .2, z1 + 1.3, .35, hex('#c3c8ca'), t); Y.yatay(p, z1 + .3, hex('#b5b3ac'), t); Y.kalip(p, dip - 1, z1 + 1.3);
   const son = K[K.length - 1]; { const q = cikma(K[0], -2.5, 34, -26, 2.5), G = kenarlar(q), h = z1 + 7; for (const k of G) bol(Y, k, z0 - 2, h, [[2, 'avm', .6, 5, 0, 1], [k.l - 4, 'blue', aks(k) - 1, 8], [2, 'avm', .6, 5, 0, 1]], t); Y.silme(q, h - .3, h + 1.2, .3, hex('#b9322b'), t); Y.yatay(q, h + .4, hex('#b5b3ac'), t); Y.kalip(q, z0, h + 1); for (const k of G) if (k.l > 20) P.as('avm', k, k.l / 2, h - 8.5, 23, 7.2, .3); }

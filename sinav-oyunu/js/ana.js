@@ -8,7 +8,7 @@ import { Sinav, GOREV } from './sinav.js';
 import { Oto } from './oto.js';
 import { ClioModel, Filo, yuvarlak } from './arac.js';
 import { clioYukle } from './clio.js';
-import { getir } from './kaynak.js';
+import { getir, dene } from './kaynak.js';
 import { Dunya } from './dunya.js';
 import { dokulariSil } from './doku.js';
 import { KATMAN } from './golge.js';
@@ -67,8 +67,9 @@ function aynaKur() {
 async function dunyaKur() {
   durum = 'yukle'; kapi(false); K = { ...KALITE[seviye = kaliteSec()] };
   if (sahne) { sahne.traverse(o => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.dispose?.(); } o.dispose?.(); }); dokulariSil(); D?.golge?.sil(); }
-  sahne = new THREE.Scene(); aynaKur(); D = new Dunya(sahne, r, H, K); await D.kur((ad, o) => ilerleme(ad, .45 + o * .5)); D.gunes.layers.enable(1);
-  ilerleme('Clio hazırlanıyor', .96); await clioYukle(K.model); await new Promise(q => setTimeout(q));
+  sahne = new THREE.Scene(); aynaKur(); ilerleme('Clio iniyor', .43); await clioYukle(K.model);      // duran araçlar da araba verisini kullanır, dünya ondan sonra kurulur
+  D = new Dunya(sahne, r, H, K); await D.kur((ad, o) => ilerleme(ad, .45 + o * .5)); D.gunes.layers.enable(1);
+  ilerleme('Clio hazırlanıyor', .96); await new Promise(q => setTimeout(q));
   F = new Filo(sahne, 60, 1, 160); M = new ClioModel({ N: K.model, rtIc: ayna.ic.t.texture, rtSol: ayna.sol.t.texture, rtSag: ayna.sag.t.texture }); M.kok.traverse(o => o.layers.set(1)); M.aynaG.layers.set(KATMAN.AYNA); sahne.add(M.kok, M.golge); if (M.ayna) for (const k of ['ic', 'sol', 'sag']) M.ayna[k].userData.ad = k;
   sahne.add(cizgi.m); boyut(); vitrin(); ilerleme('Hazır', 1); kapi(true); durum = 'menu';
 }
@@ -366,7 +367,7 @@ let yollarP = null, rotaP = null, hx = null;
 const izle2 = (P, d) => { for (let i = 0; i < d.length; i += 2) i ? P.lineTo(d[i], -d[i + 1]) : P.moveTo(d[i], -d[i + 1]); };
 function haritaBoyut() { const e = E.harita, k = Math.min(2, devicePixelRatio || 1), w = Math.round(e.clientWidth * k), h = Math.round(e.clientHeight * k); if (w && (e.width !== w || e.height !== h)) { e.width = w; e.height = h; } hx = e.getContext('2d'); }
 // haritada adı yazan binalar
-let yerler = null; const yerKur = () => yerler ??= W.bld.flatMap(b => { const ad = { avm: '212 AVM', kampus: 'Altınbaş Ü.' }[b.ad]; if (!ad) return []; const P = new Path2D(), p = b.p; izle2(P, p); P.closePath(); let x = 0, y = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; y += p[i + 1]; } return [{ ad, P, x: x * 2 / p.length, y: y * 2 / p.length }]; });
+let yerler = null; const yerKur = () => yerler ??= W.bld.flatMap(b => { const ad = { avm: 'AVM', kampus: 'Üniversite' }[b.ad]; if (!ad) return []; const P = new Path2D(), p = b.p; izle2(P, p); P.closePath(); let x = 0, y = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; y += p[i + 1]; } return [{ ad, P, x: x * 2 / p.length, y: y * 2 / p.length }]; });
 const yerAdi = (x, ad, X, Y, px, zemin, renk) => { x.font = `600 ${px}px "Barlow Semi Condensed", Arial`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = px * .3; x.strokeStyle = zemin; x.strokeText(ad, X, Y); x.fillStyle = renk; x.fillText(ad, X, Y); };
 // harita çizimi: küçük pencere ve orta konsol ekranı aynı kodu kullanır
 function haritaYaz(x, w, h, k, my, gece) {
@@ -442,13 +443,13 @@ addEventListener('touchstart', () => { if (!G.classList.contains('dok')) { G.cla
 
 /* ----------------------------------------------------------------------- yükleme */
 function hataGoster(e) { console.error(e); const y = $('#yuk'); y.hidden = false; $('#yuk i').style.width = '0'; $('#yuk span').textContent = 'Oyun açılamadı. Sayfayı yenileyip yeniden dene.'; }
-async function indir(yol, toplam) {      // indirme ilerlemesi gerçek bayt sayısından gösterilir
+const indir = (yol, toplam) => dene(async () => {      // indirme ilerlemesi gerçek bayt sayısından gösterilir
   const c = await getir(yol); if (!c.body?.getReader) return c.json(); const o = c.body.getReader(), P = []; let n = 0; for (; ;) { const { done, value } = await o.read(); if (done) break; P.push(value); n += value.length; ilerleme(`Harita iniyor, ${(n / 1e6).toFixed(1).replace('.', ',')} MB`, Math.min(.4, n / toplam * .4)); }
   return JSON.parse(await new Blob(P).text());
-}
+});
 async function kur(eski) {
   ayarYaz(); hudKamera(); boyut(); if (!r) { ilerleme('Bu tarayıcı 3B çizimi (WebGL) desteklemiyor.', 0); return; }
-  const yf = Promise.allSettled(['500', '600', '700'].map(q => document.fonts.load(q + ' 20px "Barlow Semi Condensed"', 'AaĞğİıŞş'))); W = await indir('dunya.json', 4.4e6); ilerleme('Harita açılıyor', .42); await yf; H = new Harita(W); K = KALITE[kaliteSec()]; clioYukle(K.model).catch(() => {}); aynaKur(); ekKur(); await dunyaKur(); requestAnimationFrame(dongu);
+  const yf = Promise.allSettled(['500', '600', '700'].map(q => document.fonts.load(q + ' 20px "Barlow Semi Condensed"', 'AaĞğİıŞş'))); K = KALITE[kaliteSec()]; clioYukle(K.model).catch(() => {}); W = await indir('dunya.json', 4.6e6); ilerleme('Harita açılıyor', .42); await yf; H = new Harita(W); aynaKur(); ekKur(); await dunyaKur(); requestAnimationFrame(dongu);
   if (eski?.s && eski.durum === 'oyun') { basla(eski.mod, eski.gorev, false, eski); mola(true); }
 }
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ durum: durum === 'mola' ? 'oyun' : durum, mod, gorev, ...(S && !izle ? { s: S.s, o: S.o, gi: S.gi, puan: S.puan, hatalar: S.hatalar, sure: S.sure } : {}) }));

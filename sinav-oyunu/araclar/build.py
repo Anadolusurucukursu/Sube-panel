@@ -910,6 +910,12 @@ KALAN=[(214,1),(454,1),(496,-1)]      # Küçük Halkalı Caddesi ve Oğuzhan So
 _yk=[(k,*yan(q)) for k,q in enumerate(parked)]; _yk=[(k,s,o) for k,s,o in _yk if 150<s<812 and abs(o)<6 and s<610 or 740<s<812 and abs(o)<6]; _tut={min(_yk,key=lambda z:abs(z[1]-s)+(99 if z[2]*y_<0 else 0))[0] for s,y_ in KALAN}
 parked=[q for k,q in enumerate(parked) if k in _tut or k not in {z[0] for z in _yk}]; log('L parka giden yolda kalkan araç',len(_yk)-len(_tut),'kalan',len(_tut))
 parked=[q for q in parked if not (950<yan(q)[0]<965 and 2.4<yan(q)[1]<4.8)]      # Ordu Caddesi'nde sağa dönüş şeridini kapatan minibüs
+# Ordu Caddesi'nin karşı kenarı: duran araçlar en az 22 m arayla
+_o=sorted((yan(q)[0],k) for k,q in enumerate(parked) if 800<yan(q)[0]<1030 and -19<yan(q)[1]<-10); _s=-99; _at=set()
+for s,k in _o:
+    if s-_s<22: _at.add(k)
+    else: _s=s
+parked=[q for k,q in enumerate(parked) if k not in _at]; log('Ordu Caddesi karşı kenar: kalkan araç',len(_at),'kalan',len(_o)-len(_at))
 _n=len(TW); PO[1]=otur(chain([1960,1941,1896,2464,2472,2481,1005,1002])); PO[8]=otur(chain([1865,1859,1857,1873,1876])); TW[1],TW[8]=TW[_n],TW[_n+1]
 i6=next(i for i,q in enumerate(PO[6]) if abs(konum(q)[1])<1 and 1300<konum(q)[0]<2020 and konum(q)[0]>1880); PO[6]=PO[6][:i6]; TW[6]=TW[6][:i6]
 # 2538. Sokak: anayola sağa dönerek katılır (yarıçap 9 m), sonra ana akımla gider
@@ -1015,6 +1021,11 @@ for a_ in range(100): mk.append([*rk(a_*3.6,19.05),*rk(a_*3.6+3.6,19.05),.13,0])
 for a_ in range(10): mk.append([*rk(-14+a_*2.75,23.1),*rk(-11.25+a_*2.75,23.1),.16,0])  # doğu yanda iki şeridi ayıran dolu çizgi
 signs=[q for q in signs if not(q[3]=='sagdangit' and uz4(q)<40)]+[[*rk(a_,17.55),th_,'sagdangit',1.7] for a_,th_ in((107,1.66),(34,-.14),(-62,-1.9),(205,2.9))]+[[423.7,240.3,-2.12,'sagdangit',1.9]]
 parked=[q for q in parked if not(427<q[0]<458 and 297<q[1]<386)]+[[399.9,308.9,2.76,1,1],[400.9,311.3,2.78,0,1],[402,313.7,2.75,1,5],[409,318.6,2.5,2,1]]
+_xy=np.array([q[:2] for q in parked]); _n=0                                     # yan yana aynı tip ve renkte araç kalmasın (sınav alanı dışında)
+for i,q in enumerate(parked):
+    if 560<yan(q)[0]<780 and abs(yan(q)[1])<20: continue
+    if any(parked[j][3:]==q[3:] for j in np.flatnonzero(np.hypot(*(_xy-_xy[i]).T)<9) if j!=i): parked[i]=[*q[:4],(q[4]+3)%8]; _n+=1
+log('rengi değişen duran araç',_n)
 lamps=[[401.3,300.8,q[2]] if math.dist(q[:2],(407.9,302.2))<1 else [451.3,312.4,q[2]] if math.dist(q[:2],(451.84,291.46))<1 else q for q in lamps]
 trees=[q for q in trees if not(uz4(q)<21 or (386<q[0]<456 and 299<q[1]<350) or (388<q[0]<400 and 299<q[1]<303) or (345<q[0]<397 and 303.5<q[1]<357) or (462<q[0]<488 and 268<q[1]<283))]
 trees+=[[x,y,t_,b] for x,y,t_,b in((408,311.9,2,.95),(429.2,310.5,2,1.12),(432.4,309.9,2,.98),(431,310.3,5,1.0),(417.5,324.5,2,1.0),

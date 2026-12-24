@@ -76,14 +76,14 @@ export class Sinav {
     if (v > 6 && !a.kemer) this.hata('Emniyet kemeri takılı değil', 10, 'kemer', 1e9); if (v > 8 && a.elfreni) this.hata('El freni çekili sürdün', 5, 'elf', 30);
     let kal = 0; if (!a.ust) for (const [x, y] of a.tekerler()) if (!this.H.asfalt(x, y)) kal++; this.bek.kal = kal ? (this.bek.kal || 0) + dt : 0; if (this.bek.kal > .12) this.hata('Kaldırıma çıktın', 10, 'kal', 8);
     const ters = Math.abs(this.aci) > 2.1 && a.vx > 1.5 && !this.durum.park && !this.durum.alan; this.bek.ters = ters ? (this.bek.ters || 0) + dt : 0; if (this.bek.ters > 2.5) this.ele('Ters yönde sürdün');
-    const kay = this.H.kayma(this.s), kars = !a.ust && !this.ciftYon() && (kay < -4 ? this.o - kay < -2.6 : this.o < -7) && this.uzak < 30 && !this.#donuste(20); this.bek.kars = kars ? (this.bek.kars || 0) + dt : 0; if (this.bek.kars > 1.2) this.hata('Karşı yöne geçtin', 25, 'kars', 15);
+    const kay = this.H.kayma(this.s), kars = !a.ust && !this.ciftYon() && (kay < -4 ? this.o - kay < -2.6 : this.o - Math.min(0, this.H.orta(this.s)) < -7) && this.uzak < 30 && !this.#donuste(20); this.bek.kars = kars ? (this.bek.kars || 0) + dt : 0; if (this.bek.kars > 1.2) this.hata('Karşı yöne geçtin', 25, 'kars', 15);
     if (((this.uzak > 25 && !this.durum.alan) || a.ust) && this.mod !== 'serbest') { this.bek.uz = (this.bek.uz || 0) + dt; if (this.bek.uz > (a.ust ? 1.2 : 3) && !this.disarida) { this.disarida = true; this.olay.push({ t: 'disari' }); this.hata('Güzergâhtan çıktın', 5, 'gz', 20); } } else { this.bek.uz = 0; if (this.disarida && this.uzak < 12) { this.disarida = false; this.olay.push({ t: 'iceri' }); } }
     if (a.ust) { this.serit = null; return; }      // Taşocağı ayrımında yanlış kola (köprüye) çıkan araç: şerit ve ışık kuralları aranmaz
     // kırmızı ışık: ön tampon dur çizgisini geçti mi
     for (const g of this.trafik?.isik || []) { const cz = g.s - 3.4 - 2.03; if (this.sEski < cz && this.s >= cz && this.uzak < 8 && this.s - this.sEski < 5) { if (g.durum === 'k') this.ele('Kırmızı ışıkta geçtin'); else this.gecti = g.i; } }
     // şerit değiştirme
     if (this.ciftYon() || kay || this.#donuste(30) || this.durum.park) { this.serit = null; return; }
-    const m = [-2.95, .1, 3.1], i = m.findIndex(c => Math.abs(this.o - c) < .75); if (i < 0) return;
+    const e = this.H.seritEni(this.s), u = this.o - this.H.orta(this.s), i = [-e, 0, e].findIndex(c => Math.abs(u - c) < e * .26); if (i < 0) return;
     if (this.serit != null && i !== this.serit && v > 4) { const y = i > this.serit ? 1 : -1; if (!this.sinyalVar(y, 6) && !this.cikis) this.hata('Sinyal vermeden şerit değiştirdin', 5, 'serit', 6); } this.serit = i;
   }
   #donuste(p) { return this.donus.some(d => this.s > d.s - p * (d.gobek ? .6 : 1) && this.s < d.son + p); }

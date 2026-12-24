@@ -65,6 +65,9 @@ export class Harita {
     return false;
   }
   zemin(x, y) { return this.h(x, y) + (this.asfalt(x, y) ? 0 : BORDUR); }
+  // orta şeridin ortası (güzergâh çizgisine göre sağa artı) ve şerit eni. Çizgiler, örnek sürüş ve trafik aynı yeri kullanır
+  orta(s) { const q = this.W.serit.o, u = Math.min(q.length - 1.001, Math.max(0, s / 2)), i = u | 0; return (q[i] + (q[i + 1] - q[i]) * (u - i)) / 100; }
+  seritEni(s) { const { dar: [a, b, e], en } = this.W.serit; return s > a && s < b ? e : en; }
   // yol çalışması: güzergâhın s metresinde sürülen şeridin yana kayması (eksi: sola, karşı yola). Kesim dışında 0
   kayma(s, k = 'o') { const g = this.W.gecis, u = s - g.s0, n = g.o.length - 1; if (u <= 0 || u >= n) return 0; const i = u | 0; return g[k][i] + (g[k][i + 1] - g[k][i]) * (u - i); }
   // ---- engeller
@@ -77,7 +80,7 @@ export class Harita {
   #engeller() {
     const W = this.W;
     W.posts.forEach((p, i) => this.daire(p[0], p[1], .05, 'duba', i)); W.cones.forEach((p, i) => this.daire(p[0], p[1], .16, 'koni', i));
-    for (const p of W.lamps) this.daire(p[0], p[1], .11, 'direk'); for (const p of W.trees) if (p[2] < 5) this.daire(p[0], p[1], .14, 'ağaç');
+    for (const p of W.lamps) this.daire(p[0], p[1], .11, 'direk'); for (const p of W.trees) this.daire(p[0], p[1], p[2] > 4 ? .07 : .14, 'ağaç'); for (const [x, y, r] of W.engel || []) this.daire(x, y, r, 'direk');
     for (const p of W.signs) this.daire(p[0], p[1], .05, 'levha'); for (const p of W.people) this.daire(p[0], p[1], .28, 'yaya');
     for (const [x, y, th] of W.yastik || []) this.kutu(x - Math.cos(th) * .85, y - Math.sin(th) * .85, th, 1.5, .5, 'bariyer'); for (const d of W.decks) for (const [x, y] of d.c || []) this.daire(x, y, .62, 'kolon');
     for (const [p, , k] of W.walls) for (let i = 1; i < p.length; i++) this.dogru(p[i - 1][0], p[i - 1][1], p[i][0], p[i][1], k === 4 ? 'bariyer' : 'duvar');

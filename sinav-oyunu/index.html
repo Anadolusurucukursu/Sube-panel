@@ -193,6 +193,9 @@ body:not(.dok) #soz{bottom:auto;top:calc(74px + var(--ust));max-width:min(680px,
 @media (max-width:1300px){body:not(.dok) #bildirim{margin-top:var(--sozb,0px)}}
 @media (max-width:900px){body:not(.dok) #kamsec{top:auto;bottom:calc(76px + var(--alt));left:auto;right:14px;transform:none}body:not(.dok) #soz{top:calc(104px + var(--ust));font-size:19px;max-width:calc(100% - 40px)}body:not(.dok) #kume{bottom:calc(76px + var(--alt))}body:not(.dok) #harita{bottom:calc(136px + var(--alt));width:120px;height:120px}body:not(.dok) #hazirlik{top:calc(166px + var(--ust))}body:not(.dok) #bildirim{margin-top:calc(var(--sozb,0px) + 34px)}body:not(.dok) .g button{padding:0 8px;min-width:40px;font-size:15px}body:not(.dok) #dugmeler{gap:6px}body:not(.dok) .uzun{display:none}}
 
+/* üç yan yana ekran: göstergeler orta ekranda kalır (--sol ve --sag ana.js'ten) */
+.uclu .pencere{left:var(--sol);right:var(--sag)}.uclu #menu>div{padding-left:32px}.uclu #kamsec,.uclu #dugmeler{max-width:calc(100vw/3 - 28px)}body.uclu:not(.dok) #soz{max-width:min(680px,max(290px,calc(100vw/3 - 560px)))}
+
 /* ---- menü ve pencereler ---- */
 .pencere{position:fixed;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;z-index:5}
 #menu{display:grid;grid-template-columns:minmax(0,470px) minmax(0,1fr)}
@@ -258,6 +261,33 @@ claude-share{margin-top:10px;--claude-height:46px;--claude-radius:10px;--claude-
 #sonuc footer{padding:0 28px 26px;display:flex;flex-wrap:wrap;gap:10px}
 #sonuc footer .dugme{flex:1 1 170px}
 #sonuc .not{flex-basis:100%;font-size:14px;color:var(--gri)}
+.kucuk{min-height:36px;padding:0 12px;border-radius:8px;background:#e6ecf2;color:var(--mavi2);font-weight:600;font-size:15px;white-space:nowrap}.kucuk:hover{background:#d6dfe8}
+#a-set{min-height:42px;padding:0 20px;font-size:16px}
+#m-set{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;margin:-12px 0 22px;padding:6px 16px;border:2px solid var(--mavi);border-radius:10px;color:var(--mavi2);text-align:left}#m-set b{font-weight:600;font-size:18px}#m-set small{font-size:16px;font-weight:600;padding:3px 14px;border-radius:7px;background:var(--mavi);color:#fff}#m-set:hover{background:#eaf1f9}
+/* direksiyon seti penceresi */
+#takim{background:rgba(12,18,25,.62);display:grid;padding:18px;z-index:6}
+#takim .kart{width:100%;max-width:980px;padding:0;overflow:hidden}
+#takim header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 26px;background:var(--mavi);color:#fff}
+#takim header h2{font-size:30px;line-height:1.05}#takim header p{font-size:16px;line-height:1.3;color:#d9e6f5}
+#t-govde{display:grid;grid-template-columns:minmax(0,1fr) 372px}
+#t-adim{padding:22px 26px;min-height:292px;display:grid;align-content:start;gap:8px}
+#t-no{font-size:16px;font-weight:600;color:var(--gri);min-height:23px}
+#t-bas{font-size:33px;line-height:1.08;font-weight:700;color:var(--mur);text-wrap:balance}
+#t-soz{font-size:18px;line-height:1.35;max-width:46ch;color:#33414e}
+#t-sec{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}#t-sec:empty{display:none}
+.secenek{min-height:62px;padding:8px 14px;border-radius:10px;border:2px solid var(--cizgi);text-align:left}.secenek b{display:block;font-weight:600;font-size:18px;line-height:1.2}.secenek small{color:var(--gri);font-size:15px;line-height:1.2}.secenek:hover{border-color:var(--mavi);background:#eaf1f9}
+#t-ilerle{height:12px;border-radius:6px;background:#e1e7ed;overflow:hidden;margin:6px 0 2px}#t-ilerle i{display:block;height:100%;width:0;background:var(--tur);border-radius:6px}
+#t-dug{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}#t-dug .dugme{padding:0 20px}
+#t-canli{background:#eef2f6;padding:18px 20px;display:grid;grid-template-columns:172px minmax(0,1fr);gap:14px 18px;align-content:center;align-items:center}
+#t-canli small{font-size:15px;line-height:1.2;color:var(--gri);text-align:center;display:block}#t-canli b{display:block;text-align:center;font-size:19px;line-height:1.2;font-variant-numeric:tabular-nums}
+#t-dir{width:172px;height:172px;margin-bottom:6px}
+#t-ped{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 8px;justify-items:center}#t-ped span{width:34px;height:112px;border-radius:7px;background:#d3dbe3;display:flex;align-items:flex-end;overflow:hidden}#t-ped i{display:block;width:100%;height:0;background:#5b6b79}#t-gaz{background:var(--yes)!important}#t-fren{background:var(--kir)!important}
+#t-ped div{grid-column:1/-1;display:flex;gap:10px;align-items:baseline;margin-top:6px}#t-vites{font-size:30px!important;min-width:26px}
+#t-ayar{padding:14px 26px;border-top:1px solid var(--cizgi);grid-template-columns:1fr 1fr;gap:12px 34px}
+#t-liste{list-style:none;margin:0;padding:4px 26px 22px;display:grid;grid-template-columns:1fr 1fr;column-gap:34px;border-top:1px solid var(--cizgi)}
+#t-liste li{display:flex;align-items:center;gap:8px;min-height:54px;border-bottom:1px solid var(--cizgi)}#t-liste li>div{flex:1 1 auto}#t-liste b{display:block;font-weight:600;line-height:1.2}#t-liste small{display:block;font-size:14px;line-height:1.2;color:var(--gri);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#t-liste li>i{flex:none;width:12px;height:12px;border-radius:50%;background:#d3dbe3}#t-liste .dolu>i{background:#9cb8d9}#t-liste .acik>i{background:var(--yes)}#t-liste .sil{padding:0 10px;font-size:18px;color:var(--gri)}#t-liste .kucuk[aria-pressed=true]{background:#d9e6f5}
+@media (max-width:860px){#t-govde,#t-liste,#t-ayar{grid-template-columns:minmax(0,1fr)}#t-adim{min-height:0;padding:18px}#t-liste,#t-ayar{padding-left:18px;padding-right:18px}#t-bas{font-size:27px}}
 @media (max-width:720px){#menu{grid-template-columns:minmax(0,1fr)}#menu>div{margin-top:36vh;min-height:64vh;border-radius:18px 18px 0 0;padding:22px 18px calc(24px + var(--alt))}h1{font-size:38px}#sonuc section{grid-template-columns:minmax(0,1fr);padding:16px 18px}#s-harita{width:100%;height:210px}#sonuc header{padding:18px}#sonuc footer{padding:0 18px 20px}.kart{padding:20px 18px}}
 @media (max-width:380px){.sec button{padding:0 8px;font-size:15px}#gorevler button{padding:0 10px}}
 @media (max-height:480px) and (min-width:560px){#menu{grid-template-columns:minmax(0,400px) minmax(0,1fr)}#menu>div{margin-top:0;border-radius:0;padding:18px 20px 18px calc(20px + var(--sol))}h1{font-size:34px}#menu>div>p{margin:6px 0 12px;font-size:16px}}
@@ -287,6 +317,7 @@ claude-share{margin-top:10px;--claude-height:46px;--claude-radius:10px;--claude-
 <body class="menude">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="cark"><circle cx="100" cy="100" r="86" fill="none" stroke="#0d1013" stroke-width="22"/><circle cx="100" cy="100" r="86" fill="none" stroke="#2a2f35" stroke-width="15"/><path d="M100 100 20 92v18l60 12zM100 100l80-8v18l-60 12zM88 118h24l-5 66H93z" fill="#1b2026"/><path d="M24 96l54 5M176 96l-54 5" stroke="#b9c1c8" stroke-width="4"/><circle cx="100" cy="103" r="29" fill="#22282f"/><path d="M100 86l11 17-11 17-11-17z" fill="none" stroke="#cfd6dc" stroke-width="5"/><path d="M94 7h12v14H94z" fill="#e4572e"/></g>
 <g id="i-duz"><path d="M32 57V12M17 27 32 10l15 17"/></g>
 <g id="i-sag"><path d="M17 57V31q0-8 8-8h25M37 9l15 14-15 14"/></g>
 <g id="i-sol"><path d="M47 57V31q0-8-8-8H14M27 9 12 23l15 14"/></g>
@@ -324,7 +355,7 @@ claude-share{margin-top:10px;--claude-height:46px;--claude-radius:10px;--claude-
     <div class="hud" id="kume"><b id="km-h">0</b><div><div class="d"><i id="km-d"></i></div><small>km/sa</small></div><span class="v" id="km-v">P</span><span class="limit" id="km-l">50</span><span class="y"><svg class="yay" viewBox="-50 -50 100 100" aria-hidden="true"><path d="M-31.8 31.8A45 45 0 1 1 31.8 31.8"/><path class="sol" pathLength="100" d="M0-45A45 45 0 0 0-31.8 31.8"/><path class="sag" pathLength="100" d="M0-45A45 45 0 0 1 31.8 31.8"/><g id="km-w"><circle r="29"/><path d="M-29 1H29M0 1V29"/><path class="ust" d="M0-34V-24"/></g></svg><small id="km-dy">düz</small></span><span class="pd" aria-hidden="true"><span><i id="km-f"></i></span><span><i id="km-g"></i></span></span></div>
   </div>
   <div id="kumanda">
-    <div id="direksiyon" role="slider" aria-label="Direksiyon" aria-valuemin="-486" aria-valuemax="486" aria-valuenow="0"><svg viewBox="0 0 200 200" id="dir-svg"><circle cx="100" cy="100" r="86" fill="none" stroke="#0d1013" stroke-width="22"/><circle cx="100" cy="100" r="86" fill="none" stroke="#2a2f35" stroke-width="15"/><path d="M100 100 20 92v18l60 12zM100 100l80-8v18l-60 12zM88 118h24l-5 66H93z" fill="#1b2026"/><path d="M24 96l54 5M176 96l-54 5" stroke="#b9c1c8" stroke-width="4"/><circle cx="100" cy="103" r="29" fill="#22282f"/><path d="M100 86l11 17-11 17-11-17z" fill="none" stroke="#cfd6dc" stroke-width="5"/><path d="M94 7h12v14H94z" fill="#e4572e"/></svg><svg class="yay" viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-68.6 68.6A97 97 0 1 1 68.6 68.6"/><path class="sol" pathLength="100" d="M0-97A97 97 0 0 0-68.6 68.6"/><path class="sag" pathLength="100" d="M0-97A97 97 0 0 1 68.6 68.6"/></svg><span id="dir-yazi">düz</span></div>
+    <div id="direksiyon" role="slider" aria-label="Direksiyon" aria-valuemin="-486" aria-valuemax="486" aria-valuenow="0"><svg viewBox="0 0 200 200" id="dir-svg"><use href="#cark"/></svg><svg class="yay" viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-68.6 68.6A97 97 0 1 1 68.6 68.6"/><path class="sol" pathLength="100" d="M0-97A97 97 0 0 0-68.6 68.6"/><path class="sag" pathLength="100" d="M0-97A97 97 0 0 1 68.6 68.6"/></svg><span id="dir-yazi">düz</span></div>
     <div id="dugmeler">
       <div class="g" id="g-vites"></div>
       <div class="g"><button class="sinyal" id="b-sol" aria-label="Sol sinyal"><kbd>Q</kbd><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 4v5h10v6H11v5L3 12z"/></svg></button><button id="b-dortlu" aria-label="Dörtlü flaşör"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 4 21 20H3zM12 10.5l4 6.8H8z"/></svg></button><button class="sinyal" id="b-sag" aria-label="Sağ sinyal"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 4v5H3v6h10v5l8-8z"/></svg><kbd>E</kbd></button></div>
@@ -341,6 +372,7 @@ claude-share{margin-top:10px;--claude-height:46px;--claude-radius:10px;--claude-
   <div id="yuk"><i></i><span>Harita yükleniyor</span></div>
   <button class="ana" id="m-sinav" disabled>Sınava gir <small>6,5 km, yaklaşık 15 dk</small></button>
   <div class="iki"><button id="m-serbest" disabled>Serbest sürüş</button><button id="m-izle" disabled>Örnek sürüşü izle</button></div>
+  <button id="m-set" class="yalniztus" hidden><b>Direksiyon seti bulundu</b><small>Kur</small></button>
   <h2>Tek görev çalış</h2>
   <ul id="gorevler"></ul>
   <details id="d-ayar"><summary>Ayarlar</summary><div class="ayar">
@@ -348,6 +380,7 @@ claude-share{margin-top:10px;--claude-height:46px;--claude-radius:10px;--claude-
     <div>Kamera<span class="sec" data-ayar="kamera"><button value="ic">İçeriden</button><button value="dis">Dışarıdan</button></span></div>
     <div>Trafik<span class="sec" data-ayar="trafik"><button value="az">Az</button><button value="normal">Normal</button><button value="cok">Yoğun</button></span></div>
     <div>Görüntü<span class="sec" data-ayar="kalite"><button value="oto">Oto</button><button value="dusuk">Düşük</button><button value="orta">Orta</button><button value="yuksek">Yüksek</button></span></div>
+    <div class="yalniztus">Direksiyon seti (USB)<button class="kucuk" id="a-set">Kur</button></div>
     <label class="anahtar" for="a-ses">Ses<input type="checkbox" id="a-ses" data-ayar="ses"></label>
     <label class="anahtar" for="a-anlat">Sesli anlatım<input type="checkbox" id="a-anlat" data-ayar="anlat"></label>
     <label class="anahtar" for="a-cizgi">Yolda yön çizgisi<input type="checkbox" id="a-cizgi" data-ayar="cizgi"></label>
@@ -359,7 +392,17 @@ claude-share{margin-top:10px;--claude-height:46px;--claude-radius:10px;--claude-
   <claude-share></claude-share>
 </div></div>
 
-<div class="pencere" id="mola" hidden><div class="kart"><h2>Duraklatıldı</h2><p id="o-neden" hidden>Klavye oyundan çıktı. “Devam et”e tıklayınca geri gelir.</p><button class="dugme" id="o-devam">Devam et</button><button class="dugme bos" id="o-bastan">Baştan başla</button><button class="dugme bos" id="o-yol">Aracı yola koy</button><button class="dugme bos" id="o-ses">Sesi kapat</button><button class="dugme bos" id="o-cizgi">Yön çizgisini aç</button><button class="dugme bos" id="o-vites">Manuel vitese geç</button><button class="dugme bos" id="o-tam">Tam ekran</button><button class="dugme bos" id="o-menu">Menüye dön</button><div class="tuslar yalniztus" id="tuslar2" style="margin-top:16px"></div></div></div>
+<div class="pencere" id="mola" hidden><div class="kart"><h2>Duraklatıldı</h2><p id="o-neden" hidden>Klavye oyundan çıktı. “Devam et”e tıklayınca geri gelir.</p><button class="dugme" id="o-devam">Devam et</button><button class="dugme bos" id="o-bastan">Baştan başla</button><button class="dugme bos" id="o-yol">Aracı yola koy</button><button class="dugme bos" id="o-ses">Sesi kapat</button><button class="dugme bos" id="o-cizgi">Yön çizgisini aç</button><button class="dugme bos" id="o-vites">Manuel vitese geç</button><button class="dugme bos" id="o-tam">Tam ekran</button><button class="dugme bos yalniztus" id="o-set" hidden>Direksiyon seti</button><button class="dugme bos" id="o-menu">Menüye dön</button><div class="tuslar yalniztus" id="tuslar2" style="margin-top:16px"></div></div></div>
+
+<div class="pencere" id="takim" role="dialog" aria-modal="true" aria-labelledby="t-ad" hidden><div class="kart">
+  <header><div><h2 id="t-ad">Direksiyon seti</h2><p id="t-alet">Direksiyon aranıyor</p></div><button class="dugme bos" id="t-kapat">Kapat</button></header>
+  <div id="t-govde">
+    <section id="t-adim"><small id="t-no"></small><h3 id="t-bas" aria-live="polite"></h3><p id="t-soz"></p><div id="t-sec"></div><div id="t-ilerle" hidden><i></i></div><div id="t-dug"><button class="dugme" id="t-ileri">Kuruluma başla</button><button class="dugme bos" id="t-atla" hidden></button><button class="dugme bos" id="t-geri" hidden>Geri</button></div></section>
+    <section id="t-canli" aria-hidden="true"><div><svg viewBox="0 0 200 200" id="t-dir"><use href="#cark"/></svg><b id="t-aci">–</b></div><div id="t-ped"><span><i id="t-kav"></i></span><span><i id="t-fren"></i></span><span><i id="t-gaz"></i></span><small>Debriyaj</small><small>Fren</small><small>Gaz</small><div><small>Vites</small><b id="t-vites">–</b></div></div></section>
+  </div>
+  <div class="ayar" id="t-ayar"><div>Direksiyonun dönüşü<span class="sec" id="t-tur"></span></div><div>Ekran<span class="sec" data-ayar="ekran"><button value="tek">Tek</button><button value="uc">Üç yan yana</button></span></div></div>
+  <ul id="t-liste"></ul>
+</div></div>
 
 <div class="pencere" id="uyari" hidden><div class="kart"><h2 id="u-bas"></h2><p id="u-soz"></p><div class="iki" style="margin:0"><button id="u-1"></button><button id="u-2"></button></div></div></div>
 

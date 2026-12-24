@@ -1,9 +1,11 @@
 // Kodla üretilen dokular: asfalt, kaldırım taşı, çim, toprak, beton, cepheler, yaprak, levhalar.
 import * as THREE from '../vendor/three.module.min.js';
-let tohum = 1; export const rs = s => { let t = s | 0 || 1; return () => { t = (t * 1664525 + 1013904223) | 0; return (t >>> 0) / 4294967296; }; };
+export const rs = s => { let t = s | 0 || 1; return () => { t = (t * 1664525 + 1013904223) | 0; return (t >>> 0) / 4294967296; }; };
 export const tuval = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: false })]; };
 let AN = 8; export const anizo = n => AN = n;
-export function doku(c, o = {}) { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.colorSpace = o.veri ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = o.an ?? AN; if (o.tekrar) t.repeat.set(...o.tekrar); return t; }
+// görüntü ayarı değişip dünya yeniden kurulurken ekran kartından silinecek dokular ve çizim hedefleri
+const canli = new Set(); export const kayit = t => (canli.add(t), t), dokulariSil = () => { for (const t of canli) t.dispose(); canli.clear(); };
+export function doku(c, o = {}) { const t = kayit(new THREE.CanvasTexture(c)); t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.colorSpace = o.veri ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = o.an ?? AN; if (o.tekrar) t.repeat.set(...o.tekrar); return t; }
 // döşenebilir gürültü alanı (0..1)
 export function gurultu(n, hucre, r, oktav = 4, sonum = .5) {
   const out = new Float32Array(n * n); let g = 1, top = 0; for (let o = 0; o < oktav; o++) {
@@ -37,41 +39,8 @@ export function zeminDokulari(N) {
   return D;
 }
 
-// ---- cepheler: 4 kat x 6 aks; renk + (pürüz=G, metal=B) haritası
-const CEPHE = {
-  apt1: { d: '#d9cfba', c: '#e8e2d4', p: .5, h: .46, b: 1 }, apt2: { d: '#c9a98a', c: '#e6ddd0', p: .46, h: .46, b: 1 }, apt3: { d: '#b9c0bd', c: '#f0eee8', p: .5, h: .48, b: 1 }, orange: { d: '#bd8560', c: '#e9dccb', p: .46, h: .46, b: 1 },
-  white: { d: '#dcdcd8', c: '#8b9299', p: .62, h: .44 }, band: { d: '#c8cbcc', c: '#5d666e', p: 1, h: .5, serit: 1 }, grid: { d: '#e9e9e6', c: '#3c444c', p: .82, h: .8, izgara: 1 }, grid2: { d: '#8f8478', c: '#d8d3ca', p: .7, h: .72, izgara: 1 }, frame: { d: '#f3f3f1', c: '#f3f3f1', p: .88, h: .8, izgara: 1, mavi: 1 },
-  balcony: { d: '#b98a68', c: '#ded6cb', p: .72, h: .62, bal: 1 }, tower: { d: '#8f979e', c: '#454d57', p: .7, h: .6, dik: 1 }, dark: { d: '#30343a', c: '#aeb4b8', p: .5, h: .84, dik: 2 }, raw: { d: '#a29d95', c: '#7d7970', p: .74, h: .62, kaba: 1 },
-  blue: { cam: '#2c69a6', c: '#a9c6df' }, glass: { cam: '#4d7288', c: '#26323b' }, teal: { cam: '#3f8a8e', c: '#d6dcda' }, factory: { d: '#c3c9cc', c: '#3f6fae', fab: 1 }, zemin: { zem: 1 } };
-export const CEPHELER = Object.keys(CEPHE);
-export function cepheDoku(ad, N) {
-  const S = CEPHE[ad], W = N, H = N, [c, x] = tuval(W, H), [m, y] = tuval(W, H), r = rs(ad.length * 91 + ad.charCodeAt(0) * 7 + ad.charCodeAt(ad.length - 1)), ak = W / 6, kt = H / 4, u = N / 1024;
-  const R = (g, X, Y, w, h, f) => { g.fillStyle = f; g.fillRect(X, Y, w, h); }; R(y, 0, 0, W, H, 'rgb(0,225,0)');
-  const cam = (X, Y, w, h, ton = '#31404c', mt = 200) => { R(x, X, Y, w, h, ton); const q = r(); x.globalAlpha = .5; R(x, X, Y, w, h * (.25 + q * .5), q < .4 ? '#c9ccc6' : q < .6 ? '#7a8893' : '#1d262d'); x.globalAlpha = .28; const g = x.createLinearGradient(X, Y, X + w, Y + h); g.addColorStop(0, '#cfe3f2'); g.addColorStop(.5, 'rgba(120,150,175,.2)'); g.addColorStop(1, '#0f171d'); x.fillStyle = g; x.fillRect(X, Y, w, h); x.globalAlpha = .5; const gg = x.createLinearGradient(0, Y, 0, Y + h * .22); gg.addColorStop(0, '#05080b'); gg.addColorStop(1, 'rgba(5,8,11,0)'); x.fillStyle = gg; x.fillRect(X, Y, w, h * .22); x.globalAlpha = .35; R(x, X, Y, w * .06, h, '#05080b'); x.globalAlpha = 1; R(y, X, Y, w, h, `rgb(0,${28 + r() * 16 | 0},${mt})`); };
-  const cer = (X, Y, w, h, f, k = 4 * u) => { x.strokeStyle = f; x.lineWidth = k; x.strokeRect(X + k / 2, Y + k / 2, w - k, h - k); };
-  let nc = null; if (S.cam) { let nx; [nc, nx] = tuval(W / 2, H / 2); nx.scale(.5, .5); R(x, 0, 0, W, H, S.cam); R(y, 0, 0, W, H, 'rgb(0,18,235)'); for (let j = 0; j < 8; j++) for (let i = 0; i < 12; i++) { const X = i * ak / 2, Y = j * kt / 2; x.globalAlpha = .03 + r() * .09; R(x, X, Y, ak / 2, kt / 2, r() < .55 ? '#0c2a48' : '#bfe0f7'); x.globalAlpha = 1; nx.fillStyle = `rgb(${128 + (r() - .5) * 13 | 0},${128 + (r() - .5) * 13 | 0},255)`; nx.fillRect(X, Y, ak / 2, kt / 2); } { const bl = gurultu(128, 3, r, 4), im = x.getImageData(0, 0, W, H), d = im.data; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const q = (bl[(j * 128 / H | 0) * 128 + (i * 128 / W | 0)] - .47) * .35, k = (j * W + i) * 4; for (let e = 0; e < 3; e++) d[k + e] = Math.max(0, Math.min(255, d[k + e] * (1 + q * .55) + Math.max(0, q) * 70)); } x.putImageData(im, 0, 0); } x.globalAlpha = .75; for (let i = 0; i <= 12; i++) { R(x, i * ak / 2 - u, 0, 2.4 * u, H, S.c); } for (let j = 0; j <= 8; j++) { R(x, 0, j * kt / 2 - u, W, (j % 2 ? 2 : 4) * u, S.c); } x.globalAlpha = 1; }
-  else if (S.zem) { R(x, 0, 0, W, H, '#8e8a83'); for (let i = 0; i < 6; i++) { const q = r(), X = i * ak + 10 * u; R(x, i * ak, 0, 10 * u, H, '#6f6a63'); if (q < .45) { cam(X, H * .3, ak - 14 * u, H * .66, '#2a343b'); { const z = r() * 6 | 0, bg = ['#b8382e', '#2c5f9e', '#e8e6df', '#2f7a4d', '#e0a21b', '#3a3a3e'][z]; R(x, X, H * .08, ak - 14 * u, H * .18, bg); x.fillStyle = z === 2 || z === 4 ? '#1d2226' : '#fff'; x.font = `700 ${H * .115}px "Barlow Semi Condensed", Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(['MARKET', 'ECZANE', 'FIRIN', 'OTO SERVİS', 'KAFE', 'BERBER'][i], X + ak / 2 - 7 * u, H * .175, ak * .8); } } else if (q < .72) { R(x, X, H * .28, ak - 14 * u, H * .72, '#9aa0a4'); for (let k = 0; k < 14; k++) R(x, X, H * (.28 + k * .052), ak - 14 * u, 3 * u, '#767c80'); } else cam(X + ak * .2, H * .32, ak * .5, H * .4); } }
-  else if (S.fab) { R(x, 0, 0, W, H, S.d); for (let i = 0; i < 64; i++) { x.globalAlpha = .18; R(x, i * W / 64, 0, W / 180, H, '#6a7176'); x.globalAlpha = 1; } R(x, 0, 0, W, H * .3, S.c); x.globalAlpha = .2; for (let i = 0; i < 64; i++) R(x, i * W / 64, 0, W / 180, H * .3, '#1d3a66'); x.globalAlpha = 1; for (let i = 0; i < 6; i++) { cam(i * ak + ak * .1, H * .4, ak * .8, H * .16, '#55707f'); cer(i * ak + ak * .1, H * .4, ak * .8, H * .16, '#e4e6e6'); } R(x, 0, H * .86, W, H * .14, '#8a8c8a'); }
-  else {
-    R(x, 0, 0, W, H, S.d); const g = gurultu(128, 4, r, 4); x.globalAlpha = .13; for (let i = 0; i < 1600; i++) { const q = g[(r() * 16384) | 0]; R(x, r() * W, r() * H, 12 * u * r(), 60 * u * r(), q > .5 ? '#ffffff' : '#3d3830'); } x.globalAlpha = 1;
-    for (let j = 0; j < 4; j++) {
-      const Y = j * kt; if (S.kaba) { R(x, 0, Y, W, kt * .12, '#8b867d'); for (let i = 0; i < 6; i++) { const X = i * ak; R(x, X, Y, ak * .13, kt, '#918c83'); if (r() < .75) { const v = 14 + r() * 30 | 0; R(x, X + ak * .16, Y + kt * .16, ak * .8, kt * .72, `rgb(${v},${v},${v + 3})`); } else { R(x, X + ak * .16, Y + kt * .16, ak * .8, kt * .8, '#a4684c'); x.globalAlpha = .25; for (let k = 0; k < 12; k++) R(x, X + ak * .16, Y + kt * (.16 + k * .066), ak * .8, 2 * u, '#d6c7b6'); x.globalAlpha = 1; } } continue; }
-      if (S.serit) { cam(0, Y + kt * .26, W, kt * S.h, '#34434f'); for (let i = 0; i < 12; i++) R(x, i * ak / 2, Y + kt * .26, 5 * u, kt * S.h, '#e6e8e8'); R(x, 0, Y + kt * .24, W, 5 * u, S.c); continue; }
-      for (let i = 0; i < 6; i++) {
-        const X = i * ak, w = ak * S.p, h = kt * S.h, wx = X + (ak - w) / 2, wy = Y + (kt - h) * (S.izgara ? .5 : .42);
-        if (S.dik === 2) { R(x, X, Y, ak, kt, i % 2 ? '#2a2e34' : '#363b42'); cam(X + ak * .12, Y + kt * .08, ak * .34, kt * .84, '#3c4b57'); cam(X + ak * .55, Y + kt * .08, ak * .34, kt * .84, '#33414c'); x.globalAlpha = .8; R(x, X, Y, 3 * u, kt, '#b9bfc3'); R(x, X, Y, ak, 3 * u, '#9aa1a6'); x.globalAlpha = 1; continue; }
-        if (S.dik && i > 3) { cam(X, Y, ak, kt, '#262e37'); R(x, X, Y, ak, 5 * u, '#1b2026'); continue; }
-        if (S.bal) { R(x, X + ak * .06, Y + kt * .12, ak * .88, kt * .8, '#6d5b4e'); cam(X + ak * .12, Y + kt * .18, ak * .5, kt * .7, '#3a4650'); R(x, X + ak * .06, Y + kt * .62, ak * .88, kt * .3, i % 2 ? '#d9d2c7' : '#a9825f'); R(x, X + ak * .06, Y + kt * .6, ak * .88, 6 * u, '#f0ece4'); continue; }
-        cam(wx, wy, w, h, S.mavi ? '#4d7ea8' : '#31404c'); cer(wx, wy, w, h, S.izgara ? S.c : '#f1f0ec', (S.izgara ? 5 : 7) * u); if (S.p > .6) R(x, wx + w / 2 - 3 * u, wy, 6 * u, h, S.izgara ? S.c : '#f1f0ec'); else R(x, wx + w / 2 - 2 * u, wy, 4 * u, h, '#e8e7e2');
-        if (S.b) { R(x, wx - 6 * u, wy + h, w + 12 * u, 8 * u, S.c); if (r() < .16) { R(x, wx + w * .1, wy + h + 12 * u, 46 * u, 30 * u, '#eceae5'); R(x, wx + w * .1 + 6 * u, wy + h + 17 * u, 20 * u, 20 * u, '#b8b7b2'); } }
-      }
-      if (!S.izgara && !S.serit) { x.globalAlpha = .3; R(x, 0, Y, W, 4 * u, '#5d564b'); x.globalAlpha = .12; R(x, 0, Y + 4 * u, W, 14 * u, '#000'); x.globalAlpha = 1; }
-    }
-  }
-  return { renk: doku(c), pm: doku(m, { veri: true }), n: nc && doku(nc, { veri: true }) };
-}
 export function yaprakTuval(tur, N = 256) {  // saydam yaprak kümesi (sol alt köşe: kabuk)
-  const [c, x] = tuval(N), r = rs(31 + tur * 17), P = [['#34461f', '#4a5e29', '#637536', '#84914c'], ['#5a5a24', '#78702b', '#96823a', '#b39a4c'], ['#2c4522', '#3b5a2c', '#4d6f38', '#688a4c'], ['#1c3320', '#25422a', '#2f5033', '#3f6441'], ['#3d5524', '#526a30', '#6c7f3e', '#8c9553']][tur];
+  const [c, x] = tuval(N), r = rs(31 + tur * 17), P = [['#34461f', '#4a5e29', '#637536', '#84914c'], ['#5a5a24', '#78702b', '#96823a', '#b39a4c'], ['#2c4522', '#3b5a2c', '#4d6f38', '#688a4c'], ['#1c3320', '#25422a', '#2f5033', '#3f6441'], ['#3d5524', '#526a30', '#6c7f3e', '#8c9553'], ['#5a2f25', '#7a4030', '#94573c', '#a8764c']][tur];
   const n = tur === 3 ? 900 : 760; for (let i = 0; i < n; i++) {
     const t = i / n, a = r() * 6.28, kol = .72 + .28 * Math.sin(a * 5 + tur) * Math.sin(a * 3 + 1.3), d = Math.sqrt(r()) * N * .47 * kol, X = N / 2 + Math.cos(a) * d, Y = N / 2 + Math.sin(a) * d, s = N * (tur === 3 ? .013 : .0225) * (.7 + r() * .7); x.save(); x.translate(X, Y); x.rotate(r() * 6.28); x.fillStyle = P[Math.min(3, Math.max(0, (t * 3.6 + (r() - .5) * 1.8) | 0))]; x.beginPath(); if (tur === 3) x.rect(-s * .35, -s * 2, s * .7, s * 4); else { x.moveTo(-s * 1.35, 0); x.quadraticCurveTo(-s * .1, -s * .95, s * 1.35, 0); x.quadraticCurveTo(-s * .1, s * .95, -s * 1.35, 0); } x.fill();
     if (tur !== 3 && t > .55) { x.globalAlpha = .16; x.strokeStyle = '#e6eab4'; x.lineWidth = N / 420; x.beginPath(); x.moveTo(-s, 0); x.lineTo(s, 0); x.stroke(); } x.restore(); }

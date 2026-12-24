@@ -1,5 +1,5 @@
 // Renault Clio 4 (1.5 dCi 90) sürüş modeli. three.js'ten bağımsızdır.
-export const CLIO = { m: 1290, Iz: 1750, L: 2.589, on: 1.231, arka: 1.358, cg: 0.19, yuk: .54, iz: 1.506, R: .309, hx: 2.03, hz: .87, direksiyonTur: 486, oran: 14.4,
+export const CLIO = { m: 1290, Iz: 1750, L: 2.589, on: 1.178, arka: 1.411, cg: .137, yuk: .54, iz: 1.506, R: .309, hx: 2.03, hz: .87, direksiyonTur: 486, oran: 14.4,
   vites: { '-1': -3.545, 0: 0, 1: 3.727, 2: 1.947, 3: 1.29, 4: .914, 5: .702 }, son: 3.87, Cf: 78000, Cr: 92000, muOn: .93, muArka: 1.06 };
 const TORK = [[0, 0], [600, 70], [900, 110], [1200, 150], [1500, 195], [1750, 220], [2500, 220], [3000, 208], [3500, 185], [4000, 160], [4500, 120], [4900, 40], [5200, 0]];
 const tork = r => { for (let i = 1; i < TORK.length; i++) if (r < TORK[i][0]) { const [a, b] = TORK[i - 1], [c, d] = TORK[i]; return b + (d - b) * (r - a) / (c - a); } return 0; };
@@ -33,10 +33,10 @@ export class Araba {
     this.vites = g; this.olay.push({ t: 'vites' });
   }
   kodAl(k) { if (!this.otomatik || k === this.kod) return; if ((k === 'R' && this.vx > 1) || ((k === 'D') && this.vx < -1) || (k === 'P' && Math.abs(this.vx) > .5)) { this.olay.push({ t: 'uyari', m: 'Önce tam dur' }); return; } this.kod = k; this.vites = k === 'D' ? 1 : k === 'R' ? -1 : 0; this.sonVites = 0; this.olay.push({ t: 'vites' }); }
-  // girdi: {gaz, fren, kavrama, kavramaHiz, yon: -1..1 (+ sol, 0 bırakıldı), kol: oyun kolu | aci: tutulan direksiyonun açısı (derece, + sol), elHizi: en çok derece/sn}
+  // girdi: {gaz, fren, kavrama, kavramaHiz, yon: -1..1 (+ sol, 0 bırakıldı), kol: oyun kolu | aci: tutulan direksiyonun açısı (derece, + sol), elHizi: en çok derece/sn, ham: gerçek direksiyon seti (el ve ayak zaten gerçek, gecikme eklenmez)}
   adim(dt, g) {
     const n = Math.max(1, Math.round(dt * 240)), h = dt / n, yak = (a, b, hiz) => a + sinir(b - a, -hiz * dt, hiz * dt);
-    this.gaz = yak(this.gaz, g.gaz, 3.2); this.fren = yak(this.fren, g.fren, g.fren > this.fren ? 5.5 : 6); this.kavrama = g.kavrama >= this.kavrama ? yak(this.kavrama, g.kavrama, 9) : yak(this.kavrama, g.kavrama, g.kavramaHiz || 1.15);
+    this.gaz = yak(this.gaz, g.gaz, g.ham ? 14 : 3.2); this.fren = yak(this.fren, g.fren, g.ham ? 16 : g.fren > this.fren ? 5.5 : 6); this.kavrama = g.kavrama >= this.kavrama ? yak(this.kavrama, g.kavrama, g.ham ? 16 : 9) : yak(this.kavrama, g.kavrama, g.kavramaHiz || 1.15);
     this.#katBak(); this.#engelTara(); for (let i = 0; i < n; i++) { this.#direksiyon(h, g); this.#ic(h); }
     this.#carpis(); this.#govde(dt);
   }
@@ -44,7 +44,7 @@ export class Araba {
   #direksiyon(h, g) {
     const M = CLIO.direksiyonTur, v = Math.abs(this.vx), ileri = this.vx > 0, d = this.dir, ad = Math.abs(d), w = this.dirV; let hedef, tepki, iv;
     if (g.aci != null) {                 // tutulan direksiyon elle birlikte döner; dururken daha ağırdır
-      const en = g.elHizi || (v < .3 ? 560 : 820); hedef = sinir((g.aci - d) * 16, -en, en); tepki = 34; iv = 14000; this.topla = false;
+      const en = g.elHizi || (g.ham ? 2400 : v < .3 ? 560 : 820); hedef = sinir((g.aci - d) * (g.ham ? 38 : 16), -en, en); tepki = g.ham ? 90 : 34; iv = g.ham ? 9e4 : 14000; this.topla = false;
     } else if (g.yon || g.kol) {         // tuş ya da oyun kolu (kol ortadayken de tutulur): kollar hızlanarak çevirir, araç hızlandıkça daha yavaş ve daha az
       const y = Math.sign(g.yon), ters = d * y < 0; if (y !== this.yonO) this.topla = ters && ad > 70;
       const lim = Math.min(M, Math.atan(CLIO.L * 6.2 / Math.max(4, v * v)) * 57.3 * CLIO.oran * 1.15), en = 460 / (1 + v / 8.5) * (v < .3 ? .8 : 1);
@@ -77,7 +77,8 @@ export class Araba {
     const oran = C.vites[this.vites] * C.son, wi = this.vites ? vt / C.R * oran : this.we;
     const dol = yumusak(rpm, 1050, 1800) * gaz; this.turbo += (dol - this.turbo) * Math.min(1, h * (dol > this.turbo ? 1.2 + rpm / 1400 : 4));   // turbo dolana dek torkun yarısı
     this.bos += (sinir((845 - rpm) * .55, 0, 110) - this.bos) * Math.min(1, h * 10);   // rölanti düzenleyicisi biraz geç yetişir
-    let Te = 0; if (this.motor) { Te = Math.max(tork(rpm) * Math.min(gaz, .55 + .45 * this.turbo) * (1 - .8 * this.asr), this.bos) - (14 + rpm * .0085) * (gaz > .02 ? .7 : 1); if (rpm > 4900) Te = -40; } else if (this.mars <= 0) Te = -this.we * .9;
+    const ist = gaz > .01 && (!oto || !this.vites) ? Math.min(1, .16 + 1.05 * gaz) * sinir((900 + 4600 * gaz - rpm) / (250 + 500 * gaz), 0, 1) : gaz;   // düz viteste pedal devir ister: hafif basınca 1500 dolayında tutar, yük binince torku artırır
+    let Te = 0; if (this.motor) { const pd = tork(rpm) * Math.min(ist, .55 + .45 * this.turbo) * (1 - .8 * this.asr); Te = Math.max(oto ? pd : Math.min(pd + this.bos, 1.35 * tork(rpm)), this.bos) - (14 + rpm * .0085) * (gaz > .02 ? .7 : 1); if (rpm > 4900) Te = -40; } else if (this.mars <= 0) Te = -this.we * .9;
     // otomatik vites geçişi: motor yeni devrine inerken torku kısılır, itme kesilmeden el değiştirir
     const gecis = oto && this.kod === 'D' && this.sonVites < .35 && vv > 1 && this.we > wi + 4, cek = Math.max(18, Te); if (gecis) Te = Math.min(Te, -35);
     let Tk = 0, patin = 0; if (this.vites) { const kap = gecis ? Math.min(330 * kav * kav, cek * 1.15) : 330 * kav * kav, en = tutun * C.R / (Math.abs(oran) * .93); Tk = sinir((this.we - wi) * 9, -kap, kap); if (Math.abs(Tk) > en) { Tk = Math.sign(Tk) * en; patin = 1; } }

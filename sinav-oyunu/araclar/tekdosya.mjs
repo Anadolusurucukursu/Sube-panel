@@ -1,0 +1,10 @@
+// Oyunun tek dosyalık sürümü: internet ve sunucu gerekmez, dosyaya çift tıklayınca tarayıcıda açılır (kurs bilgisayarı için).
+// node araclar/tekdosya.mjs <çıktı.html>     esbuild'i npx indirir
+import { execFileSync } from 'child_process'; import { readFileSync, readdirSync, writeFileSync, mkdtempSync, rmSync } from 'fs'; import { gzipSync } from 'zlib'; import { tmpdir } from 'os'; import { join, resolve } from 'path'; import { fileURLToPath } from 'url';
+const kok = fileURLToPath(new URL('..', import.meta.url)), cikti = resolve(process.argv[2] || 'direksiyon-sinavi.html'), oku = y => readFileSync(join(kok, y)), b64 = b => b.toString('base64');
+const gecici = mkdtempSync(join(tmpdir(), 'oyun-')); execFileSync('npx', ['--yes', 'esbuild@0.25', join(kok, 'js/ana.js'), '--bundle', '--minify', '--format=esm', '--charset=utf8', '--log-level=warning', '--outfile=' + join(gecici, 'oyun.js')], { cwd: gecici, stdio: 'inherit' }); const js = readFileSync(join(gecici, 'oyun.js'), 'utf8').replace(/<\/(script)/gi, '<\\/$1'); rmSync(gecici, { recursive: true });
+const veri = {}; for (const y of ['dunya.json', ...readdirSync(join(kok, 'clio')).map(a => 'clio/' + a)]) if (y.endsWith('.json')) veri[y + '.gz'] = b64(gzipSync(oku(y), { level: 9 })); else veri[y] = b64(oku(y));
+const degis = (s, a, b) => { if (!(typeof a === 'string' ? s.includes(a) : a.test(s))) throw new Error('index.html içinde yok: ' + a); return s.replace(a, () => b); };
+let h = oku('index.html').toString().replace(/url\((yazi\/[\w-]+\.woff2)\)/g, (_, y) => `url(data:font/woff2;base64,${b64(oku(y))})`); h = degis(h, /\n<meta name="claude:search"[^>]*>/, ''); h = degis(h, /\n\s*<claude-share><\/claude-share>/, '');
+h = degis(h, '<script type="module" src="js/ana.js"></script>', `<script>GOMULU=${JSON.stringify(veri)}</script>\n<script type="module">${js}</script>`); if (/(src|href)="(?!#|https:|data:)/.test(h.replace(/<script[\s\S]*?<\/script>/g, ''))) throw new Error('gömülmemiş dosya kaldı');
+writeFileSync(cikti, h); console.log(cikti, (h.length / 1048576).toFixed(1) + ' MB');

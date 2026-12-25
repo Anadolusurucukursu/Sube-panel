@@ -3,6 +3,7 @@ import { ekYerler, EK_BOY } from './yerler.js';
 const b64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
 export const coz = { i16: s => new Int16Array(b64(s)), u16: s => new Uint16Array(b64(s)), u32: s => new Uint32Array(b64(s)) };
 export const BORDUR = 0.13;
+const GOVDE = { 5: .07, 6: .16, 7: .16, 8: .12, 9: .12, 10: .06 };      // ağaç türüne göre gövde yarıçapı
 
 export class Yol {                       // yay uzunluğuna göre örneklenmiş çizgi
   constructor(duz) {
@@ -84,7 +85,7 @@ export class Harita {
   #engeller() {
     const W = this.W;
     W.posts.forEach((p, i) => this.daire(p[0], p[1], .05, 'duba', i)); W.cones.forEach((p, i) => this.daire(p[0], p[1], .16, 'koni', i));
-    for (const p of W.lamps) this.daire(p[0], p[1], .11, 'direk'); for (const p of W.trees) this.daire(p[0], p[1], p[2] > 4 ? .07 : .14, 'ağaç'); for (const [x, y, r] of W.engel || []) this.daire(x, y, r, 'direk');
+    for (const p of W.lamps) this.daire(p[0], p[1], .11, 'direk'); for (const p of W.trees) this.daire(p[0], p[1], GOVDE[p[2]] ?? .14, 'ağaç'); for (const [x, y, r] of W.engel || []) this.daire(x, y, r, 'direk');
     for (const p of W.signs) this.daire(p[0], p[1], .05, 'levha'); for (const p of W.people) this.daire(p[0], p[1], .28, 'yaya');
     for (const [x, y, th] of W.yastik || []) this.kutu(x - Math.cos(th) * .85, y - Math.sin(th) * .85, th, 1.5, .5, 'bariyer'); for (const d of W.decks) for (const [x, y] of d.c || []) this.daire(x, y, .62, 'kolon');
     for (const [p, , k] of W.walls) for (let i = 1; i < p.length; i++) this.dogru(p[i - 1][0], p[i - 1][1], p[i][0], p[i][1], k === 4 ? 'bariyer' : 'duvar');

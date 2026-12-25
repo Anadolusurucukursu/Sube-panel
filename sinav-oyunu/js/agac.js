@@ -6,7 +6,7 @@ import { BORDUR } from './harita.js';
 import { KATMAN } from './golge.js';
 import { HN } from './hava.js';
 import { rs } from './doku.js';
-const V3 = THREE.Vector3, KW = 448 / 1024, SUT = 5, SAT = 2;
+const V3 = THREE.Vector3, KW = 448 / 1024, SUT = 5;
 const HAFIF = 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;', MAT = '#include <lights_physical_fragment>\nmaterial.specularColor = vec3(0.); material.specularF90 = 0.;';
 // yaprağın arkasından vuran güneş ve taçta dağılan ışık
 const GEC = (a, b) => `float gec = pow(max(0., -dot(normalize(vViewPosition), directionalLights[0].direction)), 3.); outgoingLight += diffuseColor.rgb * (vec3(${a}) * havaV[3].w + vec3(${b}) * gec * havaV[0].z * havaV[3].w);\n#include <opaque_fragment>`;
@@ -15,6 +15,7 @@ const SIKLIK = k => `{ vec2 tb = vMapUv * vec2(textureSize(map, 0)); float mp = 
 
 const SOLUK = 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, .74);';      // yaprak yeşili biraz soldurulur
 
+const AR = new THREE.Color();
 function ag(a, pay, buyut) {              // gövde + kartların ilk pay'ı (kart sırası karışıktır; az kart daha iri çizilir)
   const P = new Int16Array(cozB64(a.P)), N = new Int8Array(cozB64(a.N)), U = new Uint16Array(cozB64(a.U)), I = new Uint16Array(cozB64(a.I)), K = new Int16Array(cozB64(a.K)), T = new Uint8Array(cozB64(a.D)), A = new Uint8Array(cozB64(a.A)), nk = Math.round(T.length * pay), n0 = P.length / 3, n = n0 + 4 * nk;
   const p = new Float32Array(3 * n), q = new Int8Array(4 * n), u = new Float32Array(2 * n), c = new Uint8Array(4 * n).fill(255), i = new Uint16Array(I.length + 6 * nk), v = new V3(), e = new V3(...a.m); i.set(I);
@@ -31,7 +32,7 @@ export function agaclar(d, golge) {
   const { K, B, W, H, s: sahne } = d, r = rs(21), Y = new V3(0, 1, 0), Q = new THREE.Quaternion(), M = new THREE.Matrix4(); d.merkez = { value: new V3(1e6, K.agacYakin, 1e6) }; d.agacT = [];
   // havaV[14].w: rüzgâr (.25 esinti); güçlenince ağaç rüzgârın yönüne yatar, dallar daha hızlı ve dalga dalga sallanır
   const salla = 'float ru = havaV[14].w * 4., sal = position.y * position.y * .0011; vec4 wp = instanceMatrix * vec4(0., 0., 0., 1.); if (ru > 1.05) { float da = .55 + .45 * sin(zaman * .7 + (wp.x + wp.z) * .035), hz = zaman * 2.4; sal *= mix(1., ru, .85) * da; transformed.x += sin(hz + wp.x * .3 + position.y) * sal + (ru - 1.) * da * sal * .16; transformed.z += cos(hz * .83 + wp.z * .3 + position.x) * sal * .7; transformed += sin(hz * 3.1 + position.yzx * 3.) * .006 * (ru - 1.) * step(2., position.y); } else { transformed.x += sin(zaman * 1.3 + wp.x * .3 + position.y) * sal; transformed.z += cos(zaman * 1.1 + wp.z * .3 + position.x) * sal; }';
-  const mal = Array.from({ length: 6 }, (_, t) => {       // tür başına bir malzeme: iki dal parçası ve kabuk aynı dokuda
+  const SAT = Math.ceil(B.agac.length / SUT), mal = Array.from({ length: Math.max(...B.agac.map(a => a.d)) + 1 }, (_, t) => {       // doku başına bir malzeme: iki dal parçası ve kabuk aynı dokuda
     const m = new THREE.MeshStandardMaterial({ map: B['agac' + t], normalMap: B['agac' + t + 'N'] || null, vertexColors: true, alphaTest: .4, side: THREE.DoubleSide, roughness: 1, envMapIntensity: .8 }); if (K.a2c) m.alphaToCoverage = true; m.defines.HAVA_KAR = 4;
     m.onBeforeCompile = s => { s.uniforms.zaman = d.zaman; s.vertexShader = s.vertexShader.replace('void main() {', `uniform float zaman; uniform vec4 havaV[${HN}];\nvoid main() {`).replace('#include <begin_vertex>', 'vec3 transformed = position;' + salla);
       s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `if (vMapUv.x < ${(2 * KW).toFixed(4)}) { vec3 gn = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); diffuseColor.a *= smoothstep(.06, .3, abs(dot(gn, normalize(vViewPosition)))); ${SOLUK} ${SIKLIK('.28')} }\n#include <alphatest_fragment>`)
@@ -41,8 +42,8 @@ export function agaclar(d, golge) {
   const kume = B.agac.map(() => []); W.trees.forEach((e, i) => { const L = B.agac.flatMap((a, j) => a.t === e[2] ? [j] : []); kume[L[(i * 7 + (i >> 3)) % L.length]].push(e); });
   const U = [], T = [], pay = K.agacPay, buyut = Math.pow(1 / pay, .45);
   B.agac.forEach((a, j) => {
-    const L = kume[j]; if (!L.length) return; const g = ag(a, pay, buyut), m = mal[a.t], y = new THREE.InstancedMesh(g, m, Math.min(K.agacKap, L.length)); y.count = 0; y.frustumCulled = false; y.layers.enable(KATMAN.AYNA); sahne.add(y);
-    const D = L.map(e => ({ x: e[0], z: -e[1], y: H.h(e[0], e[1]) + (H.asfalt(e[0], e[1]) ? 0 : BORDUR) - .02 + d.yuk(e[0], e[1]), a: r() * 6.28, s: e[3], sy: e[3] * (.9 + r() * .26) * (e[4] ?? 1), c: new THREE.Color().setHSL(.1 + r() * .14, .04 + r() * .2, .7 + r() * .22) })); d.agacT.push({ a: y, D });
+    const L = kume[j]; if (!L.length) return; const g = ag(a, pay, buyut), m = mal[a.d], y = new THREE.InstancedMesh(g, m, Math.min(K.agacKap, L.length)); y.count = 0; y.frustumCulled = false; y.layers.enable(KATMAN.AYNA); sahne.add(y);
+    const D = L.map(e => ({ x: e[0], z: -e[1], y: H.h(e[0], e[1]) + (H.asfalt(e[0], e[1]) ? 0 : BORDUR) - .02 + d.yuk(e[0], e[1]), a: r() * 6.28, s: e[3], sy: e[3] * (.9 + r() * .26) * (e[4] ?? 1), c: new THREE.Color().setHSL(.1 + r() * .14, .04 + r() * .2, .7 + r() * .22).multiply(e[5] ? AR.set(e[5]) : AR.set('#fff')) })); d.agacT.push({ a: y, D });
     for (const e of D) { U.push(e); T.push(j % SUT / SUT, 1 - (Math.floor(j / SUT) + 1) / SAT, a.en * (r() < .5 ? -1 : 1), a.boy); }
     golge(g, m, D.map(e => new THREE.Matrix4().compose(new V3(e.x, e.y, e.z), Q.setFromAxisAngle(Y, e.a), new V3(e.s, e.sy, e.s))));      // gölge, görünen ayrıntı düzeyinden bağımsızdır: ağaç yaklaşıp uzaklaşırken değişmez
   });

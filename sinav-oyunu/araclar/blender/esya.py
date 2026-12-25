@@ -8,6 +8,7 @@ from kabin_ortak import *
 from ortak import temizle, yaz
 
 K = Kabin(); PI = math.pi; _L = {}
+HAVADA = {'isikkafa', 'isikkiris', 'levhad', 'levhar'}      # yerde durmayanlar
 
 
 def g3(x, y, z, f, t=0):
@@ -467,7 +468,7 @@ def golge_pisir(n, ornek):
         x = 40. * i
         if g == 'klima':
             orgu('d', B(np.array([[x, -4, -4], [x, 4, -4], [x, 4, 4], [x, -4, 4]], float)), [(0, 1, 2, 3)])
-        elif g not in ('isikkafa', 'isikkiris', 'levhad', 'levhar'):
+        elif g not in HAVADA:
             orgu('z', B(np.array([[x - 6, 0, -6], [x - 6, 0, 6], [x + 6, 0, 6], [x + 6, 0, -6]], float)), [(0, 1, 2, 3)])
     h = bpy.data.images.new('g', n, n, float_buffer=True); h.colorspace_settings.name = 'Non-Color'; m = bpy.data.materials.new('g'); t = m.node_tree; t.nodes.clear(); e = t.nodes.new('ShaderNodeTexImage'); e.image = h; t.nodes.active = e; b = t.nodes.new('ShaderNodeBsdfDiffuse'); q = t.nodes.new('ShaderNodeOutputMaterial'); t.links.new(b.outputs[0], q.inputs[0]); o.data.materials.append(m)
     for k in s.objects:

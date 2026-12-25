@@ -44,16 +44,18 @@ vec3 kN = (nonPerturbedNormal * mat3(viewMatrix)) * kabM, kE = texture2D(kabL, v
 #ifdef KABIN_DONEN
 kE = kE.r * pow(max(vec3(1e-4), 2. * (kabC[0] + kabC[1] * kN.x + kabC[2] * kN.y + kabC[3] * kN.z)), vec3(.68));
 #endif
-diffuseColor.rgb += .017 * smoothstep(.25, .55, roughnessFactor); float kH = kE.g; kE *= mix(2.15, 1., havaV[0].x) * (1. + 2.6 * exp(-8. * kH));
+diffuseColor.rgb += .017 * smoothstep(.25, .55, roughnessFactor); if (havaV[0].x > .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.15), .3);      // karanlığa alışan göz koyu yüzeyleri de seçer
+float kH = kE.g; kE *= mix(2.15, 1.7, havaV[0].x) * (1. + 2.6 * exp(-8. * kH));
 kE *= clamp(1. + 1.2 * dot(normal - nonPerturbedNormal, (viewMatrix * vec4(kabM[1] * .8 + kabM[0] * .4, 0.)).xyz), .4, 1.6);`;
 const CEVRE = `
 #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
-{ vec3 kS = getIBLIrradiance(normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)); kS = mix(vec3(dot(kS, vec3(.3, .59, .11))), kS, .36 * smoothstep(.08, .7, kH)); vec3 kc = (reflect(-geometryViewDir, geometryNormal) * mat3(viewMatrix)) * kabM; iblIrradiance += kE * kS;
+{ vec3 kS = getIBLIrradiance(normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)); kS = mix(vec3(dot(kS, vec3(.3, .59, .11))), kS, .36 * smoothstep(.08, .7, kH) * (1. - .8 * havaV[0].x)); vec3 kc = (reflect(-geometryViewDir, geometryNormal) * mat3(viewMatrix)) * kabM; iblIrradiance += kE * kS;
   vec3 kq = (sign(kc) * vec3(1.18, .57, .74) - (vKb - vec3(-.32, .85, 0.))) / (kc + sign(kc) * 1e-4), kd = normalize(vKb + kc * max(0., min(kq.x, min(kq.y, kq.z))) - kabO);
   vec4 kp = textureLod(kabP, vec2(atan(kd.z, kd.x) * .15915494 + .5, asin(clamp(kd.y, -1., 1.)) * .31830989 + .5), material.roughness * 6.5);      // yansıyan yönde pencere mi var, döşeme mi
   radiance += kp.g * getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) + pow(kp.r, 1.6) * kS * .5; }
+if (havaV[0].x > .5) { vec3 hp = cameraPosition - vViewPosition * mat3(viewMatrix); iblIrradiance += kE * vec3(1., .72, .42) * havaV[6].w * texture2D(havaT[0], (hp.xz - havaV[1].xy) * havaV[1].zw).r * 1.25; }      // camlardan giren sokak lambası ışığı
 if (kabG * havaV[0].x > 0.) { vec3 l = vec3(.55, .885, -.36) - vKb, m = vec3(.47, .9, 0.) - vKb; float a = dot(l, l), b = dot(m, m); l *= inversesqrt(a); m *= inversesqrt(b);
-  iblIrradiance += kabG * (vec3(.05, .056, .066) * max(0., l.x) * max(0., dot(kN, l)) / (a + .02) + vec3(.034, .044, .06) * max(0., m.x) * max(0., dot(kN, m)) / (b + .02)); }
+  iblIrradiance += kabG * (vec3(.075, .083, .096) * max(0., l.x) * max(0., dot(kN, l)) / (a + .02) + vec3(.034, .044, .06) * max(0., m.x) * max(0., dot(kN, m)) / (b + .02)); }
 #endif`;
 function malzeme(donen) {
   const m = new THREE.MeshStandardMaterial({ map: D.renk, normalMap: D.yon, roughnessMap: D.pm, roughness: 1, metalness: 1 }); if (donen) m.defines.KABIN_DONEN = ''; if (!D.ince) m.defines.KABIN_SADE = '';
@@ -62,7 +64,7 @@ function malzeme(donen) {
     Object.assign(s.uniforms, KU, dokular); const d = (a, b) => { s.fragmentShader = s.fragmentShader.replace(a, b); };
     s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vKl, vKn, vKb; uniform mat3 kabM; uniform vec3 kabY;\nvoid main() {\n vKl = position; vKn = normal; vKb = ((modelMatrix * vec4(position, 1.)).xyz - kabY) * kabM;');
     d('void main() {', PARS); d('#include <roughnessmap_fragment>', 'vec4 kbM = texture2D(roughnessMap, vRoughnessMapUv); float roughnessFactor = roughness * kbM.g;'); d('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * kbM.b;'); d('#include <normal_fragment_maps>', YON);
-    d('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (kabG * havaV[0].x > 0. && vKb.y < 1.1) totalEmissiveRadiance += diffuseColor.rgb * smoothstep(.42, .6, dot(diffuseColor.rgb, vec3(.3, .55, .15))) * (1. - metalnessFactor) * kabG * .3;');
+    d('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (kabG * havaV[0].x > 0. && vKb.y < 1.1 && vKb.x > .1 && kbM.r < .125) totalEmissiveRadiance += diffuseColor.rgb * smoothstep(.1, .22, dot(diffuseColor.rgb, vec3(.5, .4, .1))) * (1. - metalnessFactor) * kabG * .9;');
     d('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\n{ float k = smoothstep(.08, .26, kH); reflectedLight.directDiffuse *= k * vec3(.95, 1., 1.09); reflectedLight.directSpecular *= k; }'); d('#include <lights_fragment_maps>', CEVRE);
   }; return m;
 }

@@ -1,5 +1,6 @@
 // Bina geometrisi: duvarlar aks aks örülür (pencere ya da balkon kapısı), zemin katta dükkân sırası ve apartman girişi, kiremit ya da düz çatı,
 // silmeler, balkonlar, tente, klima, baca. Yüzlerin görünüşü cephe.js'tedir; videolarda ve fotoğraflarda tanınan yapılar nirengi.js'te kurulur.
+import { catiEsya } from './esya.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { cepheler, Yuzler, hex, kenarlar, parca, otele, alan, taban } from './cephe.js';
 import { doku, rs } from './doku.js';
@@ -55,16 +56,16 @@ export class Yapi {
     const i = tip & 1, j = tip >> 1, y1 = h + (tip === 3 ? 2.98 : 1.15), v0 = j, v1 = j + (y1 - h) / 3.1, Y = this.I, on = (u, e) => [k.a[0] + k.dx * u + k.n[0] * e, k.a[1] + k.dy * u - k.n[2] * e], A = on(m - w / 2, 0), B = on(m + w / 2, 0), A1 = on(m - w / 2, d), B1 = on(m + w / 2, d), q = d / w, u0 = i + 2 * (m * 3 | 0); h -= .15;
     Y.duvar(A1, B1, h, y1 - .15, k.n, 'balk', u0, u0 + 1, v0, v1, c, t, 5); Y.duvar(A, A1, h, y1 - .15, [-k.dx, 0, k.dy], 'balk', u0, u0 + q, v0, v1, c, t, 5); Y.duvar(B1, B, h, y1 - .15, [k.dx, 0, -k.dy], 'balk', u0 + 1 - q, u0 + 1, v0, v1, c, t, 5); this.yatay([A, A1, B1, B], h, hex('#bdb6a8'), t, { ad: 'duz', Y, alt: 1 }); if (tip !== 3) this.egik([[...A, h + .16], [...A1, h + .16], [...B1, h + .16], [...B, h + .16]], [[0, 0], [0, d], [w, d], [w, 0]], hex('#a59d90'), t, { Y });
   }
-  // duvara asılı küçük kutu (klima dış ünitesi)
-  klima(k, m, h, t) { const w = .85, d = .3, Y = this.I, on = (u, e) => [k.a[0] + k.dx * u + k.n[0] * e, k.a[1] + k.dy * u - k.n[2] * e], A = on(m - w / 2, .06), B = on(m + w / 2, .06), A1 = on(m - w / 2, d + .06), B1 = on(m + w / 2, d + .06), B_ = [1, 1, 1], v0 = 1.4 / 3.1, v1 = 1.98 / 3.1; Y.duvar(A1, B1, h, h + .58, k.n, 'balk', .2 / 3.3, 1.05 / 3.3, v0, v1, B_, t, 5); Y.duvar(A, A1, h, h + .58, [-k.dx, 0, k.dy], 'balk', 1.2 / 3.3, 1.5 / 3.3, v0, v1, B_, t, 5); Y.duvar(B1, B, h, h + .58, [k.dx, 0, -k.dy], 'balk', 1.2 / 3.3, 1.5 / 3.3, v0, v1, B_, t, 5); this.yatay([A, A1, B1, B], h, hex('#8c8f8e'), t, { ad: 'duz', Y, alt: 1 }); }
+  // duvara asılı klima dış ünitesi
+  klima(k, m, h) { this.D.E.koy('klima', k.a[0] + k.dx * m, k.a[1] + k.dy * m, h, Math.atan2(-k.n[2], k.n[0])); }
   // dükkân tentesi: m metreden w genişliğinde, çizgili ya da düz
   tente(k, m, w, h, c, t, cizgi, d = 1.25, dus = .55) {
     const Y = this.I, on = (u, e) => [k.a[0] + k.dx * u + k.n[0] * e, k.a[1] + k.dy * u - k.n[2] * e], A = on(m, .03), B = on(m + w, .03), A1 = on(m, d), B1 = on(m + w, d), [i, j] = cizgi ? [0, 1] : [1, 0], u0 = i + .002, u1 = i + Math.min(.998, w / 3.3), v0 = j + 1.42 / 3.1, v1 = j + 2.98 / 3.1, no = this.C.no.balk, L = Math.hypot(d, dus), n = [k.n[0] * dus / L, d / L, k.n[2] * dus / L];
     for (const s of [1, -1]) { const q = Y.kose(A1[0], h - dus, -A1[1], n.map(v => v * s), u0 / 2, v0 / 2, c, t, 3, 5, no); Y.kose(B1[0], h - dus, -B1[1], n.map(v => v * s), u1 / 2, v0 / 2, c, t, 3, 5, no); Y.kose(B[0], h, -B[1], n.map(v => v * s), u1 / 2, v1 / 2, c, t, 3, 5, no); Y.kose(A[0], h, -A[1], n.map(v => v * s), u0 / 2, v1 / 2, c, t, 3, 5, no); if (s > 0) Y.I.push(q, q + 1, q + 2, q, q + 2, q + 3); else Y.I.push(q, q + 2, q + 1, q, q + 3, q + 2); }
     Y.duvar(A1, B1, h - dus - .22, h - dus, k.n, 'balk', u0, u1, v0, v0 + .07, c, t, 5);
   }
-  // baca, asansör kulesi gibi çatı parçaları
-  baca(x, y, z, th, h, c, t) { this.kutle(taban(x, y, th, .62, .62), z, z + h, hex(c), t, { h0: 9 }); this.kutle(taban(x, y, th, .8, .8), z + h, z + h + .1, hex('#8c857a'), t, { h0: 9 }); }
+  // baca: c sıva rengi, sivri çatıda tuğla
+  baca(x, y, z, th, h, tugla) { this.D.E.koy('baca', x, y, z, th, [1, h / 1.5, 1], tugla ? '#d99a7c' : null); }
 
   // ---- haritadaki sıradan bir bina
   bina(b, r) {
@@ -92,13 +93,14 @@ export class Yapi {
     });
     if (kat && yk) this.silme(p, gov - .12, gov + .16, .16, hex(ev && kalan[1] > .5 ? '#d8d2c5' : '#bfb8aa'), t); if (cam && yk) this.silme(p, ust - .2, ust + .1, .12, hex('#aeb6ba'), t, { ad: 'komur' });
     let cx = 0, cy = 0; for (const [x, y] of p) { cx += x / p.length; cy += y / p.length; } const uz = K.reduce((a, k) => k.l > a.l ? k : a), th = Math.atan2(uz.dy, uz.dx);
-    if (kirma) { const q = this.kirma(p, ust + .06, b.f < 3 ? .45 : .62, KIREMIT[kalan[4] * 5 | 0], t); if (b.d < 230) for (let i = 0; i < (b.f > 2 ? 2 : 1); i++) { const u = .25 + .5 * r(), x = q.R0[0] + (q.R1[0] - q.R0[0]) * u + (r() - .5) * 2, y = q.R0[1] + (q.R1[1] - q.R0[1]) * u + (r() - .5) * 2; this.baca(x, y, ust + q.h * .55, th, q.h * .45 + .9, i ? '#b9b2a4' : '#a7644a', t); } return; }
+    if (kirma) { const q = this.kirma(p, ust + .06, b.f < 3 ? .45 : .62, KIREMIT[kalan[4] * 5 | 0], t); if (b.d < 230) for (let i = 0; i < (b.f > 2 ? 2 : 1); i++) { const u = .25 + .5 * r(), x = q.R0[0] + (q.R1[0] - q.R0[0]) * u + (r() - .5) * 2, y = q.R0[1] + (q.R1[1] - q.R0[1]) * u + (r() - .5) * 2; this.baca(x, y, ust + q.h * .55, th, q.h * .45 + .9, !i); } if (b.d < 130 && t % 5 < 2) this.D.E.koy('anten', q.R0[0], q.R0[1], ust + q.h - .3, th, [.8, .75, .8]); return; }
     if (fab && B > 900 && p.length < 9 && b.d < 420) { this.teras(p, ust, .7, c, t, { d: b.d, ha: '#dfe2e2' }); this.testere(p, ust, uz, t); return; }
     this.teras(p, ust, ev || st === 'raw' ? .9 : 1.15, ev || st === 'balcony' ? c : st === 'raw' || st === 'dark' ? hex('#8d887e') : st === 'grid2' ? hex('#9b8f81') : hex('#d3d5d3'), t, { d: b.d }); if (yk && !cam) this.silme(p, ust - .06, ust + .14, .14, hex('#cbc5b8'), t);
-    if (b.f > 3 && b.d < 420 && B > 110) {        // asansör kulesi, depo ve merdiven evi
-      const w = Math.min(6, Math.sqrt(B) * .34), q = taban(cx + (kalan[1] - .5) * 2, cy + (kalan[2] - .5) * 2, th, w, w * .75), h = b.f > 11 ? 4.2 : 2.7; this.kutle(q, ust, ust + h, hex(b.f > 11 ? '#b3b8ba' : '#d5cfc3'), t, { h0: 9 }); this.kalip(q, ust, ust + h); if (b.f < 12 && b.d < 260) for (let i = 0; i < 3; i++) { const x = cx + (r() - .5) * Math.sqrt(B) * .6, y = cy + (r() - .5) * Math.sqrt(B) * .6; if (i < 2) this.baca(x, y, ust, th, 1.5 + r(), i ? '#b9b2a4' : '#c9c3b6', t); else this.kutle(taban(x, y, th, 1.5, 1.1), ust + .4, ust + 1.6, hex('#d5dadc'), t, { h0: 9 }); }
+    const dolu = []; if (b.f > 3 && b.d < 420 && B > 110) {        // asansör kulesi, depo ve merdiven evi
+      const w = Math.min(6, Math.sqrt(B) * .34), q = taban(cx + (kalan[1] - .5) * 2, cy + (kalan[2] - .5) * 2, th, w, w * .75), h = b.f > 11 ? 4.2 : 2.7; this.kutle(q, ust, ust + h, hex(b.f > 11 ? '#b3b8ba' : '#d5cfc3'), t, { h0: 9 }); this.kalip(q, ust, ust + h); if (b.f < 12 && b.d < 260) for (let i = 0; i < 3; i++) { const x = cx + (r() - .5) * Math.sqrt(B) * .6, y = cy + (r() - .5) * Math.sqrt(B) * .6; dolu.push([x, y, .7]); if (i < 2) this.baca(x, y, ust, th, 1.5 + r()); else this.D.E.koy(t % 3 ? 'gunes' : 'depo', x, y, ust, t % 3 ? -1.57 : th); }
       if (b.f > 11 && b.d < 700) { const i2 = otele(p, -2.6); if (alan(i2) > 60) { this.duzler(i2, ust, ust + 3.1, hex('#8f979c'), t, { ad: 'komur', h0: 9 }); this.yatay(i2, ust + 3.1, hex('#b9b3a8'), t); this.kalip(i2, ust, ust + 3.1); } }
     }
+    const konut = ev || st === 'balcony'; if (b.d < 230 && b.f > 1 && b.f < 12 && (konut ? B > 60 : B > 260)) catiEsya(this.D.E, p, ust, rs(5003 + (b.p[0] * 13 + b.p[1] * 7 | 0)), { konut, uzak: this.D.K.zeminN ? b.d : b.d * 2, th, dolu, bos: (x, y, R) => b.f < 4 || Math.hypot(x - cx, y - cy) > Math.min(6, Math.sqrt(B) * .34) * .65 + R + 1 });      // dolu: baca ve depoların yeri
   }
   // apartman zemin katı: yola bakan yüzde dükkânlar ve bir giriş, öbür yüzlerde pencere, kepenk
   zemin(k, i, n, al, y0, y1, on, b, c, t, r) {

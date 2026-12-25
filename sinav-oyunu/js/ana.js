@@ -25,16 +25,16 @@ const dokun = matchMedia('(pointer: coarse)').matches, sakin = matchMedia('(pref
 
 /* ------------------------------------------------------------------ ayarlar */
 const KAYIT = 'sinav-oyunu-ayar';
-const ayar = { vites: 'oto', kamera: 'ic', trafik: 'normal', kalite: 'oto', ses: true, anlat: true, cizgi: false, sensor: true, dir: dokun, aci: 1, ekran: 'tek' };   // aci: iç görüş açısının çarpanı
+const ayar = { vites: 'oto', kamera: 'ic', trafik: 'normal', kalite: 'oto', ses: true, anlat: true, cizgi: false, sensor: true, dir: dokun, aci: 1, ekran: 'tek', zaman: 'gunduz', hava: 'acik' };   // aci: iç görüş açısının çarpanı
 
 try { const k = JSON.parse(localStorage.getItem(KAYIT) || '{}'); for (const a in ayar) if (typeof k[a] === typeof ayar[a]) ayar[a] = k[a]; } catch { /* kayıt yoksa varsayılan */ }
 const kaydet = () => { try { localStorage.setItem(KAYIT, JSON.stringify(ayar)); } catch { /* depolama kapalı olabilir */ } };
 const TRAFIK = { az: 5, normal: 9, cok: 18 };
 // oran: piksel oranı üst sınırı, ayna: ayna çözünürlüğü, aynaKare: bir karede en çok kaç ayna çizilir (4: hepsi, balkonlarla), aynaUzak: aynada görünen uzaklık, model: Clio boya dokusu
 const KALITE = {
-  dusuk: { an: 2, doku: 512, golge: { kendi: 768, trafik: 512, yakin: 1024, uzak: 1024, yR: 18, uR: 100, ornek: 4 }, uzak: 800, ince: 180, ot: 0, cephe: 256, balkon: 1, yaprak: 256, agacYakin: 34, agacKap: 60, a2c: 1, levha: 512, oran: 1, ayna: 288, aynaKare: 2, aynaUzak: 130, model: 1024, ornek: 0 },
-  orta: { an: 4, doku: 512, golge: { kendi: 1024, trafik: 1024, yakin: 1024, uzak: 1536, yR: 20, uR: 130, ornek: 6 }, uzak: 1100, ince: 260, ot: 500, cephe: 512, balkon: 1, yaprak: 256, agacYakin: 55, agacKap: 130, a2c: 1, levha: 1024, oran: 1.35, ayna: 448, aynaKare: 3, aynaUzak: 180, model: 1024, ornek: 0 },
-  yuksek: { an: 8, doku: 1024, golge: { kendi: 1536, trafik: 1024, yakin: 2048, uzak: 2048, yR: 26, uR: 170, ornek: 9 }, uzak: 1400, ince: 380, ot: 1400, cephe: 512, balkon: 1, yaprak: 512, agacYakin: 85, agacKap: 260, a2c: 1, levha: 1024, oran: 1.6, ayna: 640, aynaKare: 4, aynaUzak: 260, model: 2048, ornek: 4 },
+  dusuk: { an: 2, doku: 512, golge: { kendi: 768, trafik: 512, yakin: 1024, uzak: 1024, yR: 18, uR: 100, ornek: 4 }, uzak: 800, ince: 180, ot: 0, cephe: 256, balkon: 1, yaprak: 256, agacYakin: 34, agacKap: 60, a2c: 1, levha: 512, kopya: 0, damla: 900, sicra: 0, yansi: 5, oran: 1, ayna: 288, aynaKare: 2, aynaUzak: 130, model: 1024, ornek: 0 },
+  orta: { an: 4, doku: 512, golge: { kendi: 1024, trafik: 1024, yakin: 1024, uzak: 1536, yR: 20, uR: 130, ornek: 6 }, uzak: 1100, ince: 260, ot: 500, cephe: 512, balkon: 1, yaprak: 256, agacYakin: 55, agacKap: 130, a2c: 1, levha: 1024, kopya: 1, damla: 2200, sicra: 130, yansi: 8, oran: 1.35, ayna: 448, aynaKare: 3, aynaUzak: 180, model: 1024, ornek: 0 },
+  yuksek: { an: 8, doku: 1024, golge: { kendi: 1536, trafik: 1024, yakin: 2048, uzak: 2048, yR: 26, uR: 170, ornek: 9 }, uzak: 1400, ince: 380, ot: 1400, cephe: 512, balkon: 1, yaprak: 512, agacYakin: 85, agacKap: 260, a2c: 1, levha: 1024, kopya: 1, damla: 3600, sicra: 260, yansi: 12, oran: 1.6, ayna: 640, aynaKare: 4, aynaUzak: 260, model: 2048, ornek: 4 },
 };
 
 /* --------------------------------------------------------------- çizim kurulumu */
@@ -72,9 +72,9 @@ async function dunyaKur() {
   durum = 'yukle'; kapi(false); K = { ...KALITE[seviye = kaliteSec()] };
   if (sahne) { sahne.traverse(o => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.dispose?.(); } o.dispose?.(); }); dokulariSil(); D?.golge?.sil(); }
   sahne = new THREE.Scene(); aynaKur(); ilerleme('Clio iniyor', .43); await clioYukle(K.model);      // duran araçlar da araba verisini kullanır, dünya ondan sonra kurulur
-  D = new Dunya(sahne, r, H, K); await D.kur((ad, o) => ilerleme(ad, .45 + o * .5)); D.gunes.layers.enable(1);
+  D = new Dunya(sahne, r, H, K); await D.kur((ad, o) => ilerleme(ad, .45 + o * .5)); D.gunes.layers.enable(1); D.hava(ayar.zaman === 'gece', ayar.hava === 'yagmur');
   ilerleme('Clio hazırlanıyor', .96); await new Promise(q => setTimeout(q));
-  F = new Filo(sahne, 60, 1, 160); Y = new Insanlar(sahne, F.golge, D.insanM, seviye === 'dusuk' ? .7 : 1); M = new ClioModel({ N: K.model, rtIc: ayna.ic.t.texture, rtSol: ayna.sol.t.texture, rtSag: ayna.sag.t.texture }); M.kok.traverse(o => o.layers.set(1)); M.aynaG.layers.set(KATMAN.AYNA); sahne.add(M.kok, M.golge); if (M.ayna) for (const k of ['ic', 'sol', 'sag']) M.ayna[k].userData.ad = k;
+  F = new Filo(sahne, 60, 1, 160); F.hv = D.hv; Y = new Insanlar(sahne, F.golge, D.insanM, seviye === 'dusuk' ? .7 : 1); M?.sil.birak(); M = new ClioModel({ N: K.model, kopya: K.kopya, rtIc: ayna.ic.t.texture, rtSol: ayna.sol.t.texture, rtSag: ayna.sag.t.texture }); M.kok.traverse(o => o.layers.set(1)); M.aynaG.layers.set(KATMAN.AYNA); sahne.add(M.kok, M.golge); if (M.ayna) for (const k of ['ic', 'sol', 'sag']) M.ayna[k].userData.ad = k;
   sahne.add(cizgi.m); boyut(); vitrin(); ilerleme('Hazır', 1); kapi(true); durum = 'menu';
 }
 
@@ -264,7 +264,7 @@ function ciz() {
   r.info.render.frame++;
   const ic = kamera === 'ic' && durum !== 'menu', dk = G.classList.contains('dok'), ekAc = durum !== 'menu' && (a.vites === -1 || (ic && (dk || !!S.durum.park))); D.golge.ciz(sahne, M.golge, F.golge, F.golgeN > 0, kareDt); if (durum !== 'menu' && (ic || ekAc)) aynalar(ic, ekAc); r.setRenderTarget(null); r.clear();
   if (ic) {
-    ucCiz(() => { kam.layers.set(0); kam.near = .45; kam.far = K.uzak * 1.05; kam.updateProjectionMatrix(); r.render(sahne, kam); r.clearDepth(); kam.layers.set(1); kam.near = .025; kam.far = 12; kam.updateProjectionMatrix(); r.render(sahne, kam); }); kam.layers.set(0);
+    ucCiz(() => { kam.layers.set(0); kam.near = .45; kam.far = K.uzak * 1.05; kam.updateProjectionMatrix(); r.render(sahne, kam); M.sil.kopyala(r); r.clearDepth(); kam.layers.set(1); kam.near = .025; kam.far = 12; kam.updateProjectionMatrix(); r.render(sahne, kam); }); kam.layers.set(0);
   } else { kam.layers.set(0); kam.layers.enable(1); kam.near = .3; kam.far = K.uzak * 1.05; kam.updateProjectionMatrix(); ucCiz(() => r.render(sahne, kam)); }
   sinif(G, 'aynali', ekAc && dk); sinif(G, 'manevra', parkta()); M.aynaKip(ic || ekAc); for (const k in ek.l) ek.l[k].visible = ekAc; if (ekAc) r.render(ek.s, ek.k);
   kare++;
@@ -323,10 +323,10 @@ function yolaKoy() {
 
 /* -------------------------------------------------------------- kareye aktarma */
 function sahneGuncelle(dt) {
-  M.guncelle(a, dt); M.kok.updateMatrixWorld(true); M.golge.updateMatrixWorld(true); kameraKur(dt); const cx = kam.position.x, cz = kam.position.z; D.golge.yerlestir(M.golge.position, Math.cos(a.th), -Math.sin(a.th), M.govde.matrixWorld); kareDt = dt; F.basla(cx, cz, 38, a.x, -a.y, Math.cos(a.th), -Math.sin(a.th)); F.canli = false;
+  M.guncelle(a, dt); M.sil.guncelle(a, dt, kamera === 'ic' && durum !== 'menu', D.hv.yagmur); M.kok.updateMatrixWorld(true); M.golge.updateMatrixWorld(true); kameraKur(dt); D.hv.basla(a, M, kam); const cx = kam.position.x, cz = kam.position.z; D.golge.yerlestir(M.golge.position, Math.cos(a.th), -Math.sin(a.th), M.govde.matrixWorld); kareDt = dt; F.basla(cx, cz, 38, a.x, -a.y, Math.cos(a.th), -Math.sin(a.th)); F.canli = false;
   for (const q of W.parked) { const dx = q[0] - cx, dy = q[1] + cz; if (dx * dx + dy * dy < 27000) F.koy(q[3], q[0], q.h ??= H.zemin(q[0], q[1]), -q[1], q[2], 0, 0, q[4], 0); }
   F.canli = true; for (const v of T.arac) if (v.yol) { const c = Math.cos(v.th) * v.a * .7, s = Math.sin(v.th) * v.a * .7, h1 = H.h(v.x + c, v.y + s), h0 = H.h(v.x - c, v.y - s); F.koy(v.tip, v.x, (h1 + h0) / 2, -v.y, v.th, Math.atan2(h1 - h0, v.a * 1.4), 0, v.renk, v.fren, v.don, 0, performance.now() % 760 < 380 ? v.sin : 0); }
-  Y.guncelle(T.yaya.liste, F, cx, cz); F.golgeN += Y.n; F.bitir(); D.isikGuncelle(T.isik); D.guncelle(dt, kam, a.x, -a.y); cizgiCiz(); egik = yak(egik, a.vites === -1 ? 1 : 0, dt * 3); if (kare % 6 === 0) M.gosterge(a); if (ekTaze || kare % 24 === 3 && kamera === 'ic') { ekTaze = false; ekranCiz(); }
+  Y.guncelle(T.yaya.liste, F, cx, cz); F.golgeN += Y.n; F.bitir(); D.isikGuncelle(T.isik); D.hv.bitir(dt); D.guncelle(dt, kam, a.x, -a.y); cizgiCiz(); egik = yak(egik, a.vites === -1 ? 1 : 0, dt * 3); if (kare % 6 === 0) M.gosterge(a); if (ekTaze || kare % 24 === 3 && kamera === 'ic') { ekTaze = false; ekranCiz(); }
 }
 function arkaMesafe() {                  // arka tampona en yakın engel
   const c = Math.cos(a.th), s = Math.sin(a.th); let en = 9; const n = (x, y, p = 0) => { const dx = x - a.x, dy = y - a.y, lx = dx * c + dy * s, lz = Math.abs(dx * s - dy * c); if (lx > -1.3 || lz > 1.2) return; en = Math.min(en, Math.hypot(Math.min(0, lx + CLIO.hx), Math.max(0, lz - CLIO.hz)) - p); }, kutu = e => { const u = Math.cos(e.th), v = Math.sin(e.th); for (let i = -1; i <= 1; i += .25) for (const j of [-1, 1]) { n(e.x + u * e.a * i + v * e.b * j, e.y + v * e.a * i - u * e.b * j); n(e.x + u * e.a * j + v * e.b * i, e.y + v * e.a * j - u * e.b * i); } };

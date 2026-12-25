@@ -135,12 +135,13 @@ function icTuval(N) {                     // camın arkası: 0-7 ev (perde, panj
 
 const PARS = `
 uniform sampler2DArray cDizi; uniform sampler2D cTablo, cIc, cMak; varying vec2 vCu; varying vec4 vRenk; varying vec3 vCT, vCB, vBina;
-float cCam, cYans, cGol; vec3 cNor;
-float cHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }`;
+float cCam, cYans, cGol; vec3 cNor, cIsik;
+float cHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+vec3 cLamba(float a) { return a > .93 ? vec3(.62, .8, 1.) : mix(vec3(1., .62, .3), vec3(1., .84, .6), fract(a * 7.3)); }      // odanın ışığı: çoğu sarı, birkaçı mavimsi (televizyon)`;
 const RENK = `
 {
   int kat = int(vBina.z + .5); vec4 b1 = texelFetch(cTablo, ivec2(24, kat), 0) * 255., b2 = texelFetch(cTablo, ivec2(25, kat), 0); vec2 cN = b1.xy, gx = dFdx(vCu), gy = dFdy(vCu), q = vCu * cN, h = floor(q), f = q - h, ay = (abs(gx) + abs(gy)) * cN + 1e-5;
-  float kt = b1.w * .025, tohum = floor(vRenk.a * 255. + .5); cNor = normalize(vNormal); cYans = b2.g; cGol = 1.; cCam = 0.; vec4 pen = b1.z > .5 ? texelFetch(cTablo, ivec2(int(mod(h.x, cN.x) + .5) + int(mod(h.y, cN.y) + .5) * int(cN.x + .5), kat), 0) : vec4(1., 1., 0., 0.);
+  float kt = b1.w * .025, tohum = floor(vRenk.a * 255. + .5); cNor = normalize(vNormal); cYans = b2.g; cGol = 1.; cCam = 0.; cIsik = vec3(0.); vec4 pen = b1.z > .5 ? texelFetch(cTablo, ivec2(int(mod(h.x, cN.x) + .5) + int(mod(h.y, cN.y) + .5) * int(cN.x + .5), kat), 0) : vec4(1., 1., 0., 0.);
   vec2 ke = min(f - pen.xy, pen.zw - f) / ay; bvec2 tam = greaterThan(pen.zw - pen.xy, vec2(.985)); if (tam.x) ke.x = 9.; if (tam.y) ke.y = 9.; float kap = b1.z > .5 ? clamp(min(ke.x, ke.y) + .5, 0., 1.) : 0.; vec4 r = kap < 1. ? textureGrad(cDizi, vec3(vCu, float(kat)), gx, gy) : vec4(0.); float cam0 = smoothstep(.55, .9, r.a), boya0 = max(1. - smoothstep(.1, .2, r.a), step(.6, b2.g) * cam0), ny = 0.; vec3 k0 = r.rgb * mix(vec3(1.), vRenk.rgb, boya0);
   float hz = vBina.y; vec2 du = vec2(q.x * vBina.x + tohum * 3.7, hz); float kir = (texture2D(cMak, du * vec2(.043, .037)).r - .5) * .3 + (texture2D(cMak, du * vec2(.31, .013)).g - .5) * .24, taban = mix(.8, 1., smoothstep(-.5, 3.4, hz));
   if (kap > 0.) {
@@ -150,11 +151,14 @@ const RENK = `
     if (ln > .02 && e > .004) { vec2 g = p + vec2(dot(L, T), dot(L, B)) / ln * e / cm, u = min(g - pen.xy, pen.zw - g) / (ay * .8 + .006); if (tam.x) u.x = 9.; if (tam.y) u.y = 9.; isik = clamp(min(u.x, u.y) + .5, 0., 1.); }
     vec4 s = textureGrad(cDizi, vec3((h + p) / cN, float(kat)), gx, gy); float cam = smoothstep(.55, .9, s.a), boya = 1. - smoothstep(.1, .2, s.a); vec3 k1 = s.rgb * mix(vec3(1.), vRenk.rgb, boya); float z = cHash(h + vec2(tohum * 1.7, tohum * .37 + float(kat)));
     if (b2.b < .9 && cam > 0.) {      // camın arkası, biraz daha geride durur
-      vec2 bo = pen.zw - pen.xy, g = clamp((p - pen.xy + k * (.12 + .5 * fract(z * 7.)) * step(.02, d)) / bo, .03, .97); float no = floor(z * 7.999) + (b2.b > .3 ? 8. : 0.); vec2 gc = cN / bo * .25; vec3 ic = textureGrad(cIc, (vec2(mod(no, 4.), floor(no / 4.)) + g) * .25, gx * gc, gy * gc).rgb; k1 = mix(k1, mix(ic * (.62 + .3 * fract(z * 13.)), k1, cYans), cam); }
-    vec3 so = texelFetch(cTablo, ivec2(26, kat), 0).rgb; so = so * so * mix(vec3(1.), vRenk.rgb, 1. - step(.5, texelFetch(cTablo, ivec2(26, kat), 0).a)) * .92; k1 = mix(k1, so, ny); cam *= 1. - ny;
+      vec2 bo = pen.zw - pen.xy, g = clamp((p - pen.xy + k * (.12 + .5 * fract(z * 7.)) * step(.02, d)) / bo, .03, .97); float no = floor(z * 7.999) + (b2.b > .3 ? 8. : 0.); vec2 gc = cN / bo * .25; vec3 ic = textureGrad(cIc, (vec2(mod(no, 4.), floor(no / 4.)) + g) * .25, gx * gc, gy * gc).rgb;
+      if (havaV[0].x > .5) { bool ev = b2.b < .3; float a = cHash(vec2(floor(h.x * (ev ? .5 : .34)), h.y) + vec2(tohum * 3.1, tohum * .71 + 5.)), y = cHash(h * 1.7 + tohum + 3.); cIsik = (ic * 1.15 + .05) * cLamba(ev ? cHash(vec2(a * 91., tohum)) : .5 + a * .1) * step(a, ev ? .46 : .2) * step(.24, y) * (.34 + .5 * y) * mix(.7, 1.25, g.y) * (1. - .7 * cYans) * cam * kap; }
+      k1 = mix(k1, mix(ic * (.62 + .3 * fract(z * 13.)), k1, cYans), cam); }
+    vec3 so = texelFetch(cTablo, ivec2(26, kat), 0).rgb; so = so * so * mix(vec3(1.), vRenk.rgb, 1. - step(.5, texelFetch(cTablo, ivec2(26, kat), 0).a)) * .92; k1 = mix(k1, so, ny); cam *= 1. - ny; cIsik *= 1. - ny;
     k0 = mix(k0, k1, kap); cam0 = mix(cam0, cam, kap); cGol = mix(1., isik, kap); cNor = normalize(mix(cNor, yn, ny * kap));
   }
   float hz2 = cHash(floor(q * vec2(2., 1.)) + tohum); cYans *= cam0; k0 *= mix(taban * (1. + kir), 1. + (hz2 - .5) * .22 * step(.6, b2.g), cam0); if (b2.g > .6) cNor = normalize(cNor + (vec3(hz2, cHash(floor(q * vec2(2., 1.)) + tohum + 9.), .5) - .5) * .035 * cam0);
+  if (havaV[0].x > .5 && cam0 > 0.) { if (b2.b > .9) cIsik = (k0 * 1.5 + .05) * vec3(1., .86, .66) * cam0 * (.35 + .65 * step(.3, cHash(vec2(floor(q.x * .25), tohum)))); else if (b1.z < .5) { float a = cHash(vec2(floor(q.x * 2.), floor(q.y)) + vec2(tohum * 1.3, tohum + 2.)); cIsik = cLamba(.4 + a * .5) * step(a, .13) * (.12 + a) * cam0; } }
   cCam = cam0; diffuseColor.rgb = k0;
 }`;
 
@@ -175,7 +179,7 @@ export function cepheler(K, makro) {
     Object.assign(s.uniforms, { cDizi: { value: dizi }, cTablo: { value: tablo }, cIc: { value: ic }, cMak: { value: makro } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 cuv; attribute vec4 renk; attribute vec3 bina; varying vec2 vCu; varying vec4 vRenk; varying vec3 vCT, vCB, vBina;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCu = cuv; vRenk = renk; vBina = bina; vCB = (viewMatrix * vec4(0., 1., 0., 0.)).xyz; vCT = (viewMatrix * vec4(normal.z, 0., -normal.x, 0.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + PARS).replace('#include <map_fragment>', RENK).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.94, .07, cCam);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = cYans * .95;')
-      .replace('#include <normal_fragment_maps>', 'normal = cNor;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor = mix(material.specularColor, vec3(.16), cCam * (1. - step(.01, cYans)));')
+      .replace('#include <normal_fragment_maps>', 'normal = cNor;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += cIsik;').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nif (havaV[0].x > .5) { radiance = min(radiance, vec3(.05)); reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.35)); }').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor = mix(material.specularColor, vec3(.16), cCam * (1. - step(.01, cYans)));')
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= cGol;'));
   };
   return { m, no, ayar, dizi };

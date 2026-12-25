@@ -3,6 +3,7 @@
 // 2 ve 3 yalnız duran cisimleri tutar: araç birkaç metre gidince yenilenir ve merkezi ışığın kendi eksenlerinde tam piksele oturur,
 // bu yüzden duran bir gölgenin kenarı kare kare oynamaz. Okurken örnekler pikselin yerdeki izine yayılır; uzaktaki ince gölgeler de kırpışmaz.
 import * as THREE from '../vendor/three.module.min.js';
+import { HV } from './hava.js';
 export const KATMAN = { INCE: 2, KALIN: 3, KENDI: 4, TRAFIK: 5, AYNA: 6 };      // gölge düşürenler: ince (yalnız yakın harita), kalın (uzak harita), kendi aracımız, trafik; ayna: dikiz aynalarında görünen sade dünya
 const V4 = THREE.Vector4, DIZI = {
   4: [[-.25, -.75], [.75, -.25], [-.75, .25], [.25, .75]], 6: [[.167, -.833], [-.833, -.5], [.5, -.167], [-.5, .167], [.833, .5], [-.167, .833]],
@@ -47,7 +48,7 @@ float golgeHesap(vec3 n) {
 #endif
 `;
 const ASIL = THREE.ShaderChunk.lights_pars_begin, YER = 'getDirectionalLightInfo( directionalLight, directLight );';
-THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(YER, YER + '\n#ifndef GOLGE_YOK\nif ( receiveShadow ) directLight.color *= golgeHesap( nonPerturbedNormal );\n#endif\n');
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(YER, YER + '\n#ifndef GOLGE_YOK\n#ifdef GOLGE_KABIN\nif ( havaV[0].z < .5 ) directLight.color *= 0.; else if ( receiveShadow ) directLight.color *= golgeHesap( nonPerturbedNormal );\n#else\nif ( receiveShadow && havaV[0].z > .5 ) directLight.color *= golgeHesap( nonPerturbedNormal );\n#endif\n#endif\n');
 
 class Harita {                            // tek gölge haritası; kütüphanenin gölge geçişine ışık gibi verilir
   constructor(no, N, R, pay, katman) {
@@ -88,6 +89,7 @@ export class Golge {
     if (govde) this.nok.forEach((q, i) => { v.set(-1.35 + (i % 4) * .85, 1.5, (i / 4 | 0) * .62 - .62).applyMatrix4(govde); const e = this.isikta(v); q.set(e[0], e[1], e[2], 0); });
   }
   ciz(sahne, kendi, trafik, trafikVar, dt = .016) {
+    if (!HV[0].z && this.trafikC) { this.sifir = true; return; }      // gece ve kapalı havada güneş gölgesi yok
     const r = this.r, s = r.shadowMap, gec = (h, kok) => { s.needsUpdate = true; this.kam.layers.mask = h.maske; s.asil.call(s, [h], kok, this.kam); };
     U.golgeD.value[1].w = trafikVar ? 1 : 0;
     this.is = () => { if (kendi) gec(this.kendi, kendi); if (trafikVar || !this.trafikC) { gec(this.trafik, trafik); this.trafikC = 1; } for (const h of [this.yakin, this.uzak]) if (h.ciz) { h.ciz = false; gec(h, sahne); } };

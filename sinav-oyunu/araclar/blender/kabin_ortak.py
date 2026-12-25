@@ -89,6 +89,29 @@ def izg(P, kapali_u=False, kapali_v=False, ters=False, uv=None):
     return Ag(P.reshape(-1, 3), F, U)
 
 
+def kes(a, s, W=None):
+    """köşe değerleri s ≤ 0 olan yanı keser; sınırda kenarın tam geçiş noktası yeni köşe olur. W: kesim kenarında kullanılacak yerler (yoksa ağın kendisi)"""
+    V = list(a.V); W = a.V if W is None else W; kose = {}; F, U = [], []; iyi = s > 0
+    for no, f in enumerate(a.F):
+        u = None if a.U is None else a.U[no]; k = [iyi[i] for i in f]
+        if all(k):
+            F.append(f); U.append(u)
+        elif any(k):
+            g, w = [], []
+            for j in range(len(f)):
+                i, q = f[j], f[(j + 1) % len(f)]; m = (j + 1) % len(f)
+                if iyi[i]:
+                    g.append(i); w.append(None if u is None else u[j])
+                if iyi[i] != iyi[q]:
+                    h = s[i] / (s[i] - s[q]); e = (min(i, q), max(i, q))
+                    if e not in kose:
+                        kose[e] = len(V); V.append(W[i] + (W[q] - W[i]) * h)
+                    g.append(kose[e]); w.append(None if u is None else np.asarray(u[j]) + (np.asarray(u[m]) - np.asarray(u[j])) * h)
+            if len(g) > 2:
+                F.append(tuple(g)); U.append(w)
+    kul = np.unique(np.concatenate([np.asarray(f) for f in F])); ye = np.full(len(V), -1); ye[kul] = np.arange(len(kul)); return Ag(np.array(V)[kul], [ye[list(f)] for f in F], None if a.U is None else U)
+
+
 def egri(P, n=0, kapali=False, tip='kubik', ara=None):
     """noktalardan geçen eğri, eşit aralıkla n nokta"""
     P = np.asarray(P, float); Q = np.concatenate([P, P[:1]]) if kapali else P; t = np.concatenate([[0], np.cumsum(np.maximum(np.linalg.norm(np.diff(Q, axis=0), axis=1), 1e-6) ** (.5 if tip == 'kubik' else 1))]); f = CubicSpline(t, Q, bc_type='periodic' if kapali else 'natural') if tip == 'kubik' else PchipInterpolator(t, Q) if tip == 'pchip' else (lambda s: np.stack([np.interp(s, t, Q[:, k]) for k in range(Q.shape[1])], -1))
@@ -169,6 +192,19 @@ def prizma(P, d, pah=.003, bolum=3, delik=None):
     else:                                                     # aynı köşe sayılı delik
         Q = np.asarray(delik, float); V = np.concatenate([np.column_stack([np.full(n, x), R[:, 1], R[:, 0]]) for x in (0, d) for R in (P, Q)]); k = lambda i, a: i % n + a * n; F = [f for i in range(n) for f in ((k(i, 0), k(i + 1, 0), k(i + 1, 1), k(i, 1)), (k(i + 1, 2), k(i, 2), k(i, 3), k(i + 1, 3)), (k(i + 1, 0), k(i, 0), k(i, 2), k(i + 1, 2)), (k(i, 1), k(i + 1, 1), k(i + 1, 3), k(i, 3)))]
     a = Ag(V, F); b = bmesh.new(); m = bpy.data.meshes.new('d'); m.from_pydata(a.V.tolist(), [], a.F); b.from_mesh(m); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(m); a = Ag([v.co for v in m.vertices], [tuple(p.vertices) for p in m.polygons]); b.free(); bpy.data.meshes.remove(m); return isle(a, pah=pah, bolum=bolum, aci=40) if pah else a
+
+
+def levha(P, delikler, d, pah=.002, bolum=2):
+    """birden çok deliği olan levha: (z, y) çokgenleri, x yönünde d kalınlık, ön yüzü -x'te"""
+    c = bpy.data.curves.new('l', 'CURVE'); c.dimensions = '2D'; c.fill_mode = 'BOTH'; c.extrude = max(1e-5, d / 2 - pah); c.bevel_depth = pah; c.bevel_resolution = bolum; c.offset = -pah
+    for Q in [P] + list(delikler):
+        s = c.splines.new('POLY'); s.points.add(len(Q) - 1); s.use_cyclic_u = True
+        for q, (z, y) in zip(s.points, np.asarray(Q, float)):
+            q.co = (z, y, 0, 1)
+    o = bpy.data.objects.new('l', c); bpy.context.scene.collection.objects.link(o); a = bpyden(o, False); bpy.data.objects.remove(o); bpy.data.curves.remove(c); D = {}; V = []; ye = []      # ortak köşeleri kaynat
+    for v in a.V[:, [2, 1, 0]] * [-1, 1, 1] + [d / 2, 0, 0]:
+        k = tuple(np.round(v, 6)); ye.append(D.setdefault(k, len(V))); V += [v] if D[k] == len(V) else []
+    return Ag(V, [f for f in ([g[i] for i in range(len(g)) if g[i] != g[i - 1]] for g in ([ye[i] for i in f] for f in a.F)) if len(f) > 2])
 
 
 def yuvarlakP(w, h, r, n=5):

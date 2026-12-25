@@ -9,6 +9,7 @@ import { Oto } from './oto.js';
 import { ClioModel, Filo, aracYukle, yuvarlak } from './arac.js';
 import { Insanlar } from './insan.js';
 import { clioYukle } from './clio.js';
+import { kabinYukle } from './kabin.js';
 import { cevreIndir } from './cevre.js';
 import { getir, dene } from './kaynak.js';
 import { Dunya } from './dunya.js';
@@ -33,9 +34,9 @@ const kaydet = () => { try { localStorage.setItem(KAYIT, JSON.stringify(ayar)); 
 const TRAFIK = { az: 5, normal: 9, cok: 18 };
 // oran: piksel oranı üst sınırı, ayna: ayna çözünürlüğü, aynaKare: bir karede en çok kaç ayna çizilir (4: hepsi, balkonlarla), aynaUzak: aynada görünen uzaklık, model: Clio boya dokusu
 const KALITE = {
-  dusuk: { an: 2, doku: 512, zemin: 512, zeminN: 0, golge: { kendi: 768, trafik: 512, yakin: 1024, uzak: 1024, yR: 18, uR: 100, ornek: 4 }, uzak: 800, ince: 180, ot: 0, cephe: 256, balkon: 1, arac: .5, gok: .5, yaprak: 256, agacYakin: 34, agacKap: 60, agacPay: .6, a2c: 1, levha: 512, kopya: 0, damla: 1300, sicra: 0, yansi: 5, oran: 1, ayna: 288, aynaKare: 2, aynaUzak: 130, model: 1024, ornek: 0 },
-  orta: { an: 4, doku: 512, zemin: 1024, zeminN: 512, golge: { kendi: 1024, trafik: 1024, yakin: 1024, uzak: 1536, yR: 20, uR: 130, ornek: 6 }, uzak: 1100, ince: 260, ot: 500, cephe: 512, balkon: 1, arac: .625, yaprak: 512, agacYakin: 55, agacKap: 130, agacPay: .85, a2c: 1, levha: 1024, kopya: 1, damla: 3400, sicra: 240, yansi: 8, oran: 1.35, ayna: 448, aynaKare: 3, aynaUzak: 180, model: 1024, ornek: 0 },
-  yuksek: { an: 8, doku: 1024, zemin: 1024, zeminN: 1024, golge: { kendi: 1536, trafik: 1024, yakin: 2048, uzak: 2048, yR: 26, uR: 170, ornek: 9 }, uzak: 1400, ince: 380, ot: 1400, cephe: 512, balkon: 1, arac: 1, yaprak: 512, agacYakin: 85, agacKap: 260, agacPay: 1, a2c: 1, levha: 1024, kopya: 1, damla: 5600, sicra: 420, yansi: 12, oran: 1.6, ayna: 640, aynaKare: 4, aynaUzak: 260, model: 2048, ornek: 4 },
+  dusuk: { an: 2, doku: 512, zemin: 512, zeminN: 0, golge: { kendi: 768, trafik: 512, yakin: 1024, uzak: 1024, yR: 18, uR: 100, ornek: 4 }, uzak: 800, ince: 180, ot: 0, cephe: 256, balkon: 1, arac: .5, gok: .5, kabin: 1024, yaprak: 256, agacYakin: 34, agacKap: 60, agacPay: .6, a2c: 1, levha: 512, kopya: 0, damla: 1300, sicra: 0, yansi: 5, oran: 1, ayna: 288, aynaKare: 2, aynaUzak: 130, model: 1024, ornek: 0 },
+  orta: { an: 4, doku: 512, zemin: 1024, zeminN: 512, golge: { kendi: 1024, trafik: 1024, yakin: 1024, uzak: 1536, yR: 20, uR: 130, ornek: 6 }, uzak: 1100, ince: 260, ot: 500, cephe: 512, balkon: 1, arac: .625, kabin: 1536, yaprak: 512, agacYakin: 55, agacKap: 130, agacPay: .85, a2c: 1, levha: 1024, kopya: 1, damla: 3400, sicra: 240, yansi: 8, oran: 1.35, ayna: 448, aynaKare: 3, aynaUzak: 180, model: 1024, ornek: 0 },
+  yuksek: { an: 8, doku: 1024, zemin: 1024, zeminN: 1024, golge: { kendi: 1536, trafik: 1024, yakin: 2048, uzak: 2048, yR: 26, uR: 170, ornek: 9 }, uzak: 1400, ince: 380, ot: 1400, cephe: 512, balkon: 1, arac: 1, kabin: 2048, yaprak: 512, agacYakin: 85, agacKap: 260, agacPay: 1, a2c: 1, levha: 1024, kopya: 1, damla: 5600, sicra: 420, yansi: 12, oran: 1.6, ayna: 640, aynaKare: 4, aynaUzak: 260, model: 2048, ornek: 4 },
 };
 
 /* --------------------------------------------------------------- çizim kurulumu */
@@ -74,7 +75,7 @@ async function dunyaKur() {
   if (sahne) { sahne.traverse(o => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.dispose?.(); } o.dispose?.(); }); dokulariSil(); D?.golge?.sil(); }
   sahne = new THREE.Scene(); aynaKur(); ilerleme('Clio iniyor', .43); await clioYukle(K.model);      // duran araçlar da araba verisini kullanır, dünya ondan sonra kurulur
   D = new Dunya(sahne, r, H, K); await D.kur((ad, o) => ilerleme(ad, .45 + o * .5)); D.gunes.layers.enable(1); havaKur();
-  ilerleme('Araçlar hazırlanıyor', .96); await aracYukle(K);
+  ilerleme('Araçlar hazırlanıyor', .96); await Promise.all([aracYukle(K), kabinYukle(K)]);
   F = new Filo(sahne, 60, 1, 160); F.hv = D.hv; Y = new Insanlar(sahne, F.golge, D.insanM, seviye === 'dusuk' ? .7 : 1); M?.sil.birak(); M = new ClioModel({ N: K.model, kopya: K.kopya, rtIc: ayna.ic.t.texture, rtSol: ayna.sol.t.texture, rtSag: ayna.sag.t.texture }); M.kok.traverse(o => o.layers.set(1)); M.aynaG.layers.set(KATMAN.AYNA); sahne.add(M.kok, M.golge); if (M.ayna) for (const k of ['ic', 'sol', 'sag']) M.ayna[k].userData.ad = k;
   sahne.add(cizgi.m); boyut(); vitrin(); ilerleme('Hazır', 1); kapi(true); durum = 'menu';
 }

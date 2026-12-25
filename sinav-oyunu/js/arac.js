@@ -79,23 +79,6 @@ export function birlestir(L) {            // geometrileri tek geometride topla (
   for (const g of L) { const p = g.attributes.position, m = g.attributes.normal, u = g.attributes.uv, c = g.attributes.color, I = g.index, q = I ? I.count : p.count; for (let i = 0; i < q; i++, k++) { const j = I ? I.getX(i) : i; P[3 * k] = p.getX(j); P[3 * k + 1] = p.getY(j); P[3 * k + 2] = p.getZ(j); N[3 * k] = m.getX(j); N[3 * k + 1] = m.getY(j); N[3 * k + 2] = m.getZ(j); if (u) { U[2 * k] = u.getX(j); U[2 * k + 1] = u.getY(j); } if (c) { C[3 * k] = c.getX(j); C[3 * k + 1] = c.getY(j); C[3 * k + 2] = c.getZ(j); } else C[3 * k] = C[3 * k + 1] = C[3 * k + 2] = 1; } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); return g;
 }
-// aynı görünen parçaları tek örgüde toplar: kabindeki yüz küçük parça birkaç çizime iner. haric: kendi başına dönen kümeler
-export function kaynastir(kok, haric = []) {
-  kok.updateMatrixWorld(true); const ters = kok.matrixWorld.clone().invert(), B = new Map(), sil = [];
-  const gez = o => { for (const c of o.children) { if (haric.includes(c)) continue; gez(c); const m = c.material; if (!c.isMesh || c.children.length || !m.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.map || m.transparent || !c.visible) continue; const k = [m.roughness, m.metalness, m.envMapIntensity, m.side, m.normalMap?.uuid, m.normalScale.x, c.receiveShadow].join(); (B.get(k) || B.set(k, []).get(k)).push(c); } }; gez(kok);
-  for (const L of B.values()) {
-    if (L.length < 2) continue; let n = 0, ni = 0; for (const { geometry: g } of L) { n += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
-    const P = new Float32Array(3 * n), N = new Float32Array(3 * n), U = new Float32Array(2 * n), C = new Float32Array(3 * n), I = n > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), v = new V3(), M = new THREE.Matrix4(), NM = new THREE.Matrix3(); let q = 0, w = 0;
-    for (const o of L) {
-      const g = o.geometry, { position: p, normal: a, uv: u, color: c } = g.attributes, r = o.material.color, vr = o.material.vertexColors && c, b = q; M.multiplyMatrices(ters, o.matrixWorld); NM.getNormalMatrix(M);
-      for (let i = 0; i < p.count; i++, q++) { v.fromBufferAttribute(p, i).applyMatrix4(M).toArray(P, 3 * q); v.fromBufferAttribute(a, i).applyMatrix3(NM).normalize().toArray(N, 3 * q); if (u) { U[2 * q] = u.getX(i); U[2 * q + 1] = u.getY(i); } C[3 * q] = r.r * (vr ? c.getX(i) : 1); C[3 * q + 1] = r.g * (vr ? c.getY(i) : 1); C[3 * q + 2] = r.b * (vr ? c.getZ(i) : 1); }
-      if (g.index) for (let i = 0; i < g.index.count; i++) I[w++] = b + g.index.getX(i); else for (let i = 0; i < p.count; i++) I[w++] = b + i; sil.push(o);
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(new THREE.BufferAttribute(I, 1));
-    const m = L[0].material.clone(); m.color.set('#fff'); m.vertexColors = true; const o = new THREE.Mesh(g, m); o.receiveShadow = L[0].receiveShadow; kok.add(o);
-  }
-  for (const o of sil) o.removeFromParent();
-}
 export function renkli(g, r) { const c = new THREE.Color(r), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[3 * i] = c.r; a[3 * i + 1] = c.g; a[3 * i + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
 export const kutuG = (w, h, d, x = 0, y = 0, z = 0, r) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return r ? renkli(g, r) : g; };
 function tekerG(R, w, goz) {              // lastik ve jant tek tornadan; yüzü resimden gelir (goz: teker.webp içindeki yeri), dış yüz +z
@@ -191,10 +174,9 @@ function tabelaG() { const T = tavanY(); const u = (a, b) => { const s = new THR
 export class ClioModel {
   constructor(K) {                       // K: {N, rtIc, rtSol, rtSag}
     const kok = this.kok = new THREE.Group(), G = this.govde = new THREE.Group(); kok.add(G); this.golge = new THREE.Group(); this.isikU = { value: new THREE.Vector4(0, 0, 0, 0) }; this.farU = { value: 0 };      // ışıklar: fren, sol, sağ, geri
-    const g = clioG({}), kabuk = clioG({ ad: ['govde'] }), gi = kabuk.clone(), bm = clioM({ oyuncu: true, vernik: K.N > 1024, isikU: this.isikU, farU: this.farU, color: '#e9ebed', side: THREE.FrontSide, envMapIntensity: 1.2 }), ic = new THREE.MeshStandardMaterial({ alphaMap: DOKU.dolu, alphaTest: .5, side: THREE.BackSide, roughness: .95, metalness: 0, vertexColors: true, envMapIntensity: .5 });
-    const p = gi.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const Y = p.getY(i), t2 = kis((Y - .97) / .14, 0, 1), v = .035 + .34 * t2 * t2 * (3 - 2 * t2); c[3 * i] = v; c[3 * i + 1] = v; c[3 * i + 2] = v * (1.04 - .07 * t2); } gi.setAttribute('color', new THREE.BufferAttribute(c, 3));      // iç yüz: altta koyu, tavanda açık döşeme
-    this.disG = new THREE.Mesh(g, bm); this.icG = new THREE.Mesh(gi, ic); this.aynaG = new THREE.Mesh(clioG({ lod: 1, ad: ['govde'] }, { ad: ['kol'] }), bm); G.add(this.aynaG);      // aynaG: yan aynalarda görünen kendi gövdemiz
-    this.cam = new THREE.Mesh(kabuk, camM()); this.cam.renderOrder = 5; G.add(this.disG, this.icG, this.cam);
+    const g = clioG({}), kabuk = clioG({ ad: ['govde'] }), bm = clioM({ oyuncu: true, vernik: K.N > 1024, isikU: this.isikU, farU: this.farU, color: '#e9ebed', side: THREE.FrontSide, envMapIntensity: 1.2 });
+    this.disG = new THREE.Mesh(g, bm); this.aynaG = new THREE.Mesh(clioG({ lod: 1, ad: ['govde'] }, { ad: ['kol'] }), bm); G.add(this.aynaG);      // aynaG: yan aynalarda görünen kendi gövdemiz
+    this.cam = new THREE.Mesh(kabuk, camM()); this.cam.renderOrder = 5; G.add(this.disG, this.cam);
     this.vek = new THREE.Mesh(clioG({ lod: 1, ad: ['govde'] }, { ad: ['ruzgarlik', 'ayna'] }), new THREE.MeshBasicMaterial({ alphaMap: DOKU.dolu, alphaTest: .5, side: THREE.DoubleSide })); this.golge.add(this.vek);
     const tb = new THREE.Mesh(kutuG(3.6, .05, 1.5, 0, .22, 0), new THREE.MeshBasicMaterial()); this.golge.add(tb);
     // alt gövde, çamurluk içi
@@ -203,12 +185,12 @@ export class ClioModel {
     const wg = clioTeker(), wm = tekerM(), gt = new THREE.CylinderGeometry(TIP.clio.R, TIP.clio.R, .18, 20); gt.rotateX(Math.PI / 2); this.teker = AK.flatMap(X => [[X, 1], [X, -1]]).map(([X, s]) => { const a = new THREE.Group(), m = new THREE.Mesh(wg, wm); a.position.set(X, TIP.clio.R, s * .753); if (s < 0) m.rotation.y = Math.PI; const o = new THREE.Group(); o.add(m); a.add(o); a.userData = { m: o, s }; kok.add(a); const gm = new THREE.Mesh(gt, tb.material); gm.position.copy(a.position); this.golge.add(gm); return a; });
     // tavan tabelası
     const tg = new THREE.Mesh(birlestir(tabelaG()), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .4 })); G.add(tg); G.add(new THREE.Mesh(...tabelaYazi()));
-    this.#aynalar(G, K); { const q = kabin(G, K); Object.assign(this, { ic: q.ic, dir: q.dir, vit: q.vit, elf: q.elf, kolSin: q.kolSin, gc: q.gc, gt: q.gt, ekranX: q.ekranX, ekranT: q.ekranT, camToz: q.camToz }); this.ayna.ic = q.aynaIc; this.yuz.push(q.aynaYuz); const oynar = [q.dir, q.vit, q.elf, q.kolSin, q.aynaIc]; for (const o of oynar) kaynastir(o); kaynastir(q.ic, oynar); for (const m of this.yuz) m.userData.canli = m.material; this.parlak = new THREE.MeshStandardMaterial({ color: '#dfe7ec', metalness: 1, roughness: .06, envMapIntensity: .9 }); }
+    this.#aynalar(G, K); { const q = kabin(G, K); Object.assign(this, { ic: q.ic, dir: q.dir, vit: q.vit, elf: q.elf, kolSin: q.kolSin, gc: q.gc, gt: q.gt, ekranX: q.ekranX, ekranT: q.ekranT, camToz: q.camToz, kabIsik: q.isik }); this.ayna.ic = q.aynaIc; this.yuz.push(q.aynaYuz); for (const m of this.yuz) m.userData.canli = m.material; this.parlak = new THREE.MeshStandardMaterial({ color: '#dfe7ec', metalness: 1, roughness: .06, envMapIntensity: .9 }); }
     this.sil = new Silecek(G, K.kopya);
     // kontak gölgesi
     const [gc, gx] = tuval(256, 128), gg = gx.createRadialGradient(128, 128, 20, 128, 128, 128); gx.scale(1, .5); gg.addColorStop(0, 'rgba(0,0,0,.72)'); gg.addColorStop(.6, 'rgba(0,0,0,.5)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); gx.fillStyle = gg; gx.fillRect(0, 0, 256, 256); const ko = new THREE.Mesh(new THREE.PlaneGeometry(4.7, 2.3), new THREE.MeshBasicMaterial({ map: doku(gc, { clamp: true }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, toneMapped: false })); ko.rotation.x = -Math.PI / 2; ko.position.y = .025; for (const o of this.golge.children) { o.castShadow = true; o.layers.set(KATMAN.KENDI); } this.kontak = ko; this.golge.add(ko);
     // gölge alma: kabin kendi tavanının keskin gölgesini ve yumuşatılmış çevre gölgesini alır; dış yüz çevrenin gölgesini alır, kendi gölgesini almaz
-    const kab = new Set(); for (const o of [this.ic, this.dir, this.vit, this.elf, this.kolSin, this.ayna.ic, this.icG]) o?.traverse(q => { if (q.isMesh) kab.add(q); }); this.icG.receiveShadow = true;
+    const kab = new Set(); this.ic.traverse(q => { if (q.isMesh) kab.add(q); });
     kok.traverse(o => { if (!o.isMesh || !o.material.isMeshStandardMaterial) return; if (kab.has(o)) o.material.defines.GOLGE_KABIN = ''; else { o.material.defines.GOLGE_DIS = ''; o.receiveShadow = true; } });
   }
   #aynalar(G, K) {                        // yan ayna camları: gövde parçasındaki yuvanın içinde
@@ -223,7 +205,7 @@ export class ClioModel {
   guncelle(a, dt) {
     const k = this.kok; k.position.set(a.x, a.gy, -a.y); k.rotation.set(a.yr, a.th, a.yp, 'YZX'); this.govde.rotation.set(a.gr - a.yr, 0, a.gp - a.yp, 'YZX'); const tit = a.motor ? Math.sin(performance.now() * .09) * .0009 * (a.rpm < 1000 ? 1 : .3) : 0; this.govde.position.y = tit; this.golge.position.copy(k.position); this.golge.rotation.copy(k.rotation);
     const L = 2.589, d = a.delta, R = Math.abs(d) > .002 ? L / Math.tan(d) : 1e6; this.teker.forEach((t, i) => { const sag = t.userData.s > 0; t.rotation.y = i < 2 ? Math.atan(L / (R + (sag ? .75 : -.75))) : 0; t.userData.m.rotation.z = -a.tekerDonus; }); this.dir.rotation.x = -a.dir * Math.PI / 180; this.elf.rotation.z = a.elfreni ? .55 : .06; const v = a.otomatik ? { P: [.05, 0], R: [.03, 0], N: [0, 0], D: [-.05, 0] }[a.kod] : { '-1': [-.06, .05], 0: [0, 0], 1: [.06, -.045], 2: [-.06, -.045], 3: [.06, 0], 4: [-.06, 0], 5: [.06, .045] }[a.vites]; this.vz = (this.vz || 0) + ((v[0] * 3.4) - (this.vz || 0)) * Math.min(1, dt * 12); this.vx = (this.vx || 0) + (v[1] * 3.4 - (this.vx || 0)) * Math.min(1, dt * 12); this.vit.rotation.set(this.vx, 0, -this.vz);
-    if (this.kolSin) this.kolSin.rotation.x = a.sinyal * -.12; const fr = a.fren > .04 && (a.motor || a.fren > .1), so = a.lam && (a.sinyal < 0 || a.dortlu), sa = a.lam && (a.sinyal > 0 || a.dortlu); this.isikU.value.set(fr ? 1 : 0, so ? 1 : 0, sa ? 1 : 0, a.motor && a.vites === -1 ? 1 : 0);
+    this.kolSin.rotation.x = a.sinyal * -.12; this.kabIsik.value = a.motor || a.kontak ? 1 : 0; const fr = a.fren > .04 && (a.motor || a.fren > .1), so = a.lam && (a.sinyal < 0 || a.dortlu), sa = a.lam && (a.sinyal > 0 || a.dortlu); this.isikU.value.set(fr ? 1 : 0, so ? 1 : 0, sa ? 1 : 0, a.motor && a.vites === -1 ? 1 : 0);
   }
 }
 export function yuvarlak(w, h, r) { const s = new THREE.Shape(), a = w / 2, b = h / 2; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.quadraticCurveTo(a, -b, a, -b + r); s.lineTo(a, b - r); s.quadraticCurveTo(a, b, a - r, b); s.lineTo(-a + r, b); s.quadraticCurveTo(-a, b, -a, b - r); s.lineTo(-a, -b + r); s.quadraticCurveTo(-a, -b, -a + r, -b); const g = new THREE.ShapeGeometry(s, 6), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5); return g; }

@@ -7,7 +7,7 @@ const ham = new Map(), al = (ad, tur) => { if (!ham.has(ad)) ham.set(ad, dene(as
 const coz = async (ad, w, h = w) => { const b = await al(ad, 'blob'), o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; try { return await createImageBitmap(b, w ? { ...o, resizeWidth: w, resizeHeight: h, resizeQuality: 'high' } : o); } catch { return createImageBitmap(b); } };
 export const json = ad => al(ad, 'json');
 // resmin noktaları (RGBA), n × n boyunda
-export async function piksel(ad, n) { const b = await coz(ad, n), c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0, n, n); b.close?.(); return x.getImageData(0, 0, n, n).data; }
+export async function piksel(ad, n, h = n) { const b = await coz(ad, n, h), c = document.createElement('canvas'); c.width = n; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0, n, h); b.close?.(); return x.getImageData(0, 0, n, h).data; }
 // veri: renk değil sayı (yüzey yönü, maske); an: eğik bakışta keskinlik; sabit: kenardan sonra tekrarlanmaz ('v': yalnız düşeyde; küçültme katmanı da olmaz)
 export async function resim(ad, { veri, an = 8, sabit, w, h } = {}) {
   const t = kayit(new THREE.Texture(await coz(ad, w, h))); t.flipY = false; t.wrapS = sabit && sabit !== 'v' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.wrapT = sabit ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; if (sabit === 'v') { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } t.colorSpace = veri ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = an; t.needsUpdate = true; return t;
@@ -15,7 +15,7 @@ export async function resim(ad, { veri, an = 8, sabit, w, h } = {}) {
 // dosyaları baştan, harita inerken aynı anda indirmeye başlar; çözme sırası gelince bekletmez
 export function cevreIndir(K) {
   const v = K.zeminN ? ['', '_n'] : [''], b = ad => al(ad + '.webp', 'blob').catch(() => {}); for (const ad of [...Object.keys(BOY), 'agac_0', 'agac_1', 'agac_2', 'agac_3', 'agac_4', 'agac_5', 'agac_uzak', 'teker']) for (const e of ad === 'agac_uzak' ? ['', '_n'] : v) b(ad + e);
-  b('gok'); b('oda'); b('teker_m'); if (K.ot) b('ot'); al('agac.json', 'json').catch(() => {}); al('cephe.json', 'json').then(j => { for (let q = 0; q * j.yan * j.yan < Object.keys(j.katman).length; q++) for (const e of [...v, '_m']) b(`cephe_${q}${e}`); }).catch(() => {}); al('arac.json', 'json').then(j => { for (const ad in j) for (const e of [...v, '_m', '_l']) b(`arac_${ad}${e}`); }).catch(() => {});
+  b('gok'); b('oda'); al('kabin.json', 'json').catch(() => {}); for (const e of ['', '_m', '_l', '_p', ...(K.zeminN ? ['_n', '_i'] : [])]) b('kabin' + e); b('teker_m'); if (K.ot) b('ot'); al('agac.json', 'json').catch(() => {}); al('cephe.json', 'json').then(j => { for (let q = 0; q * j.yan * j.yan < Object.keys(j.katman).length; q++) for (const e of [...v, '_m']) b(`cephe_${q}${e}`); }).catch(() => {}); al('arac.json', 'json').then(j => { for (const ad in j) for (const e of [...v, '_m', '_l']) b(`arac_${ad}${e}`); }).catch(() => {});
 }
 // zemin dokularının yerdeki gerçek boyu (m)
 export const BOY = { asfalt: [2.2, 2.2], kaldirim: [2.4, 2.4], cim: [2.4, 2.4], toprak: [4, 4], kazi: [3, 3], bordur: [2, .34], beton: [4, 2] };

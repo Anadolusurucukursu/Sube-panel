@@ -31,7 +31,7 @@ const RENK = `
     if (kap > .5) yu = (h + p) / cN; vec4 s = textureGrad(cDizi, vec3((h + p) / cN, float(kat)), gx, gy); float cam = smoothstep(.55, .9, s.a), boya = 1. - smoothstep(.1, .2, s.a); vec3 k1 = s.rgb * mix(vec3(1.), vRenk.rgb, boya); float z = cHash(h + vec2(tohum * 1.7, tohum * .37 + float(kat)));
     if (b2.b < .9 && cam > 0.) {      // camın arkası, biraz daha geride durur
       vec2 bo = pen.zw - pen.xy, g = clamp((p - pen.xy + k * (.12 + .5 * fract(z * 7.)) * step(.02, d)) / bo, .03, .97); float no = floor(z * 7.999) + (b2.b > .3 ? 8. : 0.); vec2 gc = cN / bo * .25; vec3 ic = textureGrad(cIc, (vec2(mod(no, 4.), floor(no / 4.)) + g) * .25, gx * gc, gy * gc).rgb;
-      if (havaV[0].x > .5) { bool ev = b2.b < .3; float a = cHash(vec2(floor(h.x * (ev ? .5 : .34)), h.y) + vec2(tohum * 3.1, tohum * .71 + 5.)), y = cHash(h * 1.7 + tohum + 3.); cIsik = (ic * 1.15 + .05) * cLamba(ev ? cHash(vec2(a * 91., tohum)) : .5 + a * .1) * step(a, ev ? .46 : .2) * step(.24, y) * (.34 + .5 * y) * mix(.7, 1.25, g.y) * (1. - .7 * cYans) * cam * kap; }
+      if (havaV[0].x > .5) { bool ev = b2.b < .3; float a = cHash(vec2(floor(h.x * (ev ? .5 : .34)), h.y) + vec2(tohum * 3.1, tohum * .71 + 5.)), y = cHash(h * 1.7 + tohum + 3.); cIsik = (ic * 2. + .05) * cLamba(ev ? cHash(vec2(a * 91., tohum)) : .5 + a * .1) * step(a, ev ? .46 : .2) * step(.24, y) * (.34 + .5 * y) * mix(.7, 1.25, g.y) * (1. - .7 * cYans) * cam * kap; }
       k1 = mix(k1, mix(ic * (.62 + .3 * fract(z * 13.)), k1, cYans), cam); }
     vec3 so = texelFetch(cTablo, ivec2(26, kat), 0).rgb; so = so * so * mix(vec3(1.), vRenk.rgb, 1. - step(.5, texelFetch(cTablo, ivec2(26, kat), 0).a)) * .92; k1 = mix(k1, so, ny); cam *= 1. - ny; cIsik *= 1. - ny;
     k0 = mix(k0, k1, kap); cam0 = mix(cam0, cam, kap); cGol = mix(1., isik, kap); cNor = normalize(mix(cNor, yn, ny * kap));
@@ -40,7 +40,9 @@ const RENK = `
   { vec3 T = vCT; float tl = dot(T, T); if (tl > .01 && ny * kap < .5) { vec2 y = textureGrad(cYon, vec3(yu, float(kat)), gx, gy).rg * 2. - 1.004; T /= sqrt(tl); cNor = normalize(cNor * sqrt(max(.05, 1. - dot(y, y))) + T * y.x + cross(cNor, T) * y.y); } }
   #endif
   float hz2 = cHash(floor(q * vec2(2., 1.)) + tohum); cYans *= cam0; k0 *= mix(taban * (1. + kir), 1. + (hz2 - .5) * .22 * step(.6, b2.g), cam0); if (b2.g > .6) cNor = normalize(cNor + (vec3(hz2, cHash(floor(q * vec2(2., 1.)) + tohum + 9.), .5) - .5) * .035 * cam0);
-  if (havaV[0].x > .5 && cam0 > 0.) { if (b2.b > .9) cIsik = (k0 * 1.5 + .05) * vec3(1., .86, .66) * cam0 * (.35 + .65 * step(.3, cHash(vec2(floor(q.x * .25), tohum)))); else if (b1.z < .5) { float a = cHash(vec2(floor(q.x * 2.), floor(q.y)) + vec2(tohum * 1.3, tohum + 2.)); cIsik = cLamba(.4 + a * .5) * step(a, .13) * (.12 + a) * cam0; } }
+  if (havaV[0].x > .5 && cam0 > 0.) { if (b2.b > .9) cIsik = (k0 * 1.5 + .05) * vec3(1., .86, .66) * cam0 * (.35 + .65 * step(.3, cHash(vec2(floor(q.x * .25), tohum)))); else if (b1.z < .5) {      // cam giydirme: yanan bölmelerde büro içi görünür
+      float a = cHash(vec2(floor(q.x * .5), floor(q.y)) + vec2(tohum * 1.3, tohum + 2.)), no = 8. + floor(cHash(floor(q) + tohum) * 7.999); vec3 ic = textureGrad(cIc, (vec2(mod(no, 4.), floor(no / 4.)) + clamp(fract(q), .03, .97)) * .25, gx * cN * .25, gy * cN * .25).rgb; cIsik = (ic * 2.2 + .03) * cLamba(.5 + a * .1) * step(a, .2) * (.45 + 2.5 * a) * cam0; }
+    k0 *= 1. - .7 * cYans; }
   cCam = cam0; diffuseColor.rgb = k0;
 }`;
 

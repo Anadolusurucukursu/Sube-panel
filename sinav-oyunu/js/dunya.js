@@ -29,7 +29,7 @@ export class Dunya {
   menzil = [];                           // belli uzaklıktan sonra çizilmeyen ince parçalar
   constructor(sahne, r, H, K) { this.s = sahne; this.r = r; this.H = H; this.W = H.W; this.K = K; this.zaman = { value: 0 }; this.geceU = { value: 0 }; this.kapaliU = { value: 0 }; anizo(this.an = Math.min(K.an, r.capabilities.getMaxAnisotropy())); }
   async kur(ilerle) {
-    const A = [['Gökyüzü', () => this.gok()], ['Zemin dokuları', async () => { this.D = { makro: makroTuval() }; this.B = await cevreYukle(this.K, this.an); }], ['Yollar ve kaldırımlar', () => this.zemin()], ['Bordürler', () => this.bordur()], ['Yol çizgileri', () => { this.cizgiler(); this.lekeler(); }], ['Binalar', () => this.binalar()], ['Ağaçlar', () => { this.agaclar(); otlar(this); }], ['Direkler ve levhalar', () => { this.direkler(); this.parkGolge(); }], ['Trafik ışıkları', () => this.isiklar()], ['Duvarlar ve köprüler', () => { this.duvarlar(); this.kopruler(); this.yamac(); }], ['Sınav alanları', () => { this.dubalar(); this.santiye(); this.insanlar(); this.esya(); }]];
+    const A = [['Zemin dokuları', async () => { this.D = { makro: makroTuval() }; this.B = await cevreYukle(this.K, this.an); }], ['Gökyüzü', () => this.gok()], ['Yollar ve kaldırımlar', () => this.zemin()], ['Bordürler', () => this.bordur()], ['Yol çizgileri', () => { this.cizgiler(); this.lekeler(); }], ['Binalar', () => this.binalar()], ['Ağaçlar', () => { this.agaclar(); otlar(this); }], ['Direkler ve levhalar', () => { this.direkler(); this.parkGolge(); }], ['Trafik ışıkları', () => this.isiklar()], ['Duvarlar ve köprüler', () => { this.duvarlar(); this.kopruler(); this.yamac(); }], ['Sınav alanları', () => { this.dubalar(); this.santiye(); this.insanlar(); this.esya(); }]];
     for (let i = 0; i < A.length; i++) { ilerle(A[i][0], i / A.length); await bekle(); const t = performance.now(); await A[i][1](); this.sure = (this.sure || '') + A[i][0] + ' ' + (performance.now() - t | 0) + ' '; }
   }
   // golge: true (uzaktan da görünür) ya da 'ince' (direk, levha gibi: gölgesi yalnız yakında çizilir)
@@ -51,8 +51,8 @@ export class Dunya {
     for (const l of K.values()) { const q = new THREE.InstancedMesh(g, m, l.length); l.forEach((i, j) => { q.setMatrixAt(j, L[i]); yer[i] = [q, j]; }); this.#dusur(q, golge); if (yalnizGolge) q.layers.disable(0); else q.layers.enable(KATMAN.AYNA); q.receiveShadow = true; q.computeBoundingSphere(); this.s.add(q); if (uzak) this.#menzil(q, q.boundingSphere, uzak); } return yer;
   }
   gok() {
-    const kaynak = { side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { g: { value: GUNES }, t: this.zaman, gunes: { value: 1 }, notr: { value: 0 }, gece: this.geceU, kapali: this.kapaliU }, vertexShader: 'varying vec3 p; void main(){ p = position; vec4 q = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = q.xyww; }',
-      fragmentShader: `varying vec3 p; uniform vec3 g; uniform float t, gunes, notr, gece, kapali; float h(vec2 v){ return fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 v){ vec2 i = floor(v), f = fract(v); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+    const kaynak = { side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { g: { value: GUNES }, t: this.zaman, gunes: { value: 1 }, notr: { value: 0 }, gece: this.geceU, kapali: this.kapaliU, bulut: { value: this.B.gok } }, vertexShader: 'varying vec3 p; void main(){ p = position; vec4 q = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = q.xyww; }',
+      fragmentShader: `varying vec3 p; uniform sampler2D bulut; uniform vec3 g; uniform float t, gunes, notr, gece, kapali; float h(vec2 v){ return fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 v){ vec2 i = floor(v), f = fract(v); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
       float fb(vec2 v){ float a = .5, s = 0.; for (int i = 0; i < 6; i++) { s += a * n(v); v = v * 2.03 + 17.1; a *= .5; } return s; }
       vec3 baska(vec3 d, float y) {      // gece ya da yağmur bulutu
         vec2 u = d.xz / (y + .2) * .9 + vec2(t * .005, t * .002); float b = fb(u * 1.1), e = fb(u * 2.4 + b * 1.7), v = smoothstep(.0, .12, d.y); vec3 k;
@@ -67,7 +67,8 @@ export class Dunya {
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       return; } vec3 ust = vec3(.085, .235, .60), ufuk = vec3(.47, .645, .85); vec3 k = mix(ufuk, ust, pow(y, .5)); k = mix(k, vec3(.76, .80, .825), exp(-y * 8.5) * .72); k += vec3(1., .82, .55) * (pow(c, 9.) * .14 + pow(c, 90.) * .3);
-      if (d.y > .015) { vec2 u = d.xz / (d.y + .13) * 1.15 + vec2(t * .0016, 0.); float b = fb(u * 1.25), s = smoothstep(.60, .92, b) * .8, al = fb(u * 1.25 + g.xz * .16); float isik = clamp(.62 + (b - al) * 3.2, 0., 1.); vec3 bl = mix(vec3(.60, .66, .75), vec3(1.12, 1.1, 1.07), isik) + pow(c, 14.) * .35 * (1. - s * .5); k = mix(k, bl, s * smoothstep(.015, .16, d.y) * .93); }
+      if (d.y > 0.) {      // hacimli bulutlar (araclar/blender/gok.py): yatayda 360°, düşeyde 0-66°, ufka yakın sık
+        vec4 b = texture2D(bulut, vec2(atan(d.x, -d.z) * .15915494 + .5, pow(min(asin(d.y) * .86811789, 1.), .7))); k = mix(k, b.rgb * 1.12 + pow(c, 14.) * .3 * (1. - b.a * .6), b.a * smoothstep(0., .05, d.y)); }
       if (d.y < 0.) k = mix(vec3(.80, .83, .84), vec3(.36, .36, .33), smoothstep(0., .12, -d.y)); k = mix(k, vec3(dot(k, vec3(.3, .5, .2))) * vec3(1.04, 1., .95), notr); k += gunes * vec3(24., 21., 16.) * smoothstep(.99945, .9997, dot(d, g)); gl_FragColor = vec4(k, 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

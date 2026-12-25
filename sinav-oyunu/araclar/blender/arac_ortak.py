@@ -36,7 +36,7 @@ class Govde:
 class Yuz:
     """bir yönden bakış: her pikselin gövdedeki yeri (X, Y, Z), rengi, boya payı, pürüzü, metalliği ve kabartması"""
     def __init__(self, G, yon, ppm, kutu):
-        self.G, self.yon, self.ppm = G, yon, ppm; self.u0, self.u1, self.v0, self.v1 = kutu; w, h = int(round((self.u1 - self.u0) * ppm)), int(round((self.v1 - self.v0) * ppm)); self.w, self.h_ = w, h; u = self.u0 + (np.arange(w) + .5) / ppm; v = self.v0 + (np.arange(h) + .5) / ppm; U, V = np.meshgrid(u, v); D = np.full((h, w), np.nan)
+        self.G, self.yon, self.ppm = G, yon, ppm; self.u0, self.u1, self.v0, self.v1 = kutu; w, h = int(round((self.u1 - self.u0) * ppm)), int(round((self.v1 - self.v0) * ppm)); self.w, self.h_ = w, h; u = self.u0 + (np.arange(w) + .5) / ppm; v = self.v0 + (np.arange(h) + .5) / ppm; U, V = np.meshgrid(u, v); self.U0, self.V0 = U, V; D = np.full((h, w), np.nan)
         if yon == YAN:
             for i, x in enumerate(u):
                 if G.arka <= x <= G.on:
@@ -56,21 +56,21 @@ class Yuz:
     # ---- uzaklık alanları: + içeride (m). duzlem: yan (x, y), on (z, y), ust (x, z)
     _g = {}
 
-    def _oku(self, A, kut, duzlem, isaretli=False, dis=-1.):
-        a, b = {'yan': (self.X, self.Y), 'on': (self.Zs if isaretli else self.Z, self.Y), 'ust': (self.X, self.Zs if isaretli else self.Z)}[duzlem]; o = 1000.; return cv2.remap(A, ((a - kut[0]) * o - .5).astype(np.float32), ((b - kut[1]) * o - .5).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=dis)
+    def _oku(self, A, kut, o, duzlem, isaretli=False, dis=-1.):
+        a, b = {'yan': (self.X, self.Y), 'on': (self.Zs if isaretli else self.Z, self.Y), 'ust': (self.X, self.Zs if isaretli else self.Z)}[duzlem]; return cv2.remap(A, ((a - kut[0]) * o - .5).astype(np.float32), ((b - kut[1]) * o - .5).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=dis)
 
     def alan(self, P, duzlem='yan', yum=0, isaretli=False):
         P = np.array(P, float); P = yumusat(P, True) if yum else P; an = ('a', P.tobytes()); pay = .16
         if an not in Yuz._g:
-            a = P.min(0) - pay; b = P.max(0) + pay; n = np.maximum(4, ((b - a) * 1000).astype(int)); M = np.zeros((n[1], n[0]), np.uint8); cv2.fillPoly(M, [((P - a) * 1000 * 16).round().astype(np.int32)], 255, shift=4); Yuz._g[an] = ((cv2.distanceTransform(M, cv2.DIST_L2, 5) - cv2.distanceTransform(255 - M, cv2.DIST_L2, 5)) / 1000 + np.where(M > 0, -.0005, .0005)).astype(np.float32), a
-        A, a = Yuz._g[an]; return self._oku(A, a, duzlem, isaretli, -pay)
+            a = P.min(0) - pay; b = P.max(0) + pay; o = min(1000., 4200 / (b - a).max()); n = np.maximum(4, ((b - a) * o).astype(int)); M = np.zeros((n[1], n[0]), np.uint8); cv2.fillPoly(M, [((P - a) * o * 16).round().astype(np.int32)], 255, shift=4); Yuz._g[an] = ((cv2.distanceTransform(M, cv2.DIST_L2, 5) - cv2.distanceTransform(255 - M, cv2.DIST_L2, 5)) / o + np.where(M > 0, -.5, .5) / o).astype(np.float32), a, o
+        A, a, o = Yuz._g[an]; return self._oku(A, a, o, duzlem, isaretli, -pay)
 
     def cizgi(self, P, duzlem='yan', yum=0, isaretli=False):
         """çizgiye uzaklık (m), hep +"""
         P = np.array(P, float); P = yumusat(P, False) if yum else P; an = ('c', P.tobytes()); pay = .1
         if an not in Yuz._g:
-            a = P.min(0) - pay; b = P.max(0) + pay; n = np.maximum(4, ((b - a) * 1000).astype(int)); M = np.full((n[1], n[0]), 255, np.uint8); cv2.polylines(M, [((P - a) * 1000 * 16).round().astype(np.int32)], False, 0, 1, shift=4); Yuz._g[an] = (cv2.distanceTransform(M, cv2.DIST_L2, 5) / 1000).astype(np.float32), a
-        A, a = Yuz._g[an]; return self._oku(A, a, duzlem, isaretli, pay)
+            a = P.min(0) - pay; b = P.max(0) + pay; o = min(1000., 4200 / (b - a).max()); n = np.maximum(4, ((b - a) * o).astype(int)); M = np.full((n[1], n[0]), 255, np.uint8); cv2.polylines(M, [((P - a) * o * 16).round().astype(np.int32)], False, 0, 1, shift=4); Yuz._g[an] = (cv2.distanceTransform(M, cv2.DIST_L2, 5) / o).astype(np.float32), a, o
+        A, a, o = Yuz._g[an]; return self._oku(A, a, o, duzlem, isaretli, pay)
 
     def ortu(self, s):
         return np.clip(s * self.ppm + .5, 0, 1)
@@ -102,7 +102,7 @@ class Yuz:
             q = orgu('yer', [(-3, -self.v0, m0 - 1), (w * o + 3, -self.v0, m0 - 1), (w * o + 3, -self.v0, 6), (-3, -self.v0, 6)], [(3, 2, 1, 0)], boyali('yer')); boya(q, np.full((4, 3), .16))
         kamera(0, 0, w * o, h * o, uzak=30); sc = bpy.context.scene; sc.render.pixel_aspect_x = sc.render.pixel_aspect_y = 1; sc.cycles.use_denoising = True; sc.cycles.denoiser = 'OPENIMAGEDENOISE'; A = cek('a_' + ad, nx, ny, 'renk', ornek * 2)[::-1, :, :3].mean(-1) / .5; sc.cycles.use_denoising = False; A = cv2.resize(A.astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR); A = np.clip(A, 0, 1.15); koyu = A[..., None] ** (.9 if self.yon == USTT else .8); c = self.c * np.clip(koyu, 0, 1)
         z = cv2.GaussianBlur(self.k.astype(np.float32), (0, 0), max(.5, ppm * .0012)); a = -(np.roll(z, -1, 1) - np.roll(z, 1, 1)) * ppm / 2; b = -(np.roll(z, -1, 0) - np.roll(z, 1, 0)) * ppm / 2; t = np.clip(np.hypot(a, b) / 1.6, 1, None); n = np.stack([a / t, b / t, np.ones_like(a)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); n[~dl] = (0, 0, 1)
-        return yay(np.where(dl[..., None], c, 0), dl, 8), n, yay(self.b, dl, 8), yay(self.p, dl, 8), yay(self.m, dl, 8)
+        return yay(np.where(dl[..., None], c, 0), dl, 8), n, yay(self.b * np.clip(koyu[..., 0], 0, 1), dl, 8), yay(self.p, dl, 8), yay(self.m, dl, 8)      # boya: rengin beyaz boyadan gelen payı; oyunda araç rengiyle çarpılır
 
 
 def yay(a, dl, n):

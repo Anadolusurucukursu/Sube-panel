@@ -8,9 +8,14 @@ const coz = async (ad, w, h = w) => { const b = await al(ad, 'blob'), o = { prem
 export const json = ad => al(ad, 'json');
 // resmin noktaları (RGBA), n × n boyunda
 export async function piksel(ad, n) { const b = await coz(ad, n), c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0, n, n); b.close?.(); return x.getImageData(0, 0, n, n).data; }
-// veri: renk değil sayı (yüzey yönü, maske); an: eğik bakışta keskinlik; sabit: kenardan sonra tekrarlanmaz
+// veri: renk değil sayı (yüzey yönü, maske); an: eğik bakışta keskinlik; sabit: kenardan sonra tekrarlanmaz ('v': yalnız düşeyde; küçültme katmanı da olmaz)
 export async function resim(ad, { veri, an = 8, sabit, w, h } = {}) {
-  const t = kayit(new THREE.Texture(await coz(ad, w, h))); t.flipY = false; t.wrapS = t.wrapT = sabit ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.colorSpace = veri ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = an; t.needsUpdate = true; return t;
+  const t = kayit(new THREE.Texture(await coz(ad, w, h))); t.flipY = false; t.wrapS = sabit && sabit !== 'v' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.wrapT = sabit ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; if (sabit === 'v') { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } t.colorSpace = veri ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = an; t.needsUpdate = true; return t;
+}
+// dosyaları baştan, harita inerken aynı anda indirmeye başlar; çözme sırası gelince bekletmez
+export function cevreIndir(K) {
+  const v = K.zeminN ? ['', '_n'] : [''], b = ad => al(ad + '.webp', 'blob').catch(() => {}); for (const ad of [...Object.keys(BOY), 'agac_0', 'agac_1', 'agac_2', 'agac_3', 'agac_4', 'agac_5', 'agac_uzak', 'teker']) for (const e of ad === 'agac_uzak' ? ['', '_n'] : v) b(ad + e);
+  b('gok'); b('oda'); b('teker_m'); if (K.ot) b('ot'); al('agac.json', 'json').catch(() => {}); al('cephe.json', 'json').then(j => { for (let q = 0; q * j.yan * j.yan < Object.keys(j.katman).length; q++) for (const e of [...v, '_m']) b(`cephe_${q}${e}`); }).catch(() => {}); al('arac.json', 'json').then(j => { for (const ad in j) for (const e of [...v, '_m', '_l']) b(`arac_${ad}${e}`); }).catch(() => {});
 }
 // zemin dokularının yerdeki gerçek boyu (m)
 export const BOY = { asfalt: [2.2, 2.2], kaldirim: [2.4, 2.4], cim: [2.4, 2.4], toprak: [4, 4], kazi: [3, 3], bordur: [2, .34], beton: [4, 2] };
@@ -18,6 +23,6 @@ export async function cevreYukle(K, an) {
   const D = {}, is = [], ek = (ad, o, k = ad) => is.push(resim(ad + '.webp', o).then(t => { D[k] = t; }));
   for (const ad in BOY) { const n = BOY[ad], w = K.zemin, y = Math.max(2, Math.round(w * n[1] / n[0])), v = K.zeminN; ek(ad, { an, w, h: y }); if (v) ek(ad + '_n', { veri: true, an: Math.min(an, 4), w: v, h: Math.max(2, Math.round(v * n[1] / n[0])) }, ad + 'N'); }
   const y = K.yaprak < 512 ? { w: 1024 / 2, h: 256 } : {}, az = Math.min(an, 4); for (let t = 0; t < 6; t++) { ek('agac_' + t, { an: az, ...y }, 'agac' + t); if (K.zeminN) ek(`agac_${t}_n`, { veri: true, an: 2 }, `agac${t}N`); }
-  ek('agac_uzak', { an: 2, sabit: true }, 'agacUzak'); ek('agac_uzak_n', { veri: true, an: 1, sabit: true }, 'agacUzakN'); if (K.ot) ek('ot', { an: 2, sabit: true }); is.push(al('agac.json', 'json').then(j => { D.agac = j; }));
+  ek('agac_uzak', { an: 2, sabit: true }, 'agacUzak'); ek('agac_uzak_n', { veri: true, an: 1, sabit: true }, 'agacUzakN'); if (K.ot) ek('ot', { an: 2, sabit: true }); ek('gok', { an: 1, sabit: 'v', ...(K.gok ? { w: 3072 * K.gok, h: 640 * K.gok } : {}) }); is.push(al('agac.json', 'json').then(j => { D.agac = j; }));
   await Promise.all(is); return D;
 }

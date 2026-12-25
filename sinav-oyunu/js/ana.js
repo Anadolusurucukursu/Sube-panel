@@ -76,7 +76,7 @@ async function dunyaKur() {
   sahne = new THREE.Scene(); aynaKur(); ilerleme('Clio iniyor', .43); await clioYukle(K.model);      // duran araçlar da araba verisini kullanır, dünya ondan sonra kurulur
   D = new Dunya(sahne, r, H, K); await D.kur((ad, o) => ilerleme(ad, .45 + o * .5)); D.gunes.layers.enable(1); havaKur();
   ilerleme('Araçlar hazırlanıyor', .96); await Promise.all([aracYukle(K), kabinYukle(K)]);
-  F = new Filo(sahne, 60, 1, 160); F.hv = D.hv; Y = new Insanlar(sahne, F.golge, D.insanM, seviye === 'dusuk' ? .7 : 1); M?.sil.birak(); M = new ClioModel({ N: K.model, kopya: K.kopya, rtIc: ayna.ic.t.texture, rtSol: ayna.sol.t.texture, rtSag: ayna.sag.t.texture }); M.kok.traverse(o => o.layers.set(1)); M.aynaG.layers.set(KATMAN.AYNA); sahne.add(M.kok, M.golge); if (M.ayna) for (const k of ['ic', 'sol', 'sag']) M.ayna[k].userData.ad = k;
+  F = new Filo(sahne, 60, 1, 160); F.hv = D.hv; Y = new Insanlar(sahne, F.golge, D.insanM, seviye === 'dusuk' ? .7 : 1); M?.sil.birak(); M = new ClioModel({ N: K.model, kopya: K.kopya, rtIc: ayna.ic.t.texture, rtSol: ayna.sol.t.texture, rtSag: ayna.sag.t.texture }); M.kok.traverse(o => { o.layers.set(1); if (o.isMesh && !o.renderOrder && !o.material.transparent) o.renderOrder = -2; }); for (const q of M.maske) q.layers.set(KATMAN.MASKE); M.aynaG.layers.set(KATMAN.AYNA); sahne.add(M.kok, M.golge); if (M.ayna) for (const k of ['ic', 'sol', 'sag']) M.ayna[k].userData.ad = k;
   sahne.add(cizgi.m); boyut(); vitrin(); ilerleme('Hazır', 1); kapi(true); durum = 'menu';
 }
 
@@ -268,9 +268,10 @@ function aynalar(ic, ekAc) {
 function ciz() {
   // three.js kare sayacını gölge geçişinden önce artırır; sayaç burada ilerlemezse sonraki çizim yeni araç ve ağaç konumlarını atlar (titreme, siyah ağaç)
   r.info.render.frame++;
-  const ic = kamera === 'ic' && durum !== 'menu', dk = G.classList.contains('dok'), ekAc = durum !== 'menu' && (a.vites === -1 || (ic && (dk || !!S.durum.park))); D.golge.ciz(sahne, M.golge, F.golge, F.golgeN > 0, kareDt); if (durum !== 'menu' && (ic || ekAc)) aynalar(ic, ekAc); r.setRenderTarget(null); r.clear();
+  const ic = kamera === 'ic' && durum !== 'menu', dk = G.classList.contains('dok'), ekAc = durum !== 'menu' && (a.vites === -1 || (ic && (dk || !!S.durum.park))); D.golge.ciz(sahne, M.golge, F.golge, F.golgeN > 0, kareDt); if (durum !== 'menu' && (ic || ekAc)) aynalar(ic, ekAc); r.setRenderTarget(null); r.setClearColor(M.sil.cam.visible ? sahne.fog.color : '#121315'); r.clear();
   if (ic) {
-    ucCiz(() => { kam.layers.set(0); kam.near = .45; kam.far = K.uzak * 1.05; kam.updateProjectionMatrix(); r.render(sahne, kam); M.sil.kopyala(r); r.clearDepth(); kam.layers.set(1); kam.near = .025; kam.far = 12; kam.updateProjectionMatrix(); r.render(sahne, kam); }); kam.layers.set(0);
+    M.kok.updateWorldMatrix(false, true); const yakin = () => { kam.near = .025; kam.far = 12; kam.updateProjectionMatrix(); };
+    ucCiz(() => { yakin(); kam.layers.set(KATMAN.MASKE); r.render(M.ic, kam); kam.layers.set(0); kam.near = .45; kam.far = K.uzak * 1.05; kam.updateProjectionMatrix(); r.render(sahne, kam); M.sil.kopyala(r); r.clearDepth(); kam.layers.set(1); yakin(); r.render(sahne, kam); }); kam.layers.set(0);
   } else { kam.layers.set(0); kam.layers.enable(1); kam.near = .3; kam.far = K.uzak * 1.05; kam.updateProjectionMatrix(); ucCiz(() => r.render(sahne, kam)); }
   sinif(G, 'aynali', ekAc && dk); sinif(G, 'manevra', parkta()); M.aynaKip(ic || ekAc); for (const k in ek.l) ek.l[k].visible = ekAc; if (ekAc) r.render(ek.s, ek.k);
   kare++;

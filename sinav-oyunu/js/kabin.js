@@ -13,11 +13,17 @@ export async function kabinYukle(K) {
   pan.wrapS = THREE.RepeatWrapping; let t = null; if (ince) { t = kayit(new THREE.DataArrayTexture(new Uint8Array(ince.buffer), 256, 256, 4)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(K.an, 4); t.needsUpdate = true; }
   if (D?.j !== j) coz(j); D = { ...D, j, renk, yon, pm, isik, pan, ince: t };
 }
+// üçgenler sürücünün gözüne yakın olandan uzağa dizilir: arkada kalan yüzeyler derinlik sınamasında elenir, boyanmaz
+const GOZ = [-.285, 1.165, -.36];
+function sirala(I, P, bas, [mx, my, mz]) {
+  const n = I.length / 3, d = new Float32Array(n), s = new Uint32Array(n), Y = new Uint16Array(I.length); for (let t = 0; t < n; t++) { let en = 1e9; for (let k = 0; k < 3; k++) { const q = 3 * (bas + I[3 * t + k]); en = Math.min(en, Math.hypot(P[q] / 1e4 + mx - GOZ[0], P[q + 1] / 1e4 + my - GOZ[1], P[q + 2] / 1e4 + mz - GOZ[2])); } d[t] = en; s[t] = t; }
+  s.sort((a, b) => d[a] - d[b]); for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) Y[3 * t + k] = I[3 * s[t] + k]; return Y;
+}
 // köşeler: yer 0,1 mm, yön ve doku adresi tam sayı; takımların ağı kendi dönme noktasına ve eğimine göre
 function coz(j) {
   const P = new Int16Array(cozB64(j.P)), N = new Int8Array(cozB64(j.N)), U = new Uint16Array(cozB64(j.U)), ag = {};
   for (const { ad, bas, say, I } of j.grup) {
-    const g = new THREE.BufferGeometry(), al = (a, n, b) => new THREE.BufferAttribute(Float32Array.from(a.subarray(bas * n, (bas + say) * n), q => q / b), n); g.setAttribute('position', al(P, 3, 1e4)); g.setAttribute('normal', al(N, 3, 127)); g.setAttribute('uv', al(U, 2, 65535)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(cozB64(I)), 1));
+    const g = new THREE.BufferGeometry(), al = (a, n, b) => new THREE.BufferAttribute(Float32Array.from(a.subarray(bas * n, (bas + say) * n), q => q / b), n); g.setAttribute('position', al(P, 3, 1e4)); g.setAttribute('normal', al(N, 3, 127)); g.setAttribute('uv', al(U, 2, 65535)); g.setIndex(new THREE.BufferAttribute(sirala(new Uint16Array(cozB64(I)), P, bas, ad === 'sabit' ? [0, 0, 0] : j.merkez[ad]), 1));
     const [rz, ry] = j.takim[ad] || [0, 0]; if (ry) g.rotateY(-ry); if (rz) g.rotateZ(-rz); ag[ad] = g;
   }
   D = { ag };
@@ -33,23 +39,21 @@ uniform mediump sampler2DArray kabI;
 void main() {`;
 const YON = `#include <normal_fragment_maps>
 #ifndef KABIN_SADE
-{ float kt = floor(kbM.r * 4. + .5); vec3 q = vKl * 23., dx = dFdx(q), dy = dFdy(q);      // yakından görünen doku: 1 plastik, 2 deri, 3 kumaş, 4 keçe
-  if (kt > .5) { vec3 a = abs(vKn), d; mat3 M;
-    if (a.x > a.y && a.x > a.z) { d = textureGrad(kabI, vec3(q.zy, kt - 1.), dx.zy, dy.zy).rgb; M = mat3(0., 0., 1., 0., 1., 0., 0., 0., 0.); }
-    else if (a.y > a.z) { d = textureGrad(kabI, vec3(q.xz, kt - 1.), dx.xz, dy.xz).rgb; M = mat3(1., 0., 0., 0., 0., 1., 0., 0., 0.); }
-    else { d = textureGrad(kabI, vec3(q.xy, kt - 1.), dx.xy, dy.xy).rgb; M = mat3(1., 0., 0., 0., 1., 0., 0., 0., 0.); }
-    normal = normalize(normal + normalMatrix * (M * vec3(d.xy * 2. - 1., 0.)) * .85); diffuseColor.rgb *= d.b * 2.; } }
+{ float kt = floor(kbM.r * 4. + .5); vec3 q = vKl * 23., a = abs(vKn); bool kx = a.x > a.y && a.x > a.z, ky = !kx && a.y > a.z;      // yakından görünen doku: 1 plastik, 2 deri, 3 kumaş, 4 keçe
+  vec3 d = texture(kabI, vec3(kx ? q.zy : ky ? q.xz : q.xy, max(0., kt - 1.))).rgb; vec2 e = d.xy * 2. - 1.;      // eksenin değiştiği çizgide doku ortalamasına, yani düz yüzeye iner
+  if (kt > .5) { normal = normalize(normal + normalMatrix * (kx ? vec3(0., e.y, e.x) : ky ? vec3(e.x, 0., e.y) : vec3(e, 0.)) * .85); diffuseColor.rgb *= d.b * 2.; } }
 #endif
 vec3 kN = (nonPerturbedNormal * mat3(viewMatrix)) * kabM, kE = texture2D(kabL, vMapUv).rgb; kE = mix(vec3(kE.g), kE, .5);
 #ifdef KABIN_DONEN
 kE = kE.r * pow(max(vec3(1e-4), 2. * (kabC[0] + kabC[1] * kN.x + kabC[2] * kN.y + kabC[3] * kN.z)), vec3(.68));
 #endif
-diffuseColor.rgb += .017 * smoothstep(.25, .55, roughnessFactor); if (havaV[0].x > .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.15), .3);      // karanlığa alışan göz koyu yüzeyleri de seçer
-float kH = kE.g; kE *= mix(2.15, 1.7, havaV[0].x) * (1. + 2.6 * exp(-8. * kH));
+diffuseColor.rgb += mix(.027, .017, havaV[0].x) * smoothstep(.25, .55, roughnessFactor); if (havaV[0].x > .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.15), .3);      // karanlığa alışan göz koyu yüzeyleri de seçer
+float kH = kE.g; kE *= mix(2.3, 1.7, havaV[0].x) * (1. + mix(5.2, 2.6, havaV[0].x) * exp(-7. * kH));
 kE *= clamp(1. + 1.2 * dot(normal - nonPerturbedNormal, (viewMatrix * vec4(kabM[1] * .8 + kabM[0] * .4, 0.)).xyz), .4, 1.6);`;
 const CEVRE = `
 #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
-{ vec3 kS = getIBLIrradiance(normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)); kS = mix(vec3(dot(kS, vec3(.3, .59, .11))), kS, .36 * smoothstep(.08, .7, kH) * (1. - .8 * havaV[0].x)); vec3 kc = (reflect(-geometryViewDir, geometryNormal) * mat3(viewMatrix)) * kabM; iblIrradiance += kE * kS;
+{ vec3 kS = PI * envMapIntensity * (havaV[0].x > .5 ? havaV[0].y > .5 ? vec3(.0805, .0583, .0383) : vec3(.0705, .0509, .0348) : havaV[0].y > .5 ? vec3(.2701, .3044, .3466) : vec3(.3218, .3506, .4255));      // tepeden gelen gök ışığı: gece, yağmur ve açık hava için ölçülmüş sabit
+  kS = mix(vec3(dot(kS, vec3(.3, .59, .11))), kS, .36 * smoothstep(.08, .7, kH) * (1. - .8 * havaV[0].x)); vec3 kc = (reflect(-geometryViewDir, geometryNormal) * mat3(viewMatrix)) * kabM; iblIrradiance += kE * kS;
   vec3 kq = (sign(kc) * vec3(1.18, .57, .74) - (vKb - vec3(-.32, .85, 0.))) / (kc + sign(kc) * 1e-4), kd = normalize(vKb + kc * max(0., min(kq.x, min(kq.y, kq.z))) - kabO);
   vec4 kp = textureLod(kabP, vec2(atan(kd.z, kd.x) * .15915494 + .5, asin(clamp(kd.y, -1., 1.)) * .31830989 + .5), material.roughness * 6.5);      // yansıyan yönde pencere mi var, döşeme mi
   radiance += kp.g * getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) + pow(kp.r, 1.6) * kS * .5; }
@@ -57,6 +61,8 @@ if (havaV[0].x > .5) { vec3 hp = cameraPosition - vViewPosition * mat3(viewMatri
 if (kabG * havaV[0].x > 0.) { vec3 l = vec3(.55, .885, -.36) - vKb, m = vec3(.47, .9, 0.) - vKb; float a = dot(l, l), b = dot(m, m); l *= inversesqrt(a); m *= inversesqrt(b);
   iblIrradiance += kabG * (vec3(.075, .083, .096) * max(0., l.x) * max(0., dot(kN, l)) / (a + .02) + vec3(.034, .044, .06) * max(0., m.x) * max(0., dot(kN, m)) / (b + .02)); }
 #endif`;
+// içeriden bakarken dünyadan önce çizilir: kabinin örttüğü pikselleri en yakın derinlikle kapatır, dünya orada hiç boyanmaz
+function maskeM() { const m = new THREE.MeshBasicMaterial({ colorWrite: false }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <fog_vertex>', 'gl_Position.z = -.99999 * gl_Position.w;'); }; return m; }
 function malzeme(donen) {
   const m = new THREE.MeshStandardMaterial({ map: D.renk, normalMap: D.yon, roughnessMap: D.pm, roughness: 1, metalness: 1 }); if (donen) m.defines.KABIN_DONEN = ''; if (!D.ince) m.defines.KABIN_SADE = '';
   const dokular = { kabL: { value: D.isik }, kabP: { value: D.pan }, kabI: { value: D.ince } };
@@ -72,10 +78,10 @@ function malzeme(donen) {
 function elipsG(a, b, k, n = 48) { const s = new THREE.Shape(), f = q => Math.sign(q) * Math.abs(q) ** (2 / k); for (let i = 0; i < n; i++) { const t = i / n * 2 * Math.PI; s[i ? 'lineTo' : 'moveTo'](a * f(Math.cos(t)), b * f(Math.sin(t))); } const g = new THREE.ShapeGeometry(s), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / a * .5 + .5, p.getY(i) / b * .5 + .5); return g; }
 
 export function kabin(G, K) {
-  const I = new THREE.Group(), T = {}, { j, ag } = D, m = malzeme(false), md = malzeme(true), r = rs(3); G.add(I); j.isikD.forEach((q, i) => KU.kabC.value[i].fromArray(q)); KU.kabO.value.fromArray(j.pan);
-  const bagla = () => { KU.kabM.value.setFromMatrix4(I.matrixWorld); KU.kabY.value.setFromMatrixPosition(I.matrixWorld); }, koy = (ad, ust, mz = m) => { const q = new THREE.Mesh(ag[ad], mz); q.receiveShadow = true; q.onBeforeRender = bagla; ust.add(q); };
+  const I = new THREE.Group(), T = { maske: [] }, mm = maskeM(), { j, ag } = D, m = malzeme(false), md = malzeme(true), r = rs(3); G.add(I); j.isikD.forEach((q, i) => KU.kabC.value[i].fromArray(q)); KU.kabO.value.fromArray(j.pan);
+  const bagla = () => { KU.kabM.value.setFromMatrix4(I.matrixWorld); KU.kabY.value.setFromMatrixPosition(I.matrixWorld); }, koy = (ad, ust, mz = m) => { const q = new THREE.Mesh(ag[ad], mz), k = new THREE.Mesh(ag[ad], mm); q.receiveShadow = true; q.onBeforeRender = bagla; ust.add(q, k); T.maske.push(k); return q; };
   const yer = ad => { const g = new THREE.Group(), [rz, ry] = j.takim[ad]; g.position.fromArray(j.merkez[ad]); g.rotation.set(0, ry, rz, 'YZX'); I.add(g); return g; }, ekran = (w, h, x, ust, map) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, toneMapped: false })); q.rotation.y = -Math.PI / 2; q.position.set(...x); ust.add(q); return q; };
-  koy('sabit', I); const dy = yer('dir'); T.dir = new THREE.Group(); T.kolSin = new THREE.Group(); dy.add(T.dir, T.kolSin); koy('dir', T.dir, md); koy('kol', T.kolSin); for (const k of ['vit', 'elf']) koy(k, T[k] = yer(k)); koy('ayna', T.aynaIc = yer('ayna')); T.isik = KU.kabG;
+  koy('sabit', I); const dy = yer('dir'); T.dir = new THREE.Group(); T.kolSin = new THREE.Group(); dy.add(T.dir, T.kolSin); koy('dir', T.dir, md).renderOrder = -3; koy('kol', T.kolSin); for (const k of ['vit', 'elf']) koy(k, T[k] = yer(k)); koy('ayna', T.aynaIc = yer('ayna')); T.isik = KU.kabG;
 
   /* gösterge kümesi, tabletteki harita, dikiz aynasının camı */
   { const g = new THREE.Group(), [c, x] = tuval(640, 270); g.position.set(.574, .884, -.36); g.rotation.z = -.3; I.add(g); T.gc = x; T.gt = doku(c, { clamp: true, an: 4 }); ekran(.318, .134, [0, 0, 0], g, T.gt); }

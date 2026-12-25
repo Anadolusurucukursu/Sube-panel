@@ -4,7 +4,7 @@
 // bu yüzden duran bir gölgenin kenarı kare kare oynamaz. Okurken örnekler pikselin yerdeki izine yayılır; uzaktaki ince gölgeler de kırpışmaz.
 import * as THREE from '../vendor/three.module.min.js';
 import { HV } from './hava.js';
-export const KATMAN = { INCE: 2, KALIN: 3, KENDI: 4, TRAFIK: 5, AYNA: 6 };      // gölge düşürenler: ince (yalnız yakın harita), kalın (uzak harita), kendi aracımız, trafik; ayna: dikiz aynalarında görünen sade dünya
+export const KATMAN = { INCE: 2, KALIN: 3, KENDI: 4, TRAFIK: 5, AYNA: 6, MASKE: 7 };      // gölge düşürenler: ince (yalnız yakın harita), kalın (uzak harita), kendi aracımız, trafik; ayna: dikiz aynalarında görünen sade dünya; maske: kabinin dünyayı örten yüzü
 const V4 = THREE.Vector4, DIZI = {
   4: [[-.25, -.75], [.75, -.25], [-.75, .25], [.25, .75]], 6: [[.167, -.833], [-.833, -.5], [.5, -.167], [-.5, .167], [.833, .5], [-.167, .833]],
   9: [4, 7, 1, 5, 0, 8, 3, 6, 2].map((k, i) => [(2 * k + 1) / 9 - 1, (2 * i + 1) / 9 - 1]),

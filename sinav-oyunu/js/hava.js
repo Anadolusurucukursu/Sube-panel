@@ -171,7 +171,7 @@ export class Hava {
   }
   // karenin başı. a: kendi aracımız, M: modeli, kam: kamera
   basla(a, M, kam) {
-    if (!this.acik) return; const m = M.govde.matrixWorld, e = m.elements, v = this.v; this.k.copy(kam.position); this.isik.basla(); this.havuz.n = 0; this.G.length = 0; this.yn = 0; { const q = kam.matrixWorld.elements, l = Math.hypot(q[8], q[10]) || 1; this.kx = -q[8] / l; this.kz = -q[10] / l; } this.a = a; const far = a.far ? 1 : 0, fren = M.isikU.value.x, geri = M.isikU.value.w; M.farU.value = far;
+    const far = M.farU.value = a.far ? 1 : 0; if (!this.acik) return; const m = M.govde.matrixWorld, e = m.elements, v = this.v; this.k.copy(kam.position); this.isik.basla(); this.havuz.n = 0; this.G.length = 0; this.yn = 0; { const q = kam.matrixWorld.elements, l = Math.hypot(q[8], q[10]) || 1; this.kx = -q[8] / l; this.kz = -q[10] / l; } this.a = a; const fren = M.isikU.value.x, geri = M.isikU.value.w;
     HV[3].x = e[0]; HV[3].y = e[1]; HV[3].z = e[2]; HV[4].x = e[8]; HV[4].y = e[9]; HV[4].z = e[10]; this.ix = e[0]; this.iz = e[2];
     v.set(1.84, .7, 0).applyMatrix4(m); HV[2].set(v.x, v.y, v.z, this.gece && far ? 4600 : 0); this.fx = v.x; this.fz = v.z; v.set(-2.05, .85, 0).applyMatrix4(m); HV[5].set(v.x, v.y, v.z, this.gece && (far || fren || geri) ? 1 : 0); HV[6].x = far * .12 + fren * 2.2 + geri * 6; HV[6].y = far * .006 + fren * .12 + geri * 5.7; HV[6].z = far * .003 + fren * .06 + geri * 5.1;
     const nok = (x, y, z, on, r, g, b, w) => { v.set(x, y, z).applyMatrix4(m); this.#kaynak(v.x, v.y, v.z, on * e[0], on * e[2], r, g, b, w); }, si = M.isikU.value;

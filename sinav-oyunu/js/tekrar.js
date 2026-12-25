@@ -3,7 +3,7 @@ import { Araba } from './fizik.js';
 const ARA = .05, ONCE = 10, SONRA = 2.4, $ = q => document.querySelector(q), kis = (v, a, b) => v < a ? a : v > b ? b : v, acf = a => Math.atan2(Math.sin(a), Math.cos(a)), kar = (a, b, f) => a + (b - a) * f;
 // araç: ara değeri hesaplanan sayılar (ilk açı th) ve olduğu gibi alınan durumlar
 const SAYI = ['th', 'x', 'y', 'gy', 'yr', 'yp', 'gr', 'gp', 'dir', 'tekerDonus', 'we', 'gaz', 'fren', 'kavrama', 'vx', 'vy', 'ax', 'ay'], AYRIK = ['motor', 'lam', 'sinyal', 'dortlu', 'vites', 'kod', 'otomatik', 'elfreni', 'kemer', 'kontak', 'mars', 'abs', 'ust', 'far', 'silecek', 'egitmen'];
-const TRAFIK = ['th', 'x', 'y', 'v', 'don', 'no', 'tip', 'renk', 'a', 'b', 'fren', 'sin', 'ozel'], YAYA = ['th', 'x', 'y', 'h', 'yur', 'hv', 'bas', 't', 'faz', 'no', 'tur', 'boy'];      // ilk beşi ve sekizi ara değerle
+const TRAFIK = ['th', 'x', 'y', 'v', 'don', 'no', 'tip', 'renk', 'a', 'b', 'fren', 'sin'], YAYA = ['th', 'x', 'y', 'h', 'yur', 'hv', 'bas', 't', 'faz', 'no', 'tur', 'boy'];      // ilk beşi ve sekizi ara değerle
 
 export class Kayitci {
   constructor() { this.temizle(); }

@@ -91,7 +91,7 @@ export class Sinav {
     // şerit değiştirme
     if (this.ciftYon() || kay || this.#donuste(30) || this.durum.park) { this.serit = null; return; }
     const e = this.H.seritEni(this.s), u = this.o - this.H.orta(this.s), i = [-e, 0, e].findIndex(c => Math.abs(u - c) < e * .26); if (i < 0) return;
-    if (this.serit != null && i !== this.serit && v > 4) { const y = i > this.serit ? 1 : -1; if (!this.sinyalVar(y, 6) && !this.cikis) this.hata('Sinyal vermeden şerit değiştirdin', 5, 'serit', 6); } this.serit = i;
+    if (this.serit != null && i !== this.serit && v > 4) { const y = i > this.serit ? 1 : -1; if (!this.sinyalVar(y, 6) && !this.cikis && !this.trafik?.amb?.yakin) this.hata('Sinyal vermeden şerit değiştirdin', 5, 'serit', 6); } this.serit = i;
   }
   #donuste(p) { return this.donus.some(d => this.s > d.s - p * (d.gobek ? .6 : 1) && this.s < d.son + p); }
   #donusler() {

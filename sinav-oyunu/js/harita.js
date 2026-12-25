@@ -103,5 +103,5 @@ export class Harita {
     return S;
   }
 }
-// yarım uzunluk, yarım genişlik: 0 Clio, 1 sedan, 2 kombi/van, 3 kamyon, 4 minibüs, 5 taksi, 6 otobüs
-export const BOYUT = [[2.03, .87], [2.28, .89], [2.2, .91], [3.9, 1.15], [3.0, 1.02], [2.28, .89], [5.4, 1.25]];
+// yarım uzunluk, yarım genişlik: 0 Clio, 1 sedan, 2 kombi/van, 3 kamyon, 4 minibüs, 5 taksi, 6 otobüs, 7 ambulans
+export const BOYUT = [[2.03, .87], [2.28, .89], [2.2, .91], [3.9, 1.15], [3.0, 1.02], [2.28, .89], [5.4, 1.25], [3.0, 1.02]];

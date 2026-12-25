@@ -4,10 +4,11 @@ const kis = (v, a, b) => v < a ? a : v > b ? b : v, KAYIT = 'sinav-oyunu-takim',
 export const TURLAR = [270, 540, 900, 1080];
 // kol: çekili ya da takılı kaldıkça açık sayılabilen işler (el freni kolu, kemer tokası); tut: yalnız basılıyken çalışan işler
 export const ISLER = [
-  { id: 'dir', ad: 'Direksiyon', tur: 'dir' }, { id: 'gaz', ad: 'Gaz', tur: 'pedal' }, { id: 'fren', ad: 'Fren', tur: 'pedal' }, { id: 'kav', ad: 'Debriyaj', tur: 'pedal' },
+  { id: 'dir', ad: 'Direksiyon', tur: 'dir' }, { id: 'gaz', ad: 'Gaz', tur: 'pedal' }, { id: 'fren', ad: 'Fren', tur: 'pedal' }, { id: 'kav', ad: 'Debriyaj', tur: 'pedal' }, { id: 'efren', ad: 'Eğitmen freni', tur: 'pedal' },
   { id: 'v1', ad: '1. vites', tur: 'vites' }, { id: 'v2', ad: '2. vites', tur: 'vites' }, { id: 'v3', ad: '3. vites', tur: 'vites' }, { id: 'v4', ad: '4. vites', tur: 'vites' }, { id: 'v5', ad: '5. vites', tur: 'vites' }, { id: 'vR', ad: 'Geri vites', tur: 'vites' },
   { id: 'art', ad: 'Vites artır', tur: 'is' }, { id: 'azalt', ad: 'Vites azalt', tur: 'is' }, { id: 'elf', ad: 'El freni', tur: 'is', kol: 1 }, { id: 'sol', ad: 'Sol sinyal', tur: 'is', kol: 1 }, { id: 'sag', ad: 'Sağ sinyal', tur: 'is', kol: 1 }, { id: 'kontak', ad: 'Kontak', tur: 'is', kol: 1 }, { id: 'kemer', ad: 'Emniyet kemeri', tur: 'is', kol: 1 }, { id: 'dortlu', ad: 'Dörtlü flaşör', tur: 'is', kol: 1 },
-  { id: 'korna', ad: 'Korna', tur: 'is' }, { id: 'kamera', ad: 'İçeriden / dışarıdan', tur: 'is' }, { id: 'bsol', ad: 'Sola bak', tur: 'is', tut: 1 }, { id: 'bsag', ad: 'Sağa bak', tur: 'is', tut: 1 }, { id: 'arka', ad: 'Arkaya bak', tur: 'is', tut: 1 }, { id: 'dur', ad: 'Duraklat', tur: 'is' }];
+  { id: 'korna', ad: 'Korna', tur: 'is' }, { id: 'kamera', ad: 'İçeriden / dışarıdan', tur: 'is' }, { id: 'bsol', ad: 'Sola bak', tur: 'is', tut: 1 }, { id: 'bsag', ad: 'Sağa bak', tur: 'is', tut: 1 }, { id: 'arka', ad: 'Arkaya bak', tur: 'is', tut: 1 }, { id: 'dur', ad: 'Duraklat', tur: 'is' },
+  { id: 'eon', ad: 'Eğitmen: öndeki araç dursun', tur: 'is' }, { id: 'eamb', ad: 'Eğitmen: ambulans gelsin', tur: 'is' }];
 const AD = new Map(ISLER.map(q => [q.id, q])), DIJITAL = ISLER.filter(q => q.tur === 'is' || q.tur === 'vites'), VITES = { v1: 1, v2: 2, v3: 3, v4: 4, v5: 5, vR: -1 };
 export const isAdi = id => AD.get(id)?.ad || id;
 // Direksiyonun ortadan uca oranı (u: −1 sağ, +1 sol) → oyundaki direksiyon açısı. 900 ve 1080 derecelik setlerde birebire yakındır; az dönen setlerde orta yumuşak, uç hızlıdır, böylece park manevrası yine tam kırılır
@@ -18,12 +19,12 @@ const gecerli = k => !!k && (typeof k.k === 'string' || typeof k.c === 'string' 
 export const ayni = (p, q) => !!p && !!q && (p.k || q.k ? p.k === q.k : p.c === q.c && (p.d != null ? p.d === q.d : p.h != null ? p.h === q.h && Math.abs(p.y - q.y) < .12 : p.e != null && p.e === q.e && (p.b - p.a) * (q.b - q.a) > 0));
 
 export class Takim {
-  constructor(oku = () => navigator.getGamepads?.() || []) { this.okuyucu = oku; this.es = {}; this.tur = 900; this.tus = new Set(); this.yasak = this.vardi = this.koptu = false; this.gor = new Map(); this.M = new Map(); this.acik = {}; this.yeni = new Set(); this.biten = new Set(); this.u = this.us = this.uv = 0; this.v = { aci: null, gaz: 0, fren: 0, kav: 0, vites: null }; this.yukle(); }
+  constructor(oku = () => navigator.getGamepads?.() || []) { this.okuyucu = oku; this.es = {}; this.tur = 900; this.tus = new Set(); this.yasak = this.vardi = this.koptu = false; this.gor = new Map(); this.M = new Map(); this.acik = {}; this.yeni = new Set(); this.biten = new Set(); this.u = this.us = this.uv = 0; this.v = { aci: null, gaz: 0, fren: 0, kav: 0, efren: 0, vites: null }; this.yukle(); }
   yukle() {
     try { const k = JSON.parse(globalThis.localStorage?.getItem(KAYIT) || 'null'); if (!k?.es) return; for (const q of ISLER) { const e = k.es[q.id]; if (q.tur === 'dir' ? e && typeof e.c === 'string' && [e.i, e.sol, e.orta, e.sag].every(sayi) && (e.sol - e.orta) * (e.sag - e.orta) < 0 : gecerli(e)) this.es[q.id] = e; } if (TURLAR.includes(k.tur)) this.tur = k.tur; } catch { /* kayıt yok ya da bozuk */ }
   }
   kaydet() { try { globalThis.localStorage?.setItem(KAYIT, JSON.stringify({ es: this.es, tur: this.tur })); } catch { /* depolama kapalı olabilir */ } }
-  sil() { this.es = {}; this.tur = 900; this.acik = {}; this.vardi = this.koptu = false; this.v = { aci: null, gaz: 0, fren: 0, kav: 0, vites: null }; this.kaydet(); }
+  sil() { this.es = {}; this.tur = 900; this.acik = {}; this.vardi = this.koptu = false; this.v = { aci: null, gaz: 0, fren: 0, kav: 0, efren: 0, vites: null }; this.kaydet(); }
   get dolu() { return Object.keys(this.es).length > 0; }
   get kolVites() { return Object.keys(VITES).some(k => this.es[k]); }
   get sirali() { return !!(this.es.art || this.es.azalt); }
@@ -50,7 +51,7 @@ export class Takim {
   al(dt = 1 / 60) {
     this.tara(); const E = this.es, V = this.v, u = this.oran(); this.yeni.clear(); this.biten.clear(); if (this.vardi && u == null) this.koptu = true; this.vardi = u != null;
     if (u == null) V.aci = null; else { V.aci = egri(this.#duzelt(u, dt), this.tur); }
-    for (const q of ['gaz', 'fren', 'kav']) V[q] = kis(((this.deger(E[q]) || 0) - .04) / .92, 0, 1);
+    for (const q of ['gaz', 'fren', 'kav', 'efren']) V[q] = kis(((this.deger(E[q]) || 0) - .04) / .92, 0, 1);
     for (const { id } of DIJITAL) if (E[id]) { const o = !!this.acik[id], n = (this.deger(E[id]) || 0) > (o ? .35 : .55); if (n && !o) this.yeni.add(id); if (!n && o) this.biten.add(id); this.acik[id] = n; } else this.acik[id] = false;
     V.vites = null; if (this.kolVites) { V.vites = 0; for (const k in VITES) if (this.acik[k]) V.vites = VITES[k]; } return this;
   }

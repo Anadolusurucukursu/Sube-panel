@@ -147,7 +147,7 @@ def cevir(P, n=32, eksen='x', dis=0):
 
 def boru(yol, r, n=12, kapali=False, kes=None, yukari=(0, 1, 0)):
     """yol boyunca kesit gezdirir. r: sayı ya da (yol boyu 0-1 → yarıçap); kes: n×2 birim kesit"""
-    Y = np.asarray(yol, float); m = len(Y); T = birim(np.roll(Y, -1, 0) - np.roll(Y, 1, 0)) if kapali else birim(np.gradient(Y, axis=0)); u = np.asarray(yukari, float); A = np.zeros_like(Y); a = birim(np.cross(T[0], u))
+    Y = np.asarray(yol, float); m = len(Y); T = birim(np.roll(Y, -1, 0) - np.roll(Y, 1, 0)) if kapali else birim(np.gradient(Y, axis=0)); u = np.asarray(yukari, float); u = np.array([1., 0, 0]) if abs(T[0] @ u) > .999 else u; A = np.zeros_like(Y); a = birim(np.cross(T[0], u))
     for i in range(m):
         a = birim(a - T[i] * (a @ T[i])); A[i] = a
     if kapali:                                                # dönüklüğü yola eşit dağıt
@@ -305,12 +305,12 @@ class Kabin:
         """atlas açılımıyla tek ağ (Blender)"""
         n = len(self.P); m = bpy.data.meshes.new('kabin'); m.from_pydata(B(self.P.reshape(-1, 3)).tolist(), [], np.arange(3 * n).reshape(-1, 3).tolist()); m.uv_layers.new(name='u').data.foreach_set('uv', self.UV.reshape(-1).astype(np.float32)); m.shade_smooth(); m.normals_split_custom_set(birim(B(self.Nr.reshape(-1, 3))).tolist()); o = bpy.data.objects.new('kabin', m); bpy.context.scene.collection.objects.link(o); return o
 
-    def aktar(self, yol, merkez):
-        """merkez: hareketli takımların dönme noktası (köşeler ona göre yazılır)"""
+    def aktar(self, yol, merkez, olcek=1e4):
+        """merkez: hareketli takımların dönme noktası (köşeler ona göre yazılır); olcek: bir metre kaç birim"""
         G = []; P = []; Nn = []; U = []; bas = 0
         for gi, g in enumerate(self.gruplar):
-            s = self.grup == gi; p = self.P[s].reshape(-1, 3) - np.asarray(merkez.get(g, (0, 0, 0)), float); nr = birim(self.Nr[s].reshape(-1, 3)); u = self.UV[s].reshape(-1, 2); A = np.column_stack([np.round(p * 1e4), np.round(nr * 127), np.round(u * 65535)]).astype(np.int64); _, ilk, ters = np.unique(A, axis=0, return_index=True, return_inverse=True); sira = np.argsort(ilk); yer = np.empty_like(sira); yer[sira] = np.arange(len(sira)); A = A[ilk[sira]]; I = yer[ters.reshape(-1)]; I = sirala(I, len(A)); ye = np.full(len(A), -1); _, q = np.unique(I, return_index=True); q = I[np.sort(q)]; ye[q] = np.arange(len(q)); A = A[q]; I = ye[I]; P.append(A[:, :3]); Nn.append(A[:, 3:6]); U.append(A[:, 6:]); G.append(dict(ad=g, bas=bas, say=len(A), I=b64(np.asarray(I, np.uint16)), uc=len(I) // 3)); assert len(A) < 65536; bas += len(A)
-        P, Nn, U = (np.concatenate(q) for q in (P, Nn, U)); assert abs(P).max() < 32768; j = dict(sik=round(self.sik, 1), merkez={k: [round(float(q), 5) for q in v] for k, v in merkez.items()}, P=b64(P.astype(np.int16)), N=b64(Nn.astype(np.int8)), U=b64(np.minimum(U, 65535).astype(np.uint16)), grup=G); return j, len(P)
+            s = self.grup == gi; p = self.P[s].reshape(-1, 3) - np.asarray(merkez.get(g, (0, 0, 0)), float); nr = birim(self.Nr[s].reshape(-1, 3)); u = self.UV[s].reshape(-1, 2); A = np.column_stack([np.round(p * olcek), np.round(nr * 127), np.round(u * 65535)]).astype(np.int64); _, ilk, ters = np.unique(A, axis=0, return_index=True, return_inverse=True); sira = np.argsort(ilk); yer = np.empty_like(sira); yer[sira] = np.arange(len(sira)); A = A[ilk[sira]]; I = yer[ters.reshape(-1)]; I = sirala(I, len(A)); ye = np.full(len(A), -1); _, q = np.unique(I, return_index=True); q = I[np.sort(q)]; ye[q] = np.arange(len(q)); A = A[q]; I = ye[I]; P.append(A[:, :3]); Nn.append(A[:, 3:6]); U.append(A[:, 6:]); G.append(dict(ad=g, bas=bas, say=len(A), I=b64(np.asarray(I, np.uint16)), uc=len(I) // 3)); assert len(A) < 65536; bas += len(A)
+        P, Nn, U = (np.concatenate(q) for q in (P, Nn, U)); assert abs(P).max() < 32768; j = dict(sik=round(self.sik, 1), olcek=olcek, merkez={k: [round(float(q), 5) for q in v] for k, v in merkez.items()}, P=b64(P.astype(np.int16)), N=b64(Nn.astype(np.int8)), U=b64(np.minimum(U, 65535).astype(np.uint16)), grup=G); return j, len(P)
 
 
 def b64(a):
@@ -389,7 +389,10 @@ en_az = lambda *a: functools.reduce(np.minimum, a); en_cok = lambda *a: functool
 @functools.lru_cache(None)
 def _harf(metin, kalin):
     from PIL import Image, ImageDraw, ImageFont
-    f = ImageFont.truetype(os.path.join(KOK, 'yazi', kalin), 96); w = int(f.getlength(metin)) + 40; im = Image.new('L', (w, 140)); ImageDraw.Draw(im).text((20, 16), metin, 255, f); a = np.asarray(im) > 127; y, x = np.nonzero(a); a = np.pad(a[y.min():y.max() + 1, x.min():x.max() + 1], 12); return (distance_transform_edt(a) - distance_transform_edt(~a)).astype(np.float32), a.shape[0] - 24, a.shape[1] - 24
+    F = [ImageFont.truetype(os.path.join(KOK, 'yazi', q), 96) for q in (kalin, kalin.replace('latin-ext', 'latin').replace('latin', 'latin-ext'))]; sec = lambda c: F[c in 'ĞğİŞş']; im = Image.new('L', (int(sum(sec(c).getlength(c) for c in metin)) + 40, 140)); q = 20.
+    for c in metin:
+        ImageDraw.Draw(im).text((q, 16), c, 255, sec(c)); q += sec(c).getlength(c)
+    a = np.asarray(im) > 127; y, x = np.nonzero(a); a = np.pad(a[y.min():y.max() + 1, x.min():x.max() + 1], 12); return (distance_transform_edt(a) - distance_transform_edt(~a)).astype(np.float32), a.shape[0] - 24, a.shape[1] - 24
 
 
 def Yazi(x, y, metin, cx, cy, h, kalin=None):

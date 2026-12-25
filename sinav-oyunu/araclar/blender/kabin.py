@@ -239,7 +239,7 @@ def direksiyon():
         q = min(abs((t - 2.42 + PI) % (2 * PI) - PI), abs((t - .72 + PI) % (2 * PI) - PI)); b = math.exp(-(q / .16) ** 2); f = np.linspace(0, 2 * PI, m, endpoint=False) + PI; ra = .0148 + .0042 * b * np.maximum(0, -np.cos(f)) + .0006 * np.cos(f); ax = .0168 + .0010 * b; r = R + ra * np.cos(f); V.append(np.column_stack([-ax * np.sin(f), r * np.sin(t), r * np.cos(t)]))
     a = izg(np.array(V), kapali_u=True, kapali_v=True); D('simit', a, kat=1.15, aci=80)
     P = [(-.080, .046), (-.045, .053), (0, .056), (.045, .053), (.080, .046), (.0885, .022), (.081, -.018), (.060, -.052), (.030, -.070), (0, -.075), (-.030, -.070), (-.060, -.052), (-.081, -.018), (-.0885, .022)]; D('gobek', yastik(P, .034, .011, .010, x=.012), kat=1.7, aci=60); D('koyu', yastik([(a * 1.03, b * 1.03) for a, b in P], .022, .003, 0, x=.034))
-    am = [(0, .0262), (.0188, 0), (0, -.0262), (-.0188, 0)]; ic = [(0, .0128), (.0092, 0), (0, -.0128), (-.0092, 0)]; D('krom', prizma(am, .005, .0014, 2, delik=ic).git(-.0365), kat=1.4)
+    am = [(0, .0262), (.0188, 0), (0, -.0262), (-.0188, 0)]; ic = [(0, .0128), (.0092, 0), (0, -.0128), (-.0092, 0)]; D('krom', prizma(am, .005, .0014, 2).git(-.0365), kat=1.4); D('siyah', prizma(ic, .0014, .0004, 1).git(-.0391), kat=2)
     for s in (1, -1):
         f = lambda P: [(s * a, b) for a, b in P]; D('koyu', prizma(f([(.060, .034), (.110, .026), (.176, .024), (.178, -.030), (.120, -.036), (.062, -.044)]), .020, .005, 3).git(.004)); D('siyah', prizma(f([(.082, .021), (.120, .0185), (.158, .0185), (.158, -.0205), (.120, -.0245), (.080, -.0275)]), .008, .0030, 3).git(-.0035), kat=1.3)
         D('saten', prizma(f([(.0800, -.0290), (.120, -.0262), (.168, -.0222), (.168, -.0275), (.120, -.0318), (.0785, -.0345)]), .008, .0018, 2).git(-.0040))
@@ -465,7 +465,7 @@ def boya():
     # torpido: buğu çözücü ızgarası, torpido gözü, üst yastığın dikişi, diz paneli
     b = A('torpido'); s = Kutu(b.x, b.z, .866, -.53, .892, .53, .006); s = np.where(b.ny > .5, s, -1); b.sur(s, '#08080a', .95, yuk=-.004, pah=.003, tane=0); b.sur(np.where(s > .0015, .0022 - np.abs((b.z / .0125) % 1 - .5) * .0125, -1), '#232426', .7, yuk=.003, pah=.002)
     on = b.x < .58; s = np.where(on, Kutu(b.z, b.y, .166, .556, .602, .790, .018), -U); b.oluk(np.where(np.abs(s) < .02, s, U), .0013, .0024, .22); b.oluk(np.where(on & (b.z > .13), b.y - .8175, U), .0010, .0014, .4); s = np.where(on, Kutu(b.z, b.y, -.612, .560, -.168, .772, .02), -U); b.oluk(np.where(np.abs(s) < .02, s, U), .0011, .0018, .3)
-    b.dikis(np.where((b.y > .93) & (np.abs(b.z - KD) > .215) & (b.x < .56), b.y - .9515, U), b.z, '#75797d'); b.oluk(np.where((np.abs(b.z - KD) > .215) & (b.x < .56), b.y - .9465, U), .0009, .0011, .5); b.sur(np.where(on, Yazi(b.z, b.y, 'AIRBAG', .515, .932, .0075), -1), '#54575a', .6)
+    b.sur(np.where(on, Yazi(b.z, b.y, 'AIRBAG', .515, .932, .0075), -1), '#54575a', .6)
     b = A('siper'); b.carp(kis(1 - 1.6 * (b.x - .50), .55, 1))                            # iç yüzü derinde matlaşır
     # tablet düğmeleri ve klima
     b = A('tus'); X, Y, Z = pano(b, -.15, (.476, .872, 0)); ic_ = (np.abs(X) < .025) & (np.abs(Z) < .13) & (np.abs(Y) < .1)

@@ -40,15 +40,15 @@ const YON = `#include <normal_fragment_maps>
     else { d = textureGrad(kabI, vec3(q.xy, kt - 1.), dx.xy, dy.xy).rgb; M = mat3(1., 0., 0., 0., 1., 0., 0., 0., 0.); }
     normal = normalize(normal + normalMatrix * (M * vec3(d.xy * 2. - 1., 0.)) * .85); diffuseColor.rgb *= d.b * 2.; } }
 #endif
-vec3 kN = (nonPerturbedNormal * mat3(viewMatrix)) * kabM, kE = texture2D(kabL, vMapUv).rgb;
+vec3 kN = (nonPerturbedNormal * mat3(viewMatrix)) * kabM, kE = texture2D(kabL, vMapUv).rgb; kE = mix(vec3(kE.g), kE, .5);
 #ifdef KABIN_DONEN
 kE = kE.r * pow(max(vec3(1e-4), 2. * (kabC[0] + kabC[1] * kN.x + kabC[2] * kN.y + kabC[3] * kN.z)), vec3(.68));
 #endif
-float kH = kE.g; kE *= mix(1.4, .8, havaV[0].x);
+diffuseColor.rgb += .017 * smoothstep(.25, .55, roughnessFactor); float kH = kE.g; kE *= mix(2.15, 1., havaV[0].x) * (1. + 2.6 * exp(-8. * kH));
 kE *= clamp(1. + 1.2 * dot(normal - nonPerturbedNormal, (viewMatrix * vec4(kabM[1] * .8 + kabM[0] * .4, 0.)).xyz), .4, 1.6);`;
 const CEVRE = `
 #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
-{ vec3 kS = getIBLIrradiance(normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)); kS = mix(vec3(dot(kS, vec3(.3, .59, .11))), kS, .45); vec3 kc = (reflect(-geometryViewDir, geometryNormal) * mat3(viewMatrix)) * kabM; iblIrradiance += kE * kS;
+{ vec3 kS = getIBLIrradiance(normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)); kS = mix(vec3(dot(kS, vec3(.3, .59, .11))), kS, .36 * smoothstep(.08, .7, kH)); vec3 kc = (reflect(-geometryViewDir, geometryNormal) * mat3(viewMatrix)) * kabM; iblIrradiance += kE * kS;
   vec3 kq = (sign(kc) * vec3(1.18, .57, .74) - (vKb - vec3(-.32, .85, 0.))) / (kc + sign(kc) * 1e-4), kd = normalize(vKb + kc * max(0., min(kq.x, min(kq.y, kq.z))) - kabO);
   vec4 kp = textureLod(kabP, vec2(atan(kd.z, kd.x) * .15915494 + .5, asin(clamp(kd.y, -1., 1.)) * .31830989 + .5), material.roughness * 6.5);      // yansıyan yönde pencere mi var, döşeme mi
   radiance += kp.g * getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) + pow(kp.r, 1.6) * kS * .5; }
@@ -63,7 +63,7 @@ function malzeme(donen) {
     s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vKl, vKn, vKb; uniform mat3 kabM; uniform vec3 kabY;\nvoid main() {\n vKl = position; vKn = normal; vKb = ((modelMatrix * vec4(position, 1.)).xyz - kabY) * kabM;');
     d('void main() {', PARS); d('#include <roughnessmap_fragment>', 'vec4 kbM = texture2D(roughnessMap, vRoughnessMapUv); float roughnessFactor = roughness * kbM.g;'); d('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * kbM.b;'); d('#include <normal_fragment_maps>', YON);
     d('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (kabG * havaV[0].x > 0. && vKb.y < 1.1) totalEmissiveRadiance += diffuseColor.rgb * smoothstep(.42, .6, dot(diffuseColor.rgb, vec3(.3, .55, .15))) * (1. - metalnessFactor) * kabG * .3;');
-    d('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\n{ float k = smoothstep(.05, .17, kH); reflectedLight.directDiffuse *= k; reflectedLight.directSpecular *= k; }'); d('#include <lights_fragment_maps>', CEVRE);
+    d('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\n{ float k = smoothstep(.08, .26, kH); reflectedLight.directDiffuse *= k * vec3(.95, 1., 1.09); reflectedLight.directSpecular *= k; }'); d('#include <lights_fragment_maps>', CEVRE);
   }; return m;
 }
 // üstel elips: aynanın camı
@@ -96,7 +96,7 @@ export function gostergeCiz(x, a) {
   const halka = (cx, R) => { const g = x.createLinearGradient(cx, 145 - R, cx, 145 + R); g.addColorStop(0, '#d8dde1'); g.addColorStop(.5, '#6d747a'); g.addColorStop(1, '#b7bdc2'); x.strokeStyle = g; x.lineWidth = 5; x.beginPath(); x.arc(cx, 145, R, 0, 7); x.stroke(); const h = x.createRadialGradient(cx, 145, 10, cx, 145, R); h.addColorStop(0, '#15191d'); h.addColorStop(1, '#07080a'); x.fillStyle = h; x.beginPath(); x.arc(cx, 145, R - 3, 0, 7); x.fill(); };
   halka(118, 104); halka(522, 104); const rk = on ? '#eef2f5' : '#59626a', aci = q => 2.36 + 4.71 * q; // devir saati
   for (let i = 0; i <= 30; i++) { const q = aci(i / 30), b = i % 5 === 0, c = Math.cos(q), s = Math.sin(q); x.strokeStyle = i >= 25 ? '#ff4a36' : rk; x.lineWidth = b ? 4 : 2; x.beginPath(); x.moveTo(118 + c * 97, 145 + s * 97); x.lineTo(118 + c * (b ? 82 : 89), 145 + s * (b ? 82 : 89)); x.stroke(); if (b) { x.fillStyle = rk; f(25); x.fillText(i / 5, 118 + c * 64, 145 + s * 64); } }
-  x.fillStyle = '#8b969f'; f(15, 500); x.fillText('dev/dk x1000', 118, 196); { const q = aci(kis(a.rpm / 6000, 0, 1)); x.strokeStyle = '#ff5a2a'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.moveTo(118 - Math.cos(q) * 16, 145 - Math.sin(q) * 16); x.lineTo(118 + Math.cos(q) * 80, 145 + Math.sin(q) * 80); x.stroke(); x.fillStyle = '#24292e'; x.beginPath(); x.arc(118, 145, 15, 0, 7); x.fill(); }
+  x.fillStyle = '#8b969f'; f(15, 500); x.fillText('dev/dk', 118, 200); x.fillText('x1000', 118, 217); { const q = aci(kis(a.rpm / 6000, 0, 1)); x.strokeStyle = '#ff5a2a'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.moveTo(118 - Math.cos(q) * 16, 145 - Math.sin(q) * 16); x.lineTo(118 + Math.cos(q) * 80, 145 + Math.sin(q) * 80); x.stroke(); x.fillStyle = '#24292e'; x.beginPath(); x.arc(118, 145, 15, 0, 7); x.fill(); }
   // yakıt ve sıcaklık
   for (let i = 0; i <= 8; i++) { const q = 3.6 + 2.22 * i / 8, c = Math.cos(q), s = Math.sin(q); x.strokeStyle = i < 1 ? '#ff4a36' : rk; x.lineWidth = i % 4 === 0 ? 5 : 3; x.beginPath(); x.moveTo(522 + c * 95, 145 + s * 95); x.lineTo(522 + c * 80, 145 + s * 80); x.stroke(); } x.fillStyle = rk; f(20); x.fillText('E', 464, 124); x.fillText('F', 580, 124); { const q = 3.6 + 2.22 * (on ? .72 : 0); x.strokeStyle = '#ff5a2a'; x.lineWidth = 5; x.beginPath(); x.moveTo(522, 145); x.lineTo(522 + Math.cos(q) * 74, 145 + Math.sin(q) * 74); x.stroke(); x.fillStyle = '#24292e'; x.beginPath(); x.arc(522, 145, 13, 0, 7); x.fill(); }
   if (on) { x.fillStyle = '#ffb14a'; f(46, 700); x.fillText(a.otomatik ? (a.kod === 'D' ? 'D' + a.vites : a.kod) : a.vites === -1 ? 'R' : a.vites || 'N', 522, 200); x.fillStyle = '#fff'; f(128); x.fillText(Math.round(Math.abs(a.hiz)), 320, 132); x.fillStyle = '#95a1aa'; f(25, 500); x.fillText('km/h', 320, 204); }

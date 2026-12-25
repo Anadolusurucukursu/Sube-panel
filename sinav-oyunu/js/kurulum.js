@@ -7,7 +7,7 @@ const ADIM = {
   sol: { is: 'sol', bas: 'Direksiyonu sonuna kadar sola çevir', soz: BAS }, sag: { is: 'sag', bas: 'Şimdi sonuna kadar sağa çevir', soz: BAS },
   orta: { is: 'orta', bas: 'Direksiyonu düz konuma getir', soz: 'Tam ortada bırak. İlerlemezse düğmeye bas.', ileri: 'Düz duruyor' },
   tur: { sec: TURLAR.map(t => [t, TURAD[t], t + '°']), bas: 'Direksiyon baştan sona kaç tur dönüyor?', soz: 'En soldan en sağa kadar say. Emin değilsen 2½ turu seç.' },
-  gaz: { is: 'pedal', bas: 'Gaza sonuna kadar bas, sonra bırak', soz: DOKUNMA }, fren: { is: 'pedal', bas: 'Frene sonuna kadar bas, sonra bırak', soz: DOKUNMA }, kav: { is: 'pedal', bas: 'Debriyaja sonuna kadar bas, sonra bırak', soz: DOKUNMA, atla: 'Debriyajım yok' }, efren: { is: 'pedal', bas: 'Eğitmen frenine sonuna kadar bas, sonra bırak', soz: DOKUNMA },
+  gaz: { is: 'pedal', bas: 'Gaza sonuna kadar bas, sonra bırak', soz: DOKUNMA }, fren: { is: 'pedal', bas: 'Frene sonuna kadar bas, sonra bırak', soz: DOKUNMA }, kav: { is: 'pedal', bas: 'Debriyaja sonuna kadar bas, sonra bırak', soz: DOKUNMA, atla: 'Debriyajım yok' },
   vites: { sec: [['h', '1, 2, 3, 4, 5, R', 'H düzenli kol'], ['s', 'Artır ve azalt', 'kulakçık ya da ileri geri kol'], ['yok', 'Vites kolum yok', 'otomatik vites']], bas: 'Vites kolun nasıl?', soz: 'Sette olanı seç.' },
   ...Object.fromEntries(VITES.map(v => [v, { is: 'vites', bas: v === 'vR' ? 'Geri vitese tak' : `Vitesi ${v[1]}’${{ 1: 'e', 2: 'ye', 3: 'e', 4: 'e', 5: 'e' }[v[1]]} tak`, soz: 'Önce kolu boşa al, sonra tak ve bekle.', atla: 'Bu vites yok' }])),
   art: { is: 'dugme', bas: 'Vites artırma koluna bir kez bas', soz: 'Kulakçıksa sağdaki, kolsa ileri itiş.' }, azalt: { is: 'dugme', bas: 'Vites azaltma koluna bir kez bas', soz: 'Kulakçıksa soldaki, kolsa geri çekiş.' },
@@ -34,7 +34,7 @@ export class Kurulum {
   basla(sira, tekli = null) { this.sira = [...sira]; this.tekli = tekli; this.yeniDir = null; this.git(0); }
   git(n) {
     if (n < 0) return this.bekle(); if (n >= this.sira.length) return this.#bitir(); this.no = n; const A = this.adim, E = this.T.es, D = this.yeniDir || E.dir, h = this.#hedef();
-    if (!A.is) this.O.dur(); else this.O.basla(A.is, { dir: A.is === 'sol' ? null : D, dolu: ['gaz', 'fren', 'kav', 'efren'].filter(q => q !== h && !(this.sira.includes(q) && this.sira.indexOf(q) > n)).map(q => E[q]).filter(Boolean) }); this.#yaz();
+    if (!A.is) this.O.dur(); else this.O.basla(A.is, { dir: A.is === 'sol' ? null : D, dolu: ['gaz', 'fren', 'kav'].filter(q => q !== h && !(this.sira.includes(q) && this.sira.indexOf(q) > n)).map(q => E[q]).filter(Boolean) }); this.#yaz();
   }
   #hedef() { return this.adim.hedef || this.sira[this.no]; }
   #bitir() { const t = this.tekli; this.T.kaydet(); this.sira = []; this.no = -1; this.tekli = null; this.O.dur(); this.liste(); if (!t) { this.bitti?.(); this.oldu = true; } this.#yaz(); this.oldu = false; $('#t-ileri').focus({ preventScroll: true }); }
@@ -81,7 +81,7 @@ export class Kurulum {
     yaz($('#t-alet'), L.length ? L.map(q => aletAdi(q.c)).join(', ') + ' bağlı' : T.yasak ? 'USB direksiyona izin yok' : 'Direksiyon aranıyor');
     if (this.no < 0 && this.gorunen !== L.length + (T.yasak ? 'y' : '') + T.vardi) this.#yaz();
     const u = V.aci ?? 0; $('#t-dir').style.transform = `rotate(${(-u).toFixed(1)}deg)`; yaz($('#t-aci'), V.aci == null ? '–' : Math.abs(u) < 3 ? 'düz' : `${Math.round(Math.abs(u))}° ${u > 0 ? 'sol' : 'sağ'}`); for (const q of ['gaz', 'fren', 'kav']) $('#t-' + q).style.height = V[q] * 100 + '%';
-    yaz($('#t-vites'), V.vites == null ? '–' : V.vites < 0 ? 'R' : V.vites ? String(V.vites) : 'N'); for (const [id, li] of this.satir) { const v = id === 'dir' ? Math.abs(u) > 8 : id in V && id !== 'vites' ? V[id] > .1 : T.acik[id]; if (li._v !== !!v) { li._v = !!v; li.classList.toggle('acik', !!v); } }
+    yaz($('#t-vites'), V.vites == null ? '–' : V.vites < 0 ? 'R' : V.vites ? String(V.vites) : 'N'); for (const [id, li] of this.satir) { const v = id === 'dir' ? Math.abs(u) > 8 : id === 'gaz' || id === 'fren' || id === 'kav' ? V[id] > .1 : T.acik[id]; if (li._v !== !!v) { li._v = !!v; li.classList.toggle('acik', !!v); } }
     if (r) this.#al(r);
   }
 }

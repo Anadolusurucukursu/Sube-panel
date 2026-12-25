@@ -40,14 +40,8 @@ export class Trafik {
       g.faz = (g.faz + dt) % 41; if (zorla === g.i && g.durum === 'y') g.faz = 20; const f = g.faz; g.durum = f < 20 ? 'y' : f < 23 ? 's' : f < 39 ? 'k' : 'ks';
     }
   }
-  // sireni duyan araç: 1 aynı yönde önde, 2 karşıdan geliyor (ikisi de sağa yanaşıp yavaşlar), 3 yandan geliyor (bekler)
-  yolAc(a) {
-    const A = this.amb; if (!A) return 0; const dx = a.x - A.x, dy = a.y - A.y; if (dx * dx + dy * dy > 6400) return 0; const c = Math.cos(A.th), s = Math.sin(A.th), f = dx * c + dy * s, g = Math.abs(dx * s - dy * c), k = Math.cos(a.th - A.th);
-    const y = a.yol, i = y.ara(a.s); if (k > .6) return f > -8 && f < 75 && g < 14 && !(y.dar && a.s > y.dar[0] && a.s < y.dar[1]) && !(y.ana && a.s > 1900 && a.s < 2216) && !this.bosalt(a) && !y.cik.some(([p, q]) => a.s > p - 8 && a.s < q) && !GOBEK.some(([x, z, R]) => Math.hypot(a.x - x, a.y - z) < R + 16) ? 1 : 0;      // dar yerde yanaşacak yer yok, yoluna devam eder
-    if (k < -.6) return f > -4 && f < 60 && g < 9 && y.tw[i] === '1' ? 2 : 0; return f > 2 && f < 50 && g > 5 && g < 30 && (A.x - a.x) * Math.cos(a.th) + (A.y - a.y) * Math.sin(a.th) > 0 ? 3 : 0;
-  }
   kaymaHedef(a) {                        // bulunduğu kesimde hangi şerit çizgisinde gider (iki yönlü yola girmeden önce sağa toplanır)
-    const y = a.yol, i = y.ara(a.s), sag = y.sg[i], sol = y.sl[i]; if (a.ac && a.ac < 3) return y.tw[i] === '1' ? 2.95 : sag + .9; if (y.dar && a.s > y.dar[0] && a.s < y.dar[1]) return y.dar[2]; const tek = u => y.tw[y.ara(Math.min(y.L - 1, a.s + u))] === '1'; if (tek(0) || tek(30)) return 2.1; if (tek(68)) return sag; if (y.cik.some(([p, q]) => a.s > p && a.s < q)) return sag; if (this.bosalt(a) || (y.sola && a.s > y.sola)) return sol; if (y.udonus && a.s < y.udonus + 26) return 0; if (y.ana && a.s > 1925 && a.s < 2212) return .1; return Math.max(a.serit ? sag : sol, y.enaz ? y.enaz[i] : -9);
+    const y = a.yol, i = y.ara(a.s), sag = y.sg[i], sol = y.sl[i]; if (y.dar && a.s > y.dar[0] && a.s < y.dar[1]) return y.dar[2]; const tek = u => y.tw[y.ara(Math.min(y.L - 1, a.s + u))] === '1'; if (tek(0) || tek(30)) return 2.1; if (tek(68)) return sag; if (y.cik.some(([p, q]) => a.s > p && a.s < q)) return sag; if (this.bosalt(a) || (y.sola && a.s > y.sola)) return sol; if (y.udonus && a.s < y.udonus + 26) return 0; if (y.ana && a.s > 1925 && a.s < 2212) return .1; return Math.max(a.serit ? sag : sol, y.enaz ? y.enaz[i] : -9);
   }
   bosalt(a) { const b = a.yol.bosalt; return b && a.s > b[0] && a.s < b[3] ? b : null; }   // paralel park alanının yanında mı
   dogur(a, oy) {
@@ -78,7 +72,7 @@ export class Trafik {
     const q = a.yol.nokta(a.s, 0), c = Math.cos(q.th), s = Math.sin(q.th), d = Math.sign(h - a.o), gen = Math.abs(h - a.o); let en = null;
     const bak = b => {
       const dx = b.x - q.x, dy = b.y - q.y; if (dx * dx + dy * dy > 2500 || Math.cos(b.th - q.th) < .3) return; const f = dx * c + dy * s, u = (dx * s - dy * c - a.o) * d; if (u < 1 || u > gen + a.b + b.b + .5) return;
-      const boy = a.a + b.a, hiz = Math.max(0, b.v - a.v) * 2, arka = zor && b.tip !== 7 ? boy + (b.oyuncu ? 3 + hiz : 1.5) : b.oyuncu ? 14 + Math.max(0, b.v) * 2 : boy + 3 + hiz; if (f > -arka && f < (b.oyuncu ? 12 : boy + 3) && (!en || Math.abs(f) < Math.abs(en.f))) en = { b, f, u };
+      const boy = a.a + b.a, hiz = Math.max(0, b.v - a.v) * 2, arka = zor ? boy + (b.oyuncu ? 3 + hiz : 1.5) : b.oyuncu ? 14 + Math.max(0, b.v) * 2 : boy + 3 + hiz; if (f > -arka && f < (b.oyuncu ? 12 : boy + 3) && (!en || Math.abs(f) < Math.abs(en.f))) en = { b, f, u };
     };
     for (const b of this.arac) if (b !== a && b.yol) bak(b); bak(oyC); return en;
   }
@@ -88,11 +82,10 @@ export class Trafik {
     if (oy.sinyal < 0 && Math.abs(oy.vx) < .5 && oy.vites !== -1 && oy.motor) { this.bek = (this.bek || 0) + dt; if (this.bek > 6) this.nez = 5; } else { this.bek = 0; this.nez = Math.max(0, (this.nez || 0) - dt); }
     const oyC = { x: oy.x, y: oy.y, th: oy.th, a: 2.03, b: .87, v: oy.vx, oyuncu: true }; this.yaya.adim(dt, oy, this);
     for (const a of this.arac) {
-      if (a.tip === 7) continue;         // ambulansı egitmen.js yürütür
       if (!a.yol) { if (this.r() < .2) this.dogur(a, oy); continue; }
       if (a.s > a.yol.L - 9 && a.yol.sonra.length) { const y = a.yol, p = y.nokta(a.s), Z = y.sonra.filter(z => a.a < 3.5 || !(z.udonus || z.sola)), z = Z[this.r() * Z.length | 0]; if (z) { const q = z.izdusum(p.x, p.y); a.yol = z; a.s = q.s; a.o += q.o; } }
       // bekleyen araç göz önünde silinmez: öndeyse en az 150 m uzakta olmalı ya da gerçekten kilitlenmiş (45 sn) olmalı
-      const uz = Math.hypot(a.x - oy.x, a.y - oy.y), gz = uz < 150 && (a.x - oy.x) * Math.cos(oy.th) + (a.y - oy.y) * Math.sin(oy.th) > -8; if (!a.emir && uz > 280 || a.s > a.yol.L - 6 || (a.dur > (gz ? 70 : 25) && uz > 70) || (a.dur > (gz ? 45 : 18) && a.on && !a.on.oyuncu && uz > (a.dur > 30 && a.on.on === a ? 9 : 30) && a.on.dur > 12)) { this.dogur(a, oy); continue; }
+      const uz = Math.hypot(a.x - oy.x, a.y - oy.y), gz = uz < 150 && (a.x - oy.x) * Math.cos(oy.th) + (a.y - oy.y) * Math.sin(oy.th) > -8; if (uz > 280 || a.s > a.yol.L - 6 || (a.dur > (gz ? 70 : 25) && uz > 70) || (a.dur > (gz ? 45 : 18) && a.on && !a.on.oyuncu && uz > (a.dur > 30 && a.on.on === a ? 9 : 30) && a.on.dur > 12)) { this.dogur(a, oy); continue; }
       const y = a.yol, i0 = y.ara(a.s); let bos = 1e9, vl = 0, on = null;
       // önündeki cisimler
       const cis = b => {
@@ -104,7 +97,7 @@ export class Trafik {
         const g = S - a.s - a.a - boy - (mn ? 11 : 0); if (g < bos) { bos = g; vl = Math.max(0, b.v * Math.cos(f)); on = b; }
       };
       for (const b of this.arac) if (b !== a && b.yol) cis(b); cis(oyC); a.on = on;
-      a.ac = this.yolAc(a); let vh = a.emir?.vh ?? a.v0; if (a.ac) vh = Math.min(vh, a.ac === 3 ? .1 : a.ac === 2 ? 3 : 4); const k6 = Math.min(y.n - 1, i0 + 6), ev = Math.abs(acf(y.yon(k6) - y.yon(i0))); vh = Math.min(vh, Math.sqrt(2.1 * 12 / Math.max(.02, ev))); if (y.ana && a.s > 1930 && a.s < 2240) vh = Math.min(vh, 8); if (y.dar && a.s > y.dar[0] && a.s < y.dar[1]) vh = Math.min(vh, 7.5);
+      let vh = a.v0; const k6 = Math.min(y.n - 1, i0 + 6), ev = Math.abs(acf(y.yon(k6) - y.yon(i0))); vh = Math.min(vh, Math.sqrt(2.1 * 12 / Math.max(.02, ev))); if (y.ana && a.s > 1930 && a.s < 2240) vh = Math.min(vh, 8); if (y.dar && a.s > y.dar[0] && a.s < y.dar[1]) vh = Math.min(vh, 7.5);
       // şerit kaydırma: yanı doluysa sinyalle bekler, sağa açılır ve hafif yavaşlayıp arkasına girer
       const dar = (y.ana && a.s > 1900 && a.s < 2212) || (y.enaz?.[i0] ?? -9) > -2.8, bz = this.bosalt(a); let durma = 1e9; if (dar && !y.ana) vh = Math.min(vh, 9); const tekte = dar || !!bz || y.cik.some(([p, q]) => a.s > p && a.s < q) || y.tw[y.ara(Math.min(y.L - 1, a.s + 68))] === '1', ho = this.kaymaHedef(a), niyet = ho - a.o; let fo = niyet; if (Math.abs(niyet) > .5) { const e = this.yaninda(a, ho, oyC, tekte); if (e) { fo = niyet < 0 && a.o > 1.4 && e.u < 3 ? 3 - a.o : 0; if (e.f > -3) vh = Math.min(vh, Math.max(1.5, e.b.v - (tekte ? 3 : 1.5))); if (bz && a.o > ho + .9) { const u = a.s + a.a, d = (u < bz[1] + 1 ? bz[1] : bz[2]) - u; if (d > -1 && d < 40) durma = Math.max(.01, d); } } }      // sol şerit doluysa park alanına varmadan bekler
       // oyuncu şerit değiştirmek için sinyal verince girilecek şeritte arkadan gelen araç yavaşlayıp yer açar
@@ -118,7 +111,6 @@ export class Trafik {
       for (const [s, cx, cy, r, u] of y.yolver) { const d = s - a.a - a.s, gelir = b => Math.hypot(b.x - cx, b.y - cy) < r && b.v > .8 && (!u || Math.cos(b.th - a.th) < 0); if (d > -1.5 && d < 20) { vh = Math.min(vh, 5); if (a.dur < 14 && (this.arac.some(b => b !== a && b.yol && b.yol !== y && gelir(b)) || gelir(oyC))) durma = Math.min(durma, Math.max(.01, d)); } }
       const idm = (g, v) => { const s0 = 2.2, st = s0 + Math.max(0, a.v * 1.3 + a.v * (a.v - v) / (2 * Math.sqrt(1.6 * 2.4))); return (st / Math.max(.3, g)) ** 2; };
       let ac = 1.6 * (1 - (a.v / Math.max(.5, vh)) ** 4 - Math.max(bos < 1e8 ? idm(bos, vl) : 0, durma < 1e8 ? idm(durma + 1.4, 0) : 0)); ac = Math.max(-8, ac);
-      if (a.emir?.dur) ac = Math.min(ac, a.v > .1 ? -7.5 : 0);      // eğitmen istedi: aniden durur
       if (uz < 34 && this.tehlike(a, oy, i0)) ac = Math.min(ac, a.v > .1 ? -7.5 : 0);
       a.v = Math.max(0, a.v + ac * dt); a.fren = ac < -.7 || a.v < .3; a.dur = a.v < .3 ? a.dur + dt : 0; if (ac < -4.5 && on === oyC) this.sertFren = a;
       // uzun süre duran bir aracın arkasında kalınca yan şeride geç

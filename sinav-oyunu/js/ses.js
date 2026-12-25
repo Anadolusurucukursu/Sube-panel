@@ -49,18 +49,7 @@ export class Ses {
     Z.gecen = zin(p, 'bandpass', 420, .5); if (C.createStereoPanner) { Z.pan = C.createStereoPanner(); Z.gecen.g.disconnect(); Z.gecen.g.connect(Z.pan).connect(this.ana); }
   }
 
-  // Ambulans sireni: uzaktayken uzun uzun inip çıkar, yaklaşınca kısalır. Gelirken tizleşir, geçince pesleşir; içeriden boğuk duyulur
-  #siren(d, ic, sus) {
-    const C = this.ctx, t = C.currentTime; let N = this.sr; if (!d && !N) return;
-    if (!N) {
-      N = this.sr = {}; N.o = C.createOscillator(); N.o.type = 'sawtooth'; N.o.frequency.value = 980; N.l = C.createOscillator(); N.l.type = 'triangle'; N.l.frequency.value = .27; N.lg = C.createGain(); N.lg.gain.value = 430; N.l.connect(N.lg).connect(N.o.frequency);
-      N.b = C.createBiquadFilter(); N.b.type = 'bandpass'; N.b.frequency.value = 1250; N.b.Q.value = .8; N.f = C.createBiquadFilter(); N.f.type = 'lowpass'; N.g = C.createGain(); N.g.gain.value = 0; N.p = C.createStereoPanner?.(); N.o.connect(N.b).connect(N.f).connect(N.g); (N.p ? N.g.connect(N.p) : N.g).connect(this.ana); N.o.start(); N.l.start();
-    }
-    const k = (p, x, s) => p.setTargetAtTime(x, t, s); if (!d) { k(N.g.gain, 0, .4); if ((N.bos = (N.bos || 0) + 1) > 200) { N.o.stop(); N.l.stop(); N.g.disconnect(); this.sr = null; } return; }
-    N.bos = 0; k(N.g.gain, sus * (ic ? .2 : .3) * Math.min(1, 16 / Math.max(5, d.d)) ** .85, .1); k(N.f.frequency, ic ? 900 + 1500 * kis(1 - d.d / 60, 0, 1) : 3200, .2); k(N.l.frequency, d.d < 38 ? 3.1 : .27, .08); k(N.o.detune, 1731 * Math.log(343 / (343 - kis(d.yaklas, -40, 40))), .1); if (N.p) k(N.p.pan, kis(d.yan * .9, -.9, .9), .1);
-  }
-
-  // her karede: a araç, d {ic, durdu, gecen:{d,v,yan}, sensor (m), siren:{d,yaklas,yan}}
+  // her karede: a araç, d {ic, durdu, gecen:{d,v,yan}, sensor (m)}
   guncelle(a, dt, d) {
     const C = this.ctx; if (!C || !this.m) return; const t = C.currentTime, M = this.m, Z = this.z, v = Math.abs(a.vx), rpm = Math.max(0, a.rpm), cal = a.motor || a.mars > 0, k = (p, x, s = .05) => { if (Number.isFinite(x)) p.setTargetAtTime(x, t, s); }, sus = d.durdu ? 0 : 1, ic = d.ic;
     const yuk = a.motor ? a.gaz : 0, f = Math.max(6, rpm / 60);
@@ -74,7 +63,6 @@ export class Ses {
     k(Z.surt.g.gain, sus * sur * (ic ? .055 : .1), .03); k(Z.surt.f.frequency, 420 + cev * 320); k(Z.eps.frequency, 190 + cev * 210, .04); k(Z.epsg.gain, sus * (a.motor ? cev * (ic ? .011 : .003) : 0), .04); k(Z.lastik.g.gain, sus * Math.min(1, kay) * .22, .04); k(Z.lastik2.g.gain, sus * Math.min(1, kay) * .12, .04); k(Z.lastik.f.frequency, 880 + v * 16);
     k(Z.sehir.g.gain, sus * (ic ? .05 : .1), .4);
     const g = d.gecen; k(Z.gecen.g.gain, sus * (g ? kis(.32 * g.v / 10 * Math.pow(4 / Math.max(3, g.d), 1.5), 0, .35) * (ic ? .55 : 1) : 0), .08); if (Z.pan && g) k(Z.pan.pan, kis(g.yan / 8, -.9, .9), .08);
-    this.#siren(d.siren, ic, sus);
     // park sensörü
     if (d.sensor != null && d.sensor < 1.5 && sus) { this.sens -= dt; if (this.sens <= 0) { this.#bip(1180, .05, .1); this.sens = d.sensor < .3 ? .07 : .1 + (d.sensor - .3) * .42; } } else this.sens = 0;
   }

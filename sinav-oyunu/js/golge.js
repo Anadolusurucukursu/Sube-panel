@@ -52,10 +52,11 @@ THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begi
 
 class Harita {                            // tek gölge haritası; kütüphanenin gölge geçişine ışık gibi verilir
   constructor(no, N, R, pay, katman) {
-    const uz = 2 * (R + pay), k = this.camera = new THREE.OrthographicCamera(-R, R, R, -R, 0, uz); k.updateProjectionMatrix(); k.matrixAutoUpdate = k.matrixWorldAutoUpdate = false; this.no = no; this.R = R; this.D = uz / 2; this.t = 2 * R / N; this.maske = 0; for (const q of katman) this.maske |= 1 << q;
+    const k = this.camera = new THREE.OrthographicCamera(-R, R, R, -R, 0, 1); k.matrixAutoUpdate = k.matrixWorldAutoUpdate = false; this.no = no; this.R = R; this.t = 2 * R / N; U.golgeD.value[no].set(1, this.t, .008, 1); this.pay(pay); this.maske = 0; for (const q of katman) this.maske |= 1 << q;
     const d = new THREE.DepthTexture(N, N, THREE.UnsignedIntType); d.minFilter = d.magFilter = THREE.LinearFilter; d.compareFunction = THREE.LessEqualCompare; this.map = new THREE.WebGLRenderTarget(N, N, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: d });
-    this.mapSize = new THREE.Vector2(N, N); this.autoUpdate = true; this.shadow = this; this.x = this.y = 1e9; this.eski = true; this.c = new THREE.Matrix4(); this.f = new THREE.Frustum(); U.golgeT.value[no] = d; U.golgeD.value[no].set(1 / uz, this.t, .008, 1);
+    this.mapSize = new THREE.Vector2(N, N); this.autoUpdate = true; this.shadow = this; this.x = this.y = 1e9; this.eski = true; this.c = new THREE.Matrix4(); this.f = new THREE.Frustum(); U.golgeT.value[no] = d;
   }
+  pay(p) { const uz = 2 * (this.R + p), k = this.camera; k.far = uz; k.updateProjectionMatrix(); this.D = uz / 2; U.golgeD.value[this.no].x = 1 / uz; }      // p: çemberin dışında, güneşe doğru ne kadar uzaktaki cisim gölge düşürebilir
   getFrameExtents() { return BIR; } getViewportCount() { return 1; } getViewport() { return BIR4; } getFrustum() { return this.f; }
   koy(x, y, z, otur) {                    // merkez (ışık eksenlerinde)
     if (otur) { x = Math.round(x / this.t) * this.t; y = Math.round(y / this.t) * this.t; } this.x = x; this.y = y; this.z = z; U.golgeK.value[this.no].set(x - this.R, y - this.R, .5 / this.R, z + this.D);
@@ -68,7 +69,7 @@ const BIR = new THREE.Vector2(1, 1), BIR4 = new V4(0, 0, 1, 1);
 
 export class Golge {
   constructor(r, gunes, K) {
-    this.r = r; const g = K.golge, z = gunes.clone().normalize(), x = new THREE.Vector3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x); [x, y, z].forEach((q, i) => U.golgeE.value[i].set(q.x, q.y, q.z, 0)); THREE.ShaderChunk.lights_pars_begin = ASIL + glsl(g.ornek);
+    this.r = r; const g = K.golge; this.#eksen(gunes); THREE.ShaderChunk.lights_pars_begin = ASIL + glsl(g.ornek);
     this.kendi = new Harita(0, g.kendi, 2.62, 4, [KATMAN.KENDI]); this.trafik = new Harita(1, g.trafik, g.yR, 150, [KATMAN.TRAFIK]); this.yakin = new Harita(2, g.yakin, g.yR, 150, [KATMAN.INCE]); this.uzak = new Harita(3, g.uzak, g.uR, 150, [KATMAN.KALIN]); this.L = [this.kendi, this.trafik, this.yakin, this.uzak];
     this.yakin.adim = 3.5; this.uzak.adim = 9; this.yakin.ileri = g.yR * .5; this.uzak.ileri = g.uR * .42; const m = U.golgeM.value, a = this.yakin.R - this.yakin.adim - .4, b = this.uzak.R - this.uzak.adim - 1; m[0].set(0, 0, a * .5, a); m[1].set(0, 0, b * .66, b);
     // kabinin güneş alma oranı: aracın üstündeki 12 noktanın ortalaması, zamanla yumuşatılarak tek piksele yazılır (yaprak gölgesi içeride kırpışmasın)
@@ -80,6 +81,9 @@ export class Golge {
     // kütüphane kendi gölge geçişini yapmaz; sırası gelince aşağıdaki işi yapar
     const s = r.shadowMap; s.enabled = true; s.autoUpdate = false; s.asil ??= s.render; s.render = () => { const f = this.is; this.is = null; f?.(); };
   }
+  #eksen(v) { const z = v.clone().normalize(), x = new THREE.Vector3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x); [x, y, z].forEach((q, i) => U.golgeE.value[i].set(q.x, q.y, q.z, 0)); }
+  // güneş yer değiştirdi: alçak güneşte uzaktaki binaların uzun gölgesi de gelsin diye haritalar uzar
+  gunes(v) { this.#eksen(v); const p = Math.min(1100, 68 / Math.max(.06, v.y) + 58); for (const h of [this.trafik, this.yakin, this.uzak]) h.pay(h === this.trafik ? 150 : p); this.yenile(); }
   isikta(p) { const E = U.golgeE.value; return E.map(e => e.x * p.x + e.y * p.y + e.z * p.z); }
   yenile() { for (const h of [this.yakin, this.uzak]) h.eski = true; this.sifir = true; }
   // arac: {x, y, z} dünya konumu ve ileri yönü; nok: aracın üstündeki noktaları dünya konumuna çeviren matris

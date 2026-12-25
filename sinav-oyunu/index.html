@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Direksiyon sınavı güzergâhı</title>
-<meta name="claude:search" content="Üç boyutlu direksiyon sınavı oyunu. Oyuncu beyaz bir Renault Clio 4 ile Peyami Safa, Ordu, Taşocağı ve Dilmenler caddelerinden geçen 6,5 kilometrelik sınav güzergâhını sürer; 90 derece ve paralel park, yokuş kalkışı, ani fren, 25 metre geri ve göbek dönüşü yapar. İçeriden ve dışarıdan kamera, otomatik ya da manuel vites, trafik, karşıya geçen yayalar, ışıklar, gece ve yağmur, hata puanı, hatayı tekrar izleme ve kursiyer kayıtları vardır. Sürüş simülatörü, ehliyet sınavı, driving test simulator, car parking game.">
+<meta name="claude:search" content="Üç boyutlu direksiyon sınavı oyunu. Oyuncu beyaz bir Renault Clio 4 ile Peyami Safa, Ordu, Taşocağı ve Dilmenler caddelerinden geçen 6,5 kilometrelik sınav güzergâhını sürer; 90 derece ve paralel park, yokuş kalkışı, ani fren, 25 metre geri ve göbek dönüşü yapar. İçeriden ve dışarıdan kamera, otomatik ya da manuel vites, trafik, karşıya geçen yayalar, ışıklar, günün her saati, yağmur, fırtına, sis, kar ve buz, hata puanı, hatayı tekrar izleme ve kursiyer kayıtları vardır. Sürüş simülatörü, ehliyet sınavı, driving test simulator, car parking game.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#0b0f13">
@@ -302,7 +302,14 @@ claude-share{margin-top:10px;--claude-height:46px;--claude-radius:10px;--claude-
 /* kursiyer adı ve kayıtları */
 .alan{width:100%;height:50px;border:2px solid #b5c0ca;border-radius:10px;padding:0 14px;font:inherit;font-weight:600;font-size:18px;color:inherit;background:#fff}.alan::placeholder{color:#75828e;font-weight:500}.alan:focus-visible{border-color:var(--mavi)}
 #m-kurs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;margin:0 0 14px;align-items:center}#m-kurs label,#m-kurs small{grid-column:1/-1}#m-kurs label{font-weight:600}#m-kurs small{font-size:14px;line-height:1.3;color:var(--gri)}#m-kayit{min-height:50px;padding:0 18px;font-size:17px;border-radius:10px}
-#m-kosul{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}#m-kosul button{flex:1 1 0;padding:0 6px}
+/* saat ve hava */
+#m-kosul{border:2px solid #b5c0ca;border-radius:12px;padding:0;margin:0 0 12px;background:var(--kag)}#m-kosul[open]{border-color:var(--mavi)}
+#m-kosul summary{min-height:62px;padding:5px 14px 5px 12px;gap:12px}#m-kosul summary svg{display:block;width:36px;height:36px;color:var(--mavi2)}#m-kosul summary div{flex:1 1 auto}#m-kosul summary b{display:block;font-size:19px;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums}#m-kosul small{font-size:15px;line-height:1.2;font-weight:600;color:var(--gri);white-space:nowrap}#m-kosul summary div small{display:block}
+.h-ic{display:grid;gap:10px;padding:2px 12px 12px}.h-saat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}.h-saat output{font-size:31px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;min-width:74px}
+#h-cubuk{appearance:none;width:100%;height:46px;margin:0;background:none;cursor:pointer;touch-action:pan-y}#h-cubuk::-webkit-slider-runnable-track{height:26px;border-radius:13px;background:var(--gok)}#h-cubuk::-moz-range-track{height:26px;border-radius:13px;background:var(--gok)}#h-cubuk::-webkit-slider-thumb{appearance:none;width:32px;height:32px;margin-top:-3px;border-radius:50%;background:#fff;border:4px solid var(--mavi);box-shadow:0 1px 5px rgba(0,0,0,.45)}#h-cubuk::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:4px solid var(--mavi);box-shadow:0 1px 5px rgba(0,0,0,.45)}#h-cubuk:focus-visible{outline:3px solid var(--mavi);outline-offset:-4px;border-radius:14px}
+.h-an,.h-hava{display:grid;gap:6px}.h-an{grid-template-columns:repeat(4,minmax(0,1fr))}.h-hava{grid-template-columns:repeat(5,minmax(0,1fr))}.h-ic button{min-height:44px;padding:0 2px;border-radius:8px;background:#e6ecf2;font-weight:600;font-size:16px;line-height:1.1}.h-ic button:hover{background:#d6dfe8}.h-ic [aria-pressed=true],.h-ic [aria-pressed=true]:hover{background:var(--mavi);color:#fff}
+.h-hava button{display:grid;grid-template-rows:34px 30px;justify-items:center;align-items:center;padding:4px 2px 2px;font-size:14.5px;line-height:1}.h-hava svg{display:block;width:31px;height:31px}.h-ic p{font-size:15px;line-height:1.3;color:#33414e;min-height:2.6em}
+#mola #m-kosul{grid-column:1/-1;margin:0}#mola .kart>#m-kosul{text-align:left}
 #m-alt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #s-kayit{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:12px 14px;border-radius:10px;background:#eef2f6;line-height:1.3}#s-kayit p,#s-kayit .alan{flex:1 1 200px}#s-kayit label{flex-basis:100%;font-weight:600}#s-kayit .alan{height:46px}#s-kayit button{min-height:46px;padding:0 18px;font-size:17px;background:#dbe4ed}
 #kayitlar{background:rgba(12,18,25,.62);display:grid;padding:18px;z-index:6}
@@ -405,7 +412,7 @@ body.tekadim:not(.dok) #hazirlik{padding:6px;width:232px}body.tekadim:not(.dok) 
   <p>Clio 4 ile gerçek sınav güzergâhında sür: Peyami Safa, Ordu, Taşocağı ve Dilmenler caddeleri.</p>
   <div class="yuk" id="yuk"><i></i><span>Harita yükleniyor</span></div>
   <div id="m-kurs"><label for="m-ad">Kim sürüyor?</label><input class="alan" id="m-ad" list="m-adlar" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" maxlength="40" placeholder="Ad soyad"><datalist id="m-adlar"></datalist><button class="kucuk" id="m-kayit">Kayıtlar</button><small id="m-adnot">Adını yazarsan puanın ve hataların bu cihazda saklanır.</small></div>
-  <div id="m-kosul"><span class="sec" role="group" aria-label="Gündüz ya da gece" data-ayar="zaman"><button value="gunduz">Gündüz</button><button value="gece">Gece</button></span><span class="sec" role="group" aria-label="Hava" data-ayar="hava"><button value="acik">Açık</button><button value="yagmur">Yağmurlu</button></span></div>
+  <details id="m-kosul"></details>
   <button class="ana" id="m-sinav" disabled>Sınava gir <small id="m-alt">6,5 km, yaklaşık 15 dk</small></button>
   <div class="iki"><button id="m-serbest" disabled>Serbest sürüş</button><button id="m-izle" disabled>Örnek sürüşü izle</button></div>
   <button id="m-set" class="yalniztus" hidden><b>Direksiyon seti bulundu</b><small>Kur</small></button>
@@ -424,7 +431,7 @@ body.tekadim:not(.dok) #hazirlik{padding:6px;width:232px}body.tekadim:not(.dok) 
     <label class="anahtar" for="a-dir">Ekranda direksiyon<input type="checkbox" id="a-dir" data-ayar="dir"></label>
   </div></details>
   <details class="yalniztus"><summary>Tuşlar</summary><div class="tuslar" id="tuslar"></div></details>
-  <details><summary>Kaynaklar ve notlar</summary><p class="kaynak">Yollar, bina yerleri ve kat sayıları OpenStreetMap katkıcıları ve Overture Maps verisinden, eğimler Copernicus DEM yükseklik verisinden alındı. Sınav alanları, şeritler, ışıklar ve bordürler güzergâh videolarına göre yerleştirildi. Bina cepheleri benzetmedir, birebir kopya değildir. Işık süreleri, trafik ve ıslak yoldaki fren mesafesi temsilidir. Puanlama çalışma amaçlıdır; resmî değerlendirme formunun aynısı değildir. Yazı tipi Barlow (OFL), 3B çizim three.js.</p></details>
+  <details><summary>Kaynaklar ve notlar</summary><p class="kaynak">Yollar, bina yerleri ve kat sayıları OpenStreetMap katkıcıları ve Overture Maps verisinden, eğimler Copernicus DEM yükseklik verisinden alındı. Sınav alanları, şeritler, ışıklar ve bordürler güzergâh videolarına göre yerleştirildi. Bina cepheleri benzetmedir, birebir kopya değildir. Güneşin yeri İstanbul’da eylül başına göre hesaplanır. Işık süreleri, trafik ve kaygan yoldaki fren mesafeleri temsilidir. Puanlama çalışma amaçlıdır; resmî değerlendirme formunun aynısı değildir. Yazı tipi Barlow (OFL), 3B çizim three.js.</p></details>
   <claude-share></claude-share>
 </div></div>
 

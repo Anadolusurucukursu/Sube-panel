@@ -1,4 +1,5 @@
 // Kursiyer kayıtları: kim, ne zaman sürdü, kaç puan aldı, hangi hatayı tekrarlıyor. Yalnız bu tarayıcıda durur, hiçbir yere gönderilmez.
+import { havaAdi, saatYaz } from './kosul.js';
 const YER = 'sinav-oyunu-kursiyer', EN_COK = 300, GECER = 70;
 const $ = q => document.querySelector(q), el = (ad, sinif, m) => { const e = document.createElement(ad); if (sinif) e.className = sinif; if (m != null) e.textContent = m; return e; };
 export const sade = ad => String(ad ?? '').normalize('NFC').replace(/\s+/g, ' ').trimStart().slice(0, 40);
@@ -24,7 +25,7 @@ function say(L) { const M = new Map(); L.forEach((q, i) => { const g = new Set()
 
 const G = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long' }), GY = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }), SA = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' });
 const gun = z => { const d = new Date(z), b = new Date(), f = Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); return f === 0 ? 'Bugün' : f === 1 ? 'Dün' : (d.getFullYear() === b.getFullYear() ? G : GY).format(d); };
-const dk = s => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`, KOSUL = { g: 'gece', y: 'yağmur' };
+const dk = s => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`, KOSUL = { g: 'gece', y: 'yağmur' };      // k: eski kayıtlardaki kısaltmalar; yenilerde w: [günün dakikası, hava]
 
 export class Kayitlar {                   // kayıt penceresi
   constructor(defter, { cadde, gorevAdi }) {
@@ -59,7 +60,7 @@ export class Kayitlar {                   // kayıt penceresi
     const u = el('ul', 'y-surus'); for (const q of [...k.s].reverse()) u.append(this.#surus(k, q)); C.push(el('h4', '', 'Bütün sürüşler'), u); const sil = el('button', 'kucuk y-sil'); this.#emin(sil, 'Bu kursiyeri sil', 'Silmek için bir kez daha bas', () => { this.d.sil(k.ad); this.sec(null); }); C.push(sil); return C;
   }
   #surus(k, q) {
-    const li = el('li'), d = el('details'), s = el('summary'), a = el('div'), kos = [...(q.k || '')].map(h => KOSUL[h]).filter(Boolean), z = `${gun(q.z)} ${SA.format(q.z)}`; a.append(el('b', '', q.g ? this.gorevAdi(q.g) : 'Sınav'), el('small', '', [z, dk(q.sn) + ' dakika', ...kos].join(', '))); s.append(a, el('span', q.ok ? 'gecti' : 'kaldi', q.y ? 'yarıda bıraktı' : `${q.p} puan, ${q.g ? (q.ok ? 'oldu' : 'olmadı') : q.ok ? 'geçti' : 'kaldı'}`)); d.append(s);
+    const li = el('li'), d = el('details'), s = el('summary'), a = el('div'), kos = q.w ? [saatYaz(q.w[0] / 60), havaAdi(q.w[1])?.toLocaleLowerCase('tr')].filter(Boolean) : [...(q.k || '')].map(h => KOSUL[h]).filter(Boolean), z = `${gun(q.z)} ${SA.format(q.z)}`; a.append(el('b', '', q.g ? this.gorevAdi(q.g) : 'Sınav'), el('small', '', [z, dk(q.sn) + ' dakika', ...kos].join(', '))); s.append(a, el('span', q.ok ? 'gecti' : 'kaldi', q.y ? 'yarıda bıraktı' : `${q.p} puan, ${q.g ? (q.ok ? 'oldu' : 'olmadı') : q.ok ? 'geçti' : 'kaldı'}`)); d.append(s);
     const u = el('ul'); for (const h of q.h) { const e = el('li'), g = el('div', '', h[0]); g.append(el('small', '', `${this.cadde(h[2])}, ${dk(h[3])}`)); e.append(g, el('b', '', h[1] < 0 ? 'Elendi' : '−' + h[1])); u.append(e); } if (!q.h.length) u.append(el('li', '', 'Hiç hata yok.')); const sil = el('button', 'kucuk'); this.#emin(sil, 'Bu kaydı sil', 'Silmek için bir kez daha bas', () => { this.d.sil(k.ad, q.z); if (!this.d.bul(k.ad)) this.secili = null; this.#yaz(); }); d.append(u, sil); li.append(d); return li;
   }
   #grafik(L) {                            // son sınavların puanları; çizgi: geçme puanı

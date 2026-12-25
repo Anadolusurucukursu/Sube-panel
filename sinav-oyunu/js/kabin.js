@@ -47,13 +47,13 @@ vec3 kN = (nonPerturbedNormal * mat3(viewMatrix)) * kabM, kE = texture2D(kabL, v
 #ifdef KABIN_DONEN
 kE = kE.r * pow(max(vec3(1e-4), 2. * (kabC[0] + kabC[1] * kN.x + kabC[2] * kN.y + kabC[3] * kN.z)), vec3(.68));
 #endif
-diffuseColor.rgb += mix(.027, .017, havaV[0].x) * smoothstep(.25, .55, roughnessFactor); if (havaV[0].x > .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.15), .3);      // karanlığa alışan göz koyu yüzeyleri de seçer
-float kH = kE.g; kE *= mix(2.3, 1.7, havaV[0].x) * (1. + mix(5.2, 2.6, havaV[0].x) * exp(-7. * kH));
+diffuseColor.rgb += mix(.027, .017, havaV[13].z) * smoothstep(.25, .55, roughnessFactor); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.15), .3 * havaV[13].z);      // karanlığa alışan göz koyu yüzeyleri de seçer
+float kH = kE.g; kE *= mix(2.3, 1.7, havaV[13].z) * (1. + mix(5.2, 2.6, havaV[13].z) * exp(-7. * kH));
 kE *= clamp(1. + 1.2 * dot(normal - nonPerturbedNormal, (viewMatrix * vec4(kabM[1] * .8 + kabM[0] * .4, 0.)).xyz), .4, 1.6);`;
 const CEVRE = `
 #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
-{ vec3 kS = PI * envMapIntensity * (havaV[0].x > .5 ? havaV[0].y > .5 ? vec3(.0805, .0583, .0383) : vec3(.0705, .0509, .0348) : havaV[0].y > .5 ? vec3(.2701, .3044, .3466) : vec3(.3218, .3506, .4255));      // tepeden gelen gök ışığı: gece, yağmur ve açık hava için ölçülmüş sabit
-  kS = mix(vec3(dot(kS, vec3(.3, .59, .11))), kS, .36 * smoothstep(.08, .7, kH) * (1. - .8 * havaV[0].x)); vec3 kc = (reflect(-geometryViewDir, geometryNormal) * mat3(viewMatrix)) * kabM; iblIrradiance += kE * kS;
+{ vec3 kS = PI * envMapIntensity * havaV[14].rgb;      // tepeden gelen gök ışığı (kosul.js: ölçülmüş değerlerin arası)
+  kS = mix(vec3(dot(kS, vec3(.3, .59, .11))), kS, .36 * smoothstep(.08, .7, kH) * (1. - .8 * havaV[13].z)); vec3 kc = (reflect(-geometryViewDir, geometryNormal) * mat3(viewMatrix)) * kabM; iblIrradiance += kE * kS;
   vec3 kq = (sign(kc) * vec3(1.18, .57, .74) - (vKb - vec3(-.32, .85, 0.))) / (kc + sign(kc) * 1e-4), kd = normalize(vKb + kc * max(0., min(kq.x, min(kq.y, kq.z))) - kabO);
   vec4 kp = textureLod(kabP, vec2(atan(kd.z, kd.x) * .15915494 + .5, asin(clamp(kd.y, -1., 1.)) * .31830989 + .5), material.roughness * 6.5);      // yansıyan yönde pencere mi var, döşeme mi
   radiance += kp.g * getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) + pow(kp.r, 1.6) * kS * .5; }

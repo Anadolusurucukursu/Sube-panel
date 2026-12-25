@@ -4,11 +4,12 @@ import * as THREE from '../vendor/three.module.min.js';
 import { cozB64 } from './kaynak.js';
 import { BORDUR } from './harita.js';
 import { KATMAN } from './golge.js';
+import { HN } from './hava.js';
 import { rs } from './doku.js';
 const V3 = THREE.Vector3, KW = 448 / 1024, SUT = 5, SAT = 2;
 const HAFIF = 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;', MAT = '#include <lights_physical_fragment>\nmaterial.specularColor = vec3(0.); material.specularF90 = 0.;';
 // yaprağın arkasından vuran güneş ve taçta dağılan ışık
-const GEC = (a, b) => `float gec = pow(max(0., -dot(normalize(vViewPosition), directionalLights[0].direction)), 3.); outgoingLight += diffuseColor.rgb * (vec3(${a}) * havaV[3].w + vec3(${b}) * gec * havaV[0].z);\n#include <opaque_fragment>`;
+const GEC = (a, b) => `float gec = pow(max(0., -dot(normalize(vViewPosition), directionalLights[0].direction)), 3.); outgoingLight += diffuseColor.rgb * (vec3(${a}) * havaV[3].w + vec3(${b}) * gec * havaV[0].z * havaV[3].w);\n#include <opaque_fragment>`;
 // uzakta küçülen resimde yaprakların saydamlığı ortalanıp ağaç seyrelir; küçülme payı kadar geri verilir
 const SIKLIK = k => `{ vec2 tb = vMapUv * vec2(textureSize(map, 0)); float mp = .5 * log2(max(dot(dFdx(tb), dFdx(tb)), dot(dFdy(tb), dFdy(tb)))); diffuseColor.a *= 1. + max(0., mp) * ${k}; }`;
 
@@ -28,10 +29,11 @@ function ag(a, pay, buyut) {              // gövde + kartların ilk pay'ı (kar
 
 export function agaclar(d, golge) {
   const { K, B, W, H, s: sahne } = d, r = rs(21), Y = new V3(0, 1, 0), Q = new THREE.Quaternion(), M = new THREE.Matrix4(); d.merkez = { value: new V3(1e6, K.agacYakin, 1e6) }; d.agacT = [];
-  const salla = 'float sal = position.y * position.y * .0011; vec4 wp = instanceMatrix * vec4(0., 0., 0., 1.); transformed.x += sin(zaman * 1.3 + wp.x * .3 + position.y) * sal; transformed.z += cos(zaman * 1.1 + wp.z * .3 + position.x) * sal;';
+  // havaV[14].w: rüzgâr (.25 esinti); güçlenince ağaç rüzgârın yönüne yatar, dallar daha hızlı ve dalga dalga sallanır
+  const salla = 'float ru = havaV[14].w * 4., sal = position.y * position.y * .0011; vec4 wp = instanceMatrix * vec4(0., 0., 0., 1.); if (ru > 1.05) { float da = .55 + .45 * sin(zaman * .7 + (wp.x + wp.z) * .035), hz = zaman * 2.4; sal *= mix(1., ru, .85) * da; transformed.x += sin(hz + wp.x * .3 + position.y) * sal + (ru - 1.) * da * sal * .16; transformed.z += cos(hz * .83 + wp.z * .3 + position.x) * sal * .7; transformed += sin(hz * 3.1 + position.yzx * 3.) * .006 * (ru - 1.) * step(2., position.y); } else { transformed.x += sin(zaman * 1.3 + wp.x * .3 + position.y) * sal; transformed.z += cos(zaman * 1.1 + wp.z * .3 + position.x) * sal; }';
   const mal = Array.from({ length: 6 }, (_, t) => {       // tür başına bir malzeme: iki dal parçası ve kabuk aynı dokuda
-    const m = new THREE.MeshStandardMaterial({ map: B['agac' + t], normalMap: B['agac' + t + 'N'] || null, vertexColors: true, alphaTest: .4, side: THREE.DoubleSide, roughness: 1, envMapIntensity: .8 }); if (K.a2c) m.alphaToCoverage = true;
-    m.onBeforeCompile = s => { s.uniforms.zaman = d.zaman; s.vertexShader = s.vertexShader.replace('void main() {', 'uniform float zaman;\nvoid main() {').replace('#include <begin_vertex>', 'vec3 transformed = position;' + salla);
+    const m = new THREE.MeshStandardMaterial({ map: B['agac' + t], normalMap: B['agac' + t + 'N'] || null, vertexColors: true, alphaTest: .4, side: THREE.DoubleSide, roughness: 1, envMapIntensity: .8 }); if (K.a2c) m.alphaToCoverage = true; m.defines.HAVA_KAR = 4;
+    m.onBeforeCompile = s => { s.uniforms.zaman = d.zaman; s.vertexShader = s.vertexShader.replace('void main() {', `uniform float zaman; uniform vec4 havaV[${HN}];\nvoid main() {`).replace('#include <begin_vertex>', 'vec3 transformed = position;' + salla);
       s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `if (vMapUv.x < ${(2 * KW).toFixed(4)}) { vec3 gn = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); diffuseColor.a *= smoothstep(.06, .3, abs(dot(gn, normalize(vViewPosition)))); ${SOLUK} ${SIKLIK('.28')} }\n#include <alphatest_fragment>`)
         .replace('#include <normal_fragment_begin>', HAFIF + (m.normalMap ? '\nmat3 tbn = getTangentFrame(-vViewPosition, normal, vNormalMapUv);' : '')).replace('#include <opaque_fragment>', GEC('.05, .056, .026', '.4, .44, .16')).replace('#include <lights_physical_fragment>', MAT); };
     m.customProgramCacheKey = () => 'agac' + !!m.normalMap; return m;
@@ -46,7 +48,7 @@ export function agaclar(d, golge) {
   });
   // uzak görünüm: bütün ağaçlar tek çizimde; uz: atlas karesi, yarı en (eksi: aynalı), boy
   const g = new THREE.PlaneGeometry(1, 1); g.translate(0, .5, 0); g.setAttribute('uz', new THREE.InstancedBufferAttribute(new Float32Array(T), 4));
-  const m = new THREE.MeshStandardMaterial({ map: B.agacUzak, alphaTest: .4, side: THREE.DoubleSide, roughness: 1, envMapIntensity: .8 }); if (K.a2c) m.alphaToCoverage = true;
+  const m = new THREE.MeshStandardMaterial({ map: B.agacUzak, alphaTest: .4, side: THREE.DoubleSide, roughness: 1, envMapIntensity: .8 }); if (K.a2c) m.alphaToCoverage = true; m.defines.HAVA_KAR = 4;
   m.onBeforeCompile = s => { s.uniforms.merkez = d.merkez; s.uniforms.uzakN = { value: B.agacUzakN };
     s.vertexShader = s.vertexShader.replace('void main() {', 'uniform vec3 merkez; attribute vec4 uz; varying vec3 vYon;\nvoid main() {\nvec3 ip = instanceMatrix[3].xyz; vec2 dd = normalize(cameraPosition.xz - ip.xz + vec2(1e-4)); vec3 sg = vec3(dd.y, 0., -dd.x); vYon = vec3(dd, sign(uz.z));').replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv = uz.xy + vec2(${(4 / 256 / SUT).toFixed(6)}, 0.) + uv * vec2(${(248 / 256 / SUT).toFixed(6)}, ${(252 / 256 / SAT).toFixed(6)});`)
       .replace('#include <begin_vertex>', 'vec3 transformed = sg * position.x * 2. * uz.z + vec3(0., position.y * uz.w, 0.); if (distance(merkez.xz, ip.xz) < merkez.y) transformed *= 0.;');
@@ -64,8 +66,8 @@ export function otlar(d) {
   { const q = d.W.sev, u = rs(64), D2 = []; for (let i = 0; i < 1100; i++) { const s = u() * (q.h.length - 1) * q.adim, c = .15 + u() * u() * 9, x = q.p[0] + q.t[0] * s + q.n[0] * c, y = q.p[1] + q.t[1] * s + q.n[1] * c; if (d.yuk(x, y) > .08) D2.push(x, y, .6 + u() * u() * .8, u() * 3.14, (u() < .8 ? 1 : 3) + u() * .99); } D.unshift(...D2); }
   const n = d.K.ot, P = [], U = [], N = []; for (const a of [0, 1.05, 2.1]) { const c = Math.cos(a) * .5, s = Math.sin(a) * .5, q = [[-c, 0, -s, 0, 0], [c, 0, s, 1, 0], [c, 1, s, 1, 1], [-c, 1, -s, 0, 1]]; for (const j of [0, 1, 2, 0, 2, 3]) { P.push(q[j][0], q[j][1], q[j][2]); U.push(q[j][3], q[j][4]); N.push(0, 1, 0); } }
   const g = new THREE.BufferGeometry(), F = (a, k) => new THREE.Float32BufferAttribute(a, k); g.setAttribute('position', F(P, 3)); g.setAttribute('normal', F(N, 3)); g.setAttribute('uv', F(U, 2)); g.setAttribute('tur', new THREE.InstancedBufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage));
-  const m = new THREE.MeshStandardMaterial({ map: d.B.ot, alphaTest: .3, side: THREE.DoubleSide, roughness: 1 }); if (d.K.a2c) m.alphaToCoverage = true;
-  m.onBeforeCompile = s => { s.uniforms.zaman = d.zaman; s.vertexShader = s.vertexShader.replace('void main() {', 'uniform float zaman; attribute float tur;\nvoid main() {').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vec2((uv.x * .984 + .008 + tur) * .25, uv.y * .99 + .005);').replace('#include <begin_vertex>', 'vec3 transformed = position; vec4 wp = instanceMatrix * vec4(0., 0., 0., 1.); transformed.x += sin(zaman * 2.1 + wp.x + wp.z) * position.y * position.y * .07;');
+  const m = new THREE.MeshStandardMaterial({ map: d.B.ot, alphaTest: .3, side: THREE.DoubleSide, roughness: 1 }); if (d.K.a2c) m.alphaToCoverage = true; m.defines.HAVA_KAR = 4;
+  m.onBeforeCompile = s => { s.uniforms.zaman = d.zaman; s.vertexShader = s.vertexShader.replace('void main() {', `uniform float zaman; uniform vec4 havaV[${HN}]; attribute float tur;\nvoid main() {`).replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vec2((uv.x * .984 + .008 + tur) * .25, uv.y * .99 + .005);').replace('#include <begin_vertex>', 'vec3 transformed = position; vec4 wp = instanceMatrix * vec4(0., 0., 0., 1.); { float ru = max(1., havaV[14].w * 4.); transformed.x += (sin(zaman * (ru > 1.05 ? 5.2 : 2.1) + wp.x + wp.z) * mix(1., ru, .6) + (ru - 1.) * .9) * position.y * position.y * .07; }');
     s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', SIKLIK('.3') + '\n#include <alphatest_fragment>').replace('#include <normal_fragment_begin>', HAFIF).replace('#include <lights_physical_fragment>', MAT); };
   const o = d.ot = new THREE.InstancedMesh(g, m, n); o.count = 0; o.frustumCulled = false; o.receiveShadow = true; d.s.add(o);
 }

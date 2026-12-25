@@ -1,5 +1,6 @@
 // Direksiyon sınavı akışı: talimatlar, görev alanları ve hata puanları. three.js'ten bağımsızdır.
 import { YARI } from './yaya.js';
+import { Kosul } from './kosul.js';
 const acf = a => Math.atan2(Math.sin(a), Math.cos(a));
 // Dönüşler: s = sinyalin en geç verilmiş olması gereken yer, son = dönüşün bittiği yer, yon: 1 sağ, -1 sol, 0 sinyal aranmaz
 export const DONUS = [
@@ -33,7 +34,7 @@ export const GOREV = [
 
 export class Sinav {
   constructor(H, araba, trafik, secenek = {}) {
-    Object.assign(this, { H, a: araba, trafik, mod: secenek.mod || 'sinav', cal: secenek.gorev || null, gece: !!secenek.gece, yagmur: !!secenek.yagmur, olay: [], hatalar: [], puan: 100, s: 0, o: 0, sure: 0, bitti: false, elendi: false, sonSin: { '1': -99, '-1': -99 }, sog: {}, serit: null, bek: {}, cikis: null });
+    Object.assign(this, { H, a: araba, trafik, mod: secenek.mod || 'sinav', cal: secenek.gorev || null, k: secenek.kosul || new Kosul(14.7), olay: [], hatalar: [], puan: 100, s: 0, o: 0, sure: 0, bitti: false, elendi: false, sonSin: { '1': -99, '-1': -99 }, sog: {}, serit: null, bek: {}, cikis: null });
     this.sirali = GOREV.filter(g => this.cal ? g.id === this.cal : !g.sadeceCalis); this.gi = 0; this.donus = DONUS.map(d => ({ ...d })); this.durum = {};
     const b = this.cal ? GOREV.find(g => g.id === this.cal).bas : { s: BASLA, o: 3.2 }, p = H.rota.nokta(b.s, b.o); araba.kur(p.x, p.y, p.th); this.s = b.s; this.o = b.o; this.kapi = b.s;
     if (this.mod === 'serbest') { this.sirali = []; this.soyle('Serbest sürüş. Puan yok, istediğin yere gidebilirsin.'); } if (this.cal === 'gobek') { this.soyle('Sol sinyalini ver. Göbeği dönüp Ordu Caddesi’ne çıkacağız.'); }
@@ -93,10 +94,11 @@ export class Sinav {
     const e = this.H.seritEni(this.s), u = this.o - this.H.orta(this.s), i = [-e, 0, e].findIndex(c => Math.abs(u - c) < e * .26); if (i < 0) return;
     if (this.serit != null && i !== this.serit && v > 4) { const y = i > this.serit ? 1 : -1; if (!this.sinyalVar(y, 6) && !this.cikis) this.hata('Sinyal vermeden şerit değiştirdin', 5, 'serit', 6); } this.serit = i;
   }
-  // gece ve yağmurda yakını gösteren far, yağmurda silecek aranır; iki buçuk saniye eksik giden puan kaybeder, sonra ne yapacağı söylenir
+  // karanlıkta, yağışta ve siste far, yağışta silecek aranır; iki buçuk saniye eksik giden puan kaybeder, sonra ne yapacağı söylenir. Hava sürüşün ortasında kararırsa önce haber verilir
   #isikSilecek(dt, v) {
     const bak = (k, eksik, ad, soz) => { const t = this.bek[k] = eksik && v > 6 ? (this.bek[k] || 0) + dt : 0; if (t < 2.5 || this.bitti || this.sure - (this.sog[k] ?? -99) < 60) return; if (this.mod === 'serbest') this.sog[k] = this.sure; else this.hata(ad, 10, k, 60); this.soyle(soz); };
-    bak('far', (this.gece || this.yagmur) && !this.a.far, 'Farları yakmadan sürdün', 'Farları yak.'); bak('sil', this.yagmur && !this.a.silecek, 'Silecekleri çalıştırmadın', 'Silecekleri çalıştır.');
+    const { far, sil } = this.k; if (far && this.farO === false && !this.a.far) { this.farS = this.sure + 12; this.soyle('Hava kararıyor. Farları yak.'); } this.farO = far;
+    bak('far', far && !this.a.far && !(this.sure < this.farS), 'Farları yakmadan sürdün', 'Farları yak.'); bak('sil', sil && !this.a.silecek, 'Silecekleri çalıştırmadın', 'Silecekleri çalıştır.');
   }
   #donuste(p) { return this.donus.some(d => this.s > d.s - p * (d.gobek ? .6 : 1) && this.s < d.son + p); }
   #donusler() {
@@ -120,7 +122,7 @@ export class Sinav {
     if (g.id === 'gobek') { if (this.s > g.son) this.tamam(g, 'Göbek dönüşü tamam.'); return; }
     if (g.id === 'yaya') { if (!D.b) { D.b = 1; this.soyle(g.soz); } if (this.s > g.son) this.tamam(g, 'Yaya geçidi tamam.'); return; }
     if (g.id === 'kalkis') {
-      if (!D.b) { D.b = 1; this.soyle(`Hoş geldin. Emniyet kemerini tak, motoru çalıştır, ${this.yagmur ? 'farları ve silecekleri aç, ' : this.gece ? 'farları yak, ' : ''}el frenini indir. Kalkıştan önce sol sinyalini ver.`); this.#cikisBak(-1, 1.7); }
+      if (!D.b) { D.b = 1; this.soyle(`Hoş geldin. Emniyet kemerini tak, motoru çalıştır, ${this.k.sil ? 'farları ve silecekleri aç, ' : this.k.far ? 'farları yak, ' : ''}el frenini indir. Kalkıştan önce sol sinyalini ver.`); this.#cikisBak(-1, 1.7); }
       if (this.s > 185 || this.o < 1.2) this.tamam(g); return;
     }
     if (this.s < g.s) return; const kacti = this.s > g.son; if (!D.b) { D.b = 1; if (g.soz && !kacti) this.soyle(g.soz); }
@@ -156,7 +158,7 @@ export class Sinav {
     } else if (g.id === 'fren') {
       const b = B.fren; if (!D.sin && this.o > 1.3) { D.sin = 1; if (!this.sinyalVar(1, 8)) this.hata('Sağ sinyal vermedin', 5, 'frs'); }
       if (!D.kom && this.s > 4563) { if (this.o < 1.3) { this.hata('Ani fren alanına girmedin', 10); } D.kom = this.sure; D.v = v; D.x = a.yol; this.olay.push({ t: 'dur' }); this.soyle('Dur!'); if (v < 24) this.hata('Ani fren için hızın düşüktü', 5); }
-      if (D.kom) { if (!D.tep && a.fren > .4) D.tep = this.sure - D.kom; if (dur) { const sn = this.sure - D.kom; D.sonuc = { tepki: D.tep || sn, mesafe: a.yol - D.x, v: D.v / 3.6 }; this.olay.push({ t: 'fren', ...D.sonuc }); if (sn > (this.yagmur ? 3.9 : 3.2)) this.hata('Fren tepkin geç kaldı', 10); this.#cikisBak(-1, 1.2); this.tamam(g, 'Tamam. Sol sinyal ver ve yola çık.'); } else if (this.sure - D.kom > 5) { this.hata('Ani fren yapmadın', 15); this.#sonraki(true); } }
+      if (D.kom) { if (!D.tep && a.fren > .4) D.tep = this.sure - D.kom; if (dur) { const sn = this.sure - D.kom; D.sonuc = { tepki: D.tep || sn, mesafe: a.yol - D.x, v: D.v / 3.6 }; this.olay.push({ t: 'fren', ...D.sonuc }); if (sn > 2.1 + 1.1 / this.k.tut) this.hata('Fren tepkin geç kaldı', 10); this.#cikisBak(-1, 1.2); this.tamam(g, 'Tamam. Sol sinyal ver ve yola çık.'); } else if (this.sure - D.kom > 3.9 + 1.1 / this.k.tut) { this.hata('Ani fren yapmadın', 15); this.#sonraki(true); } }
     } else if (g.id === 'paralel') {
       // önünde ve arkasında araç olan cep hedeftir; ilerideki boş cepler de olur
       const B0 = B.paralel, bas = [B0.s0, ...B0.es].reduce((p, q) => Math.abs(q + 3.6 - this.s) < Math.abs(p + 3.6 - this.s) ? q : p), b = { ...B0, s0: bas, s1: bas + B0.s1 - B0.s0 };

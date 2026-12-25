@@ -192,7 +192,7 @@ export class ClioModel {
     const [gc, gx] = tuval(256, 128), gg = gx.createRadialGradient(128, 128, 20, 128, 128, 128); gx.scale(1, .5); gg.addColorStop(0, 'rgba(0,0,0,.72)'); gg.addColorStop(.6, 'rgba(0,0,0,.5)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); gx.fillStyle = gg; gx.fillRect(0, 0, 256, 256); const ko = new THREE.Mesh(new THREE.PlaneGeometry(4.7, 2.3), new THREE.MeshBasicMaterial({ map: doku(gc, { clamp: true }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, toneMapped: false })); ko.rotation.x = -Math.PI / 2; ko.position.y = .025; for (const o of this.golge.children) { o.castShadow = true; o.layers.set(KATMAN.KENDI); } this.kontak = ko; this.golge.add(ko);
     // gölge alma: kabin kendi tavanının keskin gölgesini ve yumuşatılmış çevre gölgesini alır; dış yüz çevrenin gölgesini alır, kendi gölgesini almaz
     const kab = new Set(); this.ic.traverse(q => { if (q.isMesh) kab.add(q); });
-    kok.traverse(o => { if (!o.isMesh || !o.material.isMeshStandardMaterial) return; if (kab.has(o)) o.material.defines.GOLGE_KABIN = ''; else { o.material.defines.GOLGE_DIS = ''; o.receiveShadow = true; } });
+    kok.traverse(o => { if (!o.isMesh || !o.material.isMeshStandardMaterial) return; if (kab.has(o)) o.material.defines.GOLGE_KABIN = ''; else { o.material.defines.GOLGE_DIS = ''; o.material.defines.HAVA_KARSIZ = ''; o.receiveShadow = true; } });
   }
   #aynalar(G, K) {                        // yan ayna camları: gövde parçasındaki yuvanın içinde
     this.ayna = {}; this.yuz = []; const ce = (t, k) => Math.sign(Math.cos(t)) * Math.abs(Math.cos(t)) ** k, se = (t, k) => Math.sign(Math.sin(t)) * Math.abs(Math.sin(t)) ** k;

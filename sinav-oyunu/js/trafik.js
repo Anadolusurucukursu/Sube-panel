@@ -50,7 +50,7 @@ class Cizgi extends Yol {
   oku(A, s) { const i = this.ara(s), t = kis((s - this.d[i]) / (this.d[i + 1] - this.d[i] || 1), 0, 1); return A[i] + (A[i + 1] - A[i]) * t; }      // nokta başına verilmiş bir değeri ara değerle okur
 }
 export class Trafik {
-  constructor(H, W, n = 22, tohum = 5) {
+  constructor(H, W, n = 22, tohum = 5) { this.kos = { tut: 1, hiz: 1 };      // kos: yolun tutuşu ve trafiğin temposu (Kosul)
     const ilkTohum = tohum; this.H = H; this.r = () => { tohum = (tohum * 16807) % 2147483647; return tohum / 2147483647; }; this.t = 0; this.zorla = 0;
     this.yollar = W.paths.map((p, k) => { const y = new Cizgi(p.p, p.w); y.no = k; y.ana = k === 0; return y; });
     this.isik = W.signals.map((g, i) => ({ ...g, i, faz: i * 11, durum: 'y' })); const KARE = new Map(), BOS = []; for (const p of W.parked) { const k = Math.floor(p[0] / 10) * 4096 + Math.floor(p[1] / 10); (KARE.get(k) || KARE.set(k, []).get(k)).push([p[0], p[1], p[2], ...BOYUT[p[3]]]); }
@@ -175,7 +175,7 @@ export class Trafik {
   }
   // yavaş gidenin solundan geçer, geçince sağa döner; duranın yanından dolanır
   #seritSec(a, dt, y, i0, oyC, tekte) {
-    if ((a.sk -= dt) > 0) return; const d = .25; a.sk = d; if (a.gec || a.hd) return; const serbest = !tekte && this.serbestYer(y, a.s), on = a.on, iste = a.v0 * (this.yagmur ? .88 : 1);
+    if ((a.sk -= dt) > 0) return; const d = .25; a.sk = d; if (a.gec || a.hd) return; const serbest = !tekte && this.serbestYer(y, a.s), on = a.on, iste = a.v0 * this.kos.hiz;
     if (on && a.dur > 2.5 && a.dm > 1e8 && a.bos > 3.4 && (on.oyuncu || on.dur > 6) && y.tw[i0] !== '1' && !this.bosalt(y, a.s)) { const h = a.serit ? y.sl[i0] : y.sg[i0]; if (this.onBosluk(a, h, oyC).g > 9 && !this.yaninda(a, h, oyC)) { a.serit ^= 1; a.sollar = a.serit === 0; } return; }
     if (!serbest || y.isik.some(([s, g]) => s > a.s && s - a.s < 60 && g.durum !== 'y')) { a.bk = 0; return; }
     if (a.serit === 1) {
@@ -203,9 +203,9 @@ export class Trafik {
     }
   }
   #sur(a, dt, oy, oyC, uz) {
-    const y = a.yol, i0 = y.ara(a.s), v = a.v, th0 = a.th, c = Math.cos(a.th), n = Math.sin(a.th), isl = this.yagmur; this.#ondeki(a, i0, oyC); const on = a.on; let durma = 1e9;
+    const y = a.yol, i0 = y.ara(a.s), v = a.v, th0 = a.th, c = Math.cos(a.th), n = Math.sin(a.th), { tut, hiz } = this.kos; this.#ondeki(a, i0, oyC); const on = a.on; let durma = 1e9;
     // istenen hız: kendi temposu, virajın ve kesimin sınırı
-    let vh = Math.min(a.v0 * (isl ? .88 : 1) * (1 + .03 * Math.sin(this.t * .21 + a.f)), Math.sqrt(a.yanI * (isl ? .72 : 1) * y.oku(y.w, a.s + v * .4)), Math.sqrt(y.oku(y.u, a.s + v * .4)));
+    let vh = Math.min(a.v0 * hiz * (1 + .03 * Math.sin(this.t * .21 + a.f)), Math.sqrt(a.yanI * tut ** .643 * y.oku(y.w, a.s + v * .4)), Math.sqrt(y.oku(y.u, a.s + v * .4)));
 
     // ---- şerit: gideceği çizgi, sinyal, yanı doluysa bekleme (sağa açılır ve hafif yavaşlayıp arkasına girer)
     const dar = (y.ana && a.s > 1900 && a.s < 2212) || (y.enaz?.[i0] ?? -9) > -2.8, bz = this.bosalt(y, a.s), tekte = dar || !!bz || y.cik.some(([p, q]) => a.s > p && a.s < q) || y.tw[y.ara(Math.min(y.L - 1, a.s + 68))] === '1'; this.#seritSec(a, dt, y, i0, oyC, tekte);
@@ -239,7 +239,7 @@ export class Trafik {
     let ac = v < vh ? a.A * (1 - v / 27) * (1 - (v / Math.max(.5, vh)) ** 4) : -Math.min(2.2, 1.7 * (v - vh));
     let dolan = false; if (on) {      // duranın arkasında durur, gidenle arasını süreyle korur
       const s0 = a.s0 + (on.oyuncu ? 1.2 : 0), g = a.bos; dolan = a.gec && a.vl < .5 && g < 8 && v < 3.4 && Math.abs(oh - a.o) > .4 && a.gen < Math.max(0, g + .75) * .6;      // dolan: duranın yanından geçecek kadar açılabilir
-      if (dolan) vh = 2.4, ac = Math.min(ac, 1.2 * (vh - v)); else if (a.vl < .3) durma = Math.min(durma, Math.max(.01, g - (a.gec ? .8 : s0))); else { if (a.duran < 1e8) durma = Math.min(durma, Math.max(.01, a.duran - s0)); const st = s0 + Math.max(0, v * (a.T + (isl ? .5 : 0)) + v * (v - a.vl) / (2 * Math.sqrt(a.A * 2.1))); const dv = v - a.vl, g1 = Math.max(.4, g), al = Math.min(on.iv || 0, a.A), ci = a.vl * dv <= -2 * g1 * al ? v * v * al / Math.max(.1, a.vl * a.vl - 2 * g1 * al) : al - dv * Math.max(0, dv) / (2 * g1), ai = a.A * (1 - (st / Math.max(.3, g)) ** 2); ac = Math.min(ac, ai >= ci ? ai : ci + 1.8 * Math.tanh((ai - ci) / 1.8)); }
+      if (dolan) vh = 2.4, ac = Math.min(ac, 1.2 * (vh - v)); else if (a.vl < .3) durma = Math.min(durma, Math.max(.01, g - (a.gec ? .8 : s0))); else { if (a.duran < 1e8) durma = Math.min(durma, Math.max(.01, a.duran - s0)); const st = s0 + Math.max(0, v * (a.T + (1 - tut) * 1.25) + v * (v - a.vl) / (2 * Math.sqrt(a.A * 2.1))); const dv = v - a.vl, g1 = Math.max(.4, g), al = Math.min(on.iv || 0, a.A), ci = a.vl * dv <= -2 * g1 * al ? v * v * al / Math.max(.1, a.vl * a.vl - 2 * g1 * al) : al - dv * Math.max(0, dv) / (2 * g1), ai = a.A * (1 - (st / Math.max(.3, g)) ** 2); ac = Math.min(ac, ai >= ci ? ai : ci + 1.8 * Math.tanh((ai - ci) / 1.8)); }
     }
     if (durma < 1e8) { const b = v * v / (2 * Math.max(.12, durma)) * 1.2; if (b > a.B || a.iv < -.35 && b > .3) a.frb = true; else if (v < .05 || b < .2) a.frb = false; if (a.frb) ac = Math.min(ac, -b); else if (b > a.B * .5) ac = Math.min(ac, -.3); if (durma < .5) ac = Math.min(ac, v > .05 ? -.7 : 0); } else a.frb = false;
     if (uz < 36 && !(dolan && Math.abs(oy.vx) < .5)) { const t = this.tehlike(a, oy); if (t >= 0) ac = Math.min(ac, v > .1 ? -kis(v * v / (2 * Math.max(.4, v * t - .8)) * 1.15, 2, 8) : 0); }

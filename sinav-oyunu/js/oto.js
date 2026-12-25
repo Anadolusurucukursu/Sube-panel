@@ -88,7 +88,7 @@ export class Oto {
     const a = this.a, m = this.mu ??= this.yolU(), rx = a.x - Math.cos(a.th) * CLIO.arka, ry = a.y - Math.sin(a.th) * CLIO.arka; if (!this.u) { if (this.S.s - CLIO.arka < 587 || this.S.durum.cik) return null; this.u = 1; this.yi = this.int = this.bekU = 0; }
     const yol = [m.a, m.g, m.c][this.u - 1], [, Y] = this.yerU(rx, ry, a.th); let q = this.izle(yol, dt, this.u === 2 ? .9 : Y < -5 && this.u === 1 ? 3.6 : this.u === 1 ? 1.5 : Y < 0 ? 2.4 : 1.3, this.u !== 2);
     if (this.u === 3 && this.yi >= m.dur - 6 && this.yi < m.dur + 6) {      // çıkmadan dur, yoldan geçeni bekle
-      const [nx, ny] = [yol.at(-60).x, yol.at(-60).y], gelen = this.trafik?.arac.some(t => { if (!t.yol || t.v < .6) return false; const dx = nx - t.x, dy = ny - t.y, d = Math.hypot(dx, dy); return d < 24 && dx * Math.cos(t.th) + dy * Math.sin(t.th) > -4; }); if (gelen) q = { ...this.hizla(0), aci: q.aci, elHizi: 390 };
+      const [nx, ny] = [yol.at(-60).x, yol.at(-60).y], gelen = this.trafik?.arac.some(t => { if (!t.yol || t.v < .6) return false; const dx = nx - t.x, dy = ny - t.y, d = Math.hypot(dx, dy), f = dx * Math.cos(t.th) + dy * Math.sin(t.th); return d < 24 ? f > -4 : d < 48 && f > d * .4; }); if (gelen) q = { ...this.hizla(0), aci: q.aci, elHizi: 390 };
     }
     a.sinyal = this.u === 1 ? (Y < .5 ? 1 : 0) : this.u === 3 && this.yi > m.dur - 22 ? 1 : 0;
     if (this.u < 3 && q.bitti && Math.abs(a.vx) < .05 && (this.bekU += dt) > .8) { this.u++; this.yi = this.int = this.bekU = 0; a.kodAl(this.u === 2 ? 'R' : 'D'); } else if (this.u === 3 && this.yi > yol.length - 50) { this.u = 0; this.mu = null; this.o = this.S.o; }

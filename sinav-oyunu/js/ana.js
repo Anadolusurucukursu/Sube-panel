@@ -277,7 +277,7 @@ let ucAcik = false;
 const aynaV = new V3(), aynaGorunur = ad => { if (ucAcik) return true; const p = M.ayna[ad].getWorldPosition(aynaV).applyMatrix4(kam.matrixWorldInverse); if (p.z > -.05) return false; const t = Math.tan(kam.fov * .00872665), y = Math.abs(p.y / p.z) / t, x = Math.abs(p.x / p.z) / t / kam.aspect; return x < 1.3 && y < 1.4; };
 // Aynalar ana görüntüden önce ve her karede çizilir; yalnız ekranda görünenler. Zayıf cihazda karede iki ayna: sıra en eski görüntüdedir, bayatlayan hemen tazelenir
 function aynalar(ic, ekAc) {
-  kam.matrixWorldInverse.copy(kam.matrixWorld).invert(); const L = ['ic', 'sol', 'sag'].filter(ad => ekAc && ad !== 'ic' || ic && aynaGorunur(ad)).sort((p, q) => ayna[p].son - ayna[q].son); L.forEach((ad, i) => { if (i < K.aynaKare || kare - ayna[ad].son > 8) aynaCiz(ad); });
+  kam.matrixWorldInverse.copy(kam.matrixWorld).invert(); const L = ['ic', 'sol', 'sag'].filter(ad => ekAc && ad !== 'ic' || ic && aynaGorunur(ad)).sort((p, q) => ayna[p].son - ayna[q].son); D.aynaSis(true); L.forEach((ad, i) => { if (i < K.aynaKare || kare - ayna[ad].son > 8) aynaCiz(ad); }); D.aynaSis(false);
 }
 function ciz() {
   // three.js kare sayacını gölge geçişinden önce artırır; sayaç burada ilerlemezse sonraki çizim yeni araç ve ağaç konumlarını atlar (titreme, siyah ağaç)

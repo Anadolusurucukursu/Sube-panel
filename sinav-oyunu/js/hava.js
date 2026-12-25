@@ -134,6 +134,9 @@ THREE.ShaderChunk.fog_fragment = `
   #ifdef HAVA_VAR
   if (havaV[15].w + havaV[16].w > 0.) { vec3 hd = -normalize(vViewPosition) * mat3(viewMatrix); vec2 hy = hd.xz / max(length(hd.xz), 1e-4); fogR *= 1. + havaV[15].rgb * dot(hy, havaV[16].xy); fogR += havaHuzme(hd); }
   #endif
+  #ifdef HAVA_VAR
+  if (havaV[16].z > 0.) { vec3 fk = mix(sqrt(max(gl_FragColor.rgb, 0.)), sqrt(fogR), fogFactor); gl_FragColor.rgb = fk * fk; } else
+  #endif
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogR, fogFactor);
 #endif
 `;

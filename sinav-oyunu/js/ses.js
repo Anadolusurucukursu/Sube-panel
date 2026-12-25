@@ -81,7 +81,7 @@ export class Ses {
   // gök gürültüsü: yakına düşen şimşek çatlar, uzaktaki yuvarlanarak gelir. u: uzaklığı (m)
   gok(u, ic) {
     const C = this.ctx; if (!C || !this.acik) return; if (!this.gokB) { const n = C.sampleRate * 6 | 0, d = (this.gokB = C.createBuffer(1, n, C.sampleRate)).getChannelData(0); let p = 0, z = 0, h = 1; for (let i = 0; i < n; i++) { if (i % 2400 === 0) h = .35 + Math.random() * 1.1; z += (h - z) * .0006; p = p * .985 + (Math.random() * 2 - 1) * .015; d[i] = p * 9 * z * Math.exp(-4.2 * i / n); } }
-    const s = C.createBufferSource(), f = C.createBiquadFilter(), e = C.createGain(), t = C.currentTime, ya = u < 900; s.buffer = this.gokB; s.playbackRate.value = .8 + Math.random() * .35; f.type = 'lowpass'; f.frequency.setValueAtTime(Math.max(140, Math.min(2600, 9e5 / u)), t); f.frequency.exponentialRampToValueAtTime(90, t + 2.6); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(Math.min(1.5, 900 / u) * (ic ? .8 : 1.1), t + (ya ? .015 : .35)); s.connect(f).connect(e).connect(this.ana); s.start(t);
+    const s = C.createBufferSource(), f = C.createBiquadFilter(), e = C.createGain(), t = C.currentTime, ya = u < 900; s.buffer = this.gokB; s.playbackRate.value = .8 + Math.random() * .35; f.type = 'lowpass'; f.frequency.setValueAtTime(Math.max(140, Math.min(2600, 9e5 / u)), t); f.frequency.exponentialRampToValueAtTime(90, t + 2.6); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(Math.min(1.35, 900 / u) * (ic ? .8 : 1.1), t + (ya ? .015 : .35)); s.connect(f).connect(e).connect(this.ana); s.start(t);
     if (ya) for (let i = 0; i < 5; i++) this.#vur(1400 + Math.random() * 1800, .8, .09 + Math.random() * .1, ic ? .3 : .55, i * .05);
   }
 

@@ -245,7 +245,7 @@ claude-share{margin-top:10px;--claude-height:46px;--claude-radius:10px;--claude-
 #mola .kart{max-width:430px;width:100%}
 #mola .dugme{width:100%;margin-top:10px}
 #uyari .kart{max-width:430px;width:100%;border-top:10px solid var(--kir)}
-#uyari p{margin:8px 0 18px;font-size:19px}
+#uyari p{margin:8px 0 18px;font-size:19px}#u-3{width:100%;margin-top:10px}
 #sonuc .kart{width:100%;max-width:760px;padding:0;overflow:hidden}
 #sonuc header{background:var(--yes);color:#fff;padding:22px 28px;display:flex;justify-content:space-between;align-items:center;gap:16px}
 #sonuc.kaldi header{background:var(--kir)}
@@ -287,6 +287,16 @@ claude-share{margin-top:10px;--claude-height:46px;--claude-radius:10px;--claude-
 #t-liste{list-style:none;margin:0;padding:4px 26px 22px;display:grid;grid-template-columns:1fr 1fr;column-gap:34px;border-top:1px solid var(--cizgi)}
 #t-liste li{display:flex;align-items:center;gap:8px;min-height:54px;border-bottom:1px solid var(--cizgi)}#t-liste li>div{flex:1 1 auto}#t-liste b{display:block;font-weight:600;line-height:1.2}#t-liste small{display:block;font-size:14px;line-height:1.2;color:var(--gri);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #t-liste li>i{flex:none;width:12px;height:12px;border-radius:50%;background:#d3dbe3}#t-liste .dolu>i{background:#9cb8d9}#t-liste .acik>i{background:var(--yes)}#t-liste .sil{padding:0 10px;font-size:18px;color:var(--gri)}#t-liste .kucuk[aria-pressed=true]{background:#d9e6f5}
+/* hatayı tekrar izleme */
+#s-liste li{grid-template-columns:minmax(0,1fr) auto auto;align-items:center}#s-liste b{min-width:44px;text-align:right}#s-liste .kucuk{min-height:44px;padding:0 16px;font-size:16px}
+.tekrarda #kumanda{display:none}.tekrarda #oyun{grid-template-rows:minmax(0,1fr)}
+#tekrar{position:fixed;inset:0;z-index:5;pointer-events:none;color:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:calc(14px + var(--ust)) calc(14px + var(--sag)) calc(14px + var(--alt)) calc(14px + var(--sol))}
+#r-ust{align-self:flex-start;max-width:min(420px,100%);background:var(--koyu);border-left:6px solid var(--gri);border-radius:8px;padding:9px 16px;transition:border-color .2s,background .2s}#r-ust b{display:block;font-size:21px;line-height:1.2;font-weight:600}#r-ust small{font-size:16px;color:#c9d3dc}.oldu #r-ust{border-color:#ff5a4c;background:rgba(120,18,24,.88)}
+#r-alt{pointer-events:auto;width:min(700px,100%);background:var(--koyu);border-radius:14px;padding:10px 16px 12px;display:grid;gap:6px}#r-alt p{display:flex;flex-wrap:wrap;gap:2px 20px;align-items:baseline;font-size:17px;color:#dbe3ea}#r-alt p b{font-size:22px;font-weight:700;color:#fff;min-width:92px;font-variant-numeric:tabular-nums}
+#r-iz{position:relative;height:34px}#r-iz::before{content:"";position:absolute;left:calc(10px + (100% - 20px)*var(--h));top:3px;bottom:3px;width:4px;margin-left:-2px;border-radius:2px;background:#ff5a4c}#r-cubuk{appearance:none;position:absolute;inset:0;width:100%;height:34px;margin:0;background:none;cursor:pointer}#r-cubuk::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:rgba(255,255,255,.34)}#r-cubuk::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.34)}#r-cubuk::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff}#r-cubuk::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:#fff}
+#r-dug{display:flex;flex-wrap:wrap;gap:8px}#r-dug button{flex:1 1 auto;min-height:46px;padding:0 14px;border-radius:9px;background:rgba(255,255,255,.16);font-weight:600;font-size:17px;white-space:nowrap}#r-dug button:hover{background:rgba(255,255,255,.26)}#r-dug [aria-pressed=true]{background:#fff;color:var(--mur)}#r-oy{min-width:112px}#r-dug #r-sonuc{background:var(--mavi)}#r-dug #r-sonuc:hover{background:#1c69c2}
+.yat.aynali #r-ust{margin-left:calc(var(--ayen) + 4px)}.dik.aynali #r-ust{margin-top:-9px;padding-block:5px}
+@media (max-height:480px){#r-alt{padding:6px 12px 8px;gap:2px}#r-dug button{min-height:42px;font-size:16px;padding:0 10px}#r-iz,#r-cubuk{height:28px}}
 /* kursiyer adı ve kayıtları */
 .alan{width:100%;height:50px;border:2px solid #b5c0ca;border-radius:10px;padding:0 14px;font:inherit;font-weight:600;font-size:18px;color:inherit;background:#fff}.alan::placeholder{color:#75828e;font-weight:500}.alan:focus-visible{border-color:var(--mavi)}
 #m-kurs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;margin:0 0 14px;align-items:center}#m-kurs label,#m-kurs small{grid-column:1/-1}#m-kurs label{font-weight:600}#m-kurs small{font-size:14px;line-height:1.3;color:var(--gri)}#m-kayit{min-height:50px;padding:0 18px;font-size:17px;border-radius:10px}
@@ -423,9 +433,18 @@ claude-share{margin-top:10px;--claude-height:46px;--claude-radius:10px;--claude-
   <ul id="t-liste"></ul>
 </div></div>
 
-<div class="pencere" id="uyari" hidden><div class="kart"><h2 id="u-bas"></h2><p id="u-soz"></p><div class="iki" style="margin:0"><button id="u-1"></button><button id="u-2"></button></div></div></div>
+<div class="pencere" id="uyari" hidden><div class="kart"><h2 id="u-bas"></h2><p id="u-soz"></p><div class="iki" style="margin:0"><button id="u-1"></button><button id="u-2"></button></div><button class="dugme bos" id="u-3" hidden></button></div></div>
 
 <div class="pencere" id="sonuc" hidden><div class="kart"><header><div><h2 id="s-bas"></h2><p id="s-alt"></p></div><b id="s-puan"></b></header><section><div><h2>Hatalar</h2><ul id="s-liste"></ul></div><canvas id="s-harita" aria-label="Hata yerlerini gösteren güzergâh haritası"></canvas></section><footer><div id="s-kayit" hidden></div><button class="dugme" id="s-tekrar">Tekrar dene</button><button class="dugme bos" id="s-sonraki">Sıradaki görev</button><button class="dugme bos" id="s-menu">Menü</button><p class="not">Bu puan çalışma amaçlıdır; resmî değerlendirme formunun aynısı değildir.</p></footer></div></div>
+
+<div id="tekrar" role="group" aria-label="Hatayı tekrar izleme" hidden>
+  <div id="r-ust"><b id="r-ad"></b><small id="r-yer"></small></div>
+  <div id="r-alt">
+    <p aria-live="off"><b id="r-hiz"></b><span id="r-sinyal"></span><span id="r-pedal"></span></p>
+    <div id="r-iz"><input type="range" id="r-cubuk" min="0" max="10" step="any" value="0" aria-label="Tekrarda zaman"></div>
+    <div id="r-dug"><button id="r-oy">Duraklat</button><button id="r-yavas" aria-pressed="false">Yavaş</button><button id="r-kam">İçeriden</button><button id="r-sonra">Sonraki hata</button><button id="r-sonuc">Sonuca dön</button></div>
+  </div>
+</div>
 
 <div class="pencere" id="kayitlar" role="dialog" aria-modal="true" aria-labelledby="y-bas" hidden><div class="kart">
   <header><div><h2 id="y-bas">Kursiyer kayıtları</h2><p id="y-not"></p></div><button class="dugme bos" id="y-kapat">Kapat</button></header>

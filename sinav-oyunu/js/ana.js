@@ -71,13 +71,13 @@ function aynaKur() {
 }
 
 async function dunyaKur() {
-  durum = 'yukle'; kapi(false); K = { ...KALITE[seviye = kaliteSec()] };
-  if (sahne) { sahne.traverse(o => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.dispose?.(); } o.dispose?.(); }); dokulariSil(); D?.golge?.sil(); }
+  durum = 'yukle'; kapi(false); K = { ...KALITE[seviye = kaliteSec()] }; let sil = null;
+  if (sahne) { sahne.traverse(o => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.dispose?.(); } o.dispose?.(); }); sil = dokulariSil(); D?.golge?.sil(); }
   sahne = new THREE.Scene(); aynaKur(); ilerleme('Clio iniyor', .43); await clioYukle(K.model);      // duran araçlar da araba verisini kullanır, dünya ondan sonra kurulur
   D = new Dunya(sahne, r, H, K); await D.kur((ad, o) => ilerleme(ad, .45 + o * .5)); D.gunes.layers.enable(1); havaKur();
   ilerleme('Araçlar hazırlanıyor', .96); await Promise.all([aracYukle(K), kabinYukle(K)]);
   F = new Filo(sahne, 60, 1, 160); F.hv = D.hv; Y = new Insanlar(sahne, F.golge, D.insanM, seviye === 'dusuk' ? .7 : 1); M?.sil.birak(); M = new ClioModel({ N: K.model, kopya: K.kopya, rtIc: ayna.ic.t.texture, rtSol: ayna.sol.t.texture, rtSag: ayna.sag.t.texture }); M.kok.traverse(o => { o.layers.set(1); if (o.isMesh && !o.renderOrder && !o.material.transparent) o.renderOrder = -2; }); for (const q of M.maske) q.layers.set(KATMAN.MASKE); M.aynaG.layers.set(KATMAN.AYNA); sahne.add(M.kok, M.golge); if (M.ayna) for (const k of ['ic', 'sol', 'sag']) M.ayna[k].userData.ad = k;
-  sahne.add(cizgi.m); boyut(); vitrin(); ilerleme('Hazır', 1); kapi(true); durum = 'menu';
+  sahne.add(cizgi.m); boyut(); vitrin(); ilerleme('Hazır', 1); kapi(true); durum = 'menu'; if (sil) setTimeout(sil, 2500);
 }
 
 // gündüz ya da gece, açık ya da yağmurlu: görüntü, yolun tutuşu ve trafik aynı ayara uyar. isikYak: far ve silecek koşulun gerektirdiği gibi açık

@@ -4,7 +4,9 @@ export const rs = s => { let t = s | 0 || 1; return () => { t = (t * 1664525 + 1
 export const tuval = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: false })]; };
 let AN = 8; export const anizo = n => AN = n;
 // görüntü ayarı değişip dünya yeniden kurulurken ekran kartından silinecek dokular ve çizim hedefleri
-const canli = new Set(); export const kayit = t => (canli.add(t), t), dokulariSil = () => { for (const t of canli) t.dispose(); canli.clear(); };
+const canli = new Set(); export const kayit = t => (canli.add(t), t);
+// eski dünyanın dokularını bırakır. three'nin ortak gölge malzemesi son dokuyu yeni dünyanın ilk karesinde bir kez daha yükler; dönen işlev onu da siler
+export const dokulariSil = () => { const L = [...canli], sil = () => { for (const t of L) t.dispose(); }; canli.clear(); sil(); return sil; };
 export function doku(c, o = {}) { const t = kayit(new THREE.CanvasTexture(c)); t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.colorSpace = o.veri ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = o.an ?? AN; if (o.tekrar) t.repeat.set(...o.tekrar); return t; }
 // döşenebilir gürültü alanı (0..1)
 export function gurultu(n, hucre, r, oktav = 4, sonum = .5) {

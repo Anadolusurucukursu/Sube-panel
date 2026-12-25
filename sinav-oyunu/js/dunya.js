@@ -5,6 +5,8 @@ import { birlestir, renkli, kutuG, golgeKalibi } from './arac.js';
 import { Golge, KATMAN } from './golge.js';
 import { BORDUR } from './harita.js';
 import { binalar } from './yapi.js';
+import { insanMalzeme, duranInsan, insanTopla } from './insan.js';
+import { gecitCizgi } from './yaya.js';
 const V3 = THREE.Vector3, Bu = (a, n) => new THREE.Float32BufferAttribute(a, n);
 export const GUNES = new V3(-.42, .74, .52).normalize();   // güney-batı, öğleden sonra
 const bekle = () => new Promise(r => setTimeout(r));
@@ -104,7 +106,7 @@ export class Dunya {
   cizgiler() {
     const H = this.H, bol = 320, L = new Map(), R = [[.7, .7, .675], [.74, .5, .1], [.36, .12, .095]]; const al = (x, y) => { const k = Math.floor(x / bol) + ',' + Math.floor(y / bol); if (!L.has(k)) L.set(k, { P: [], U: [], C: [] }); return L.get(k); };
     const uc = (o, T, c) => { for (const [x, y] of T) { o.P.push(x, H.h(x, y) + .012, -y); o.U.push(x * .47, y * .47); o.C.push(...c, c === R[0] ? .3 + .7 * this.sokak(x, y, 2) : .9); } };
-    for (const m of this.W.marks) {
+    for (const m of [...this.W.marks, ...gecitCizgi(H)]) {
       if (m[0] === 'P') { const p = m[1], o = al(...p[0]), n = p.length / 2; for (let i = 0; i < n - 1; i++) { const a = p[i], b = p[i + 1], c = p[p.length - 2 - i], d = p[p.length - 1 - i], k = 6; for (let q = 0; q < k; q++) { const f = (u, v, t) => [u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t], A = f(a, d, q / k), B = f(b, c, q / k), C = f(b, c, (q + 1) / k), D = f(a, d, (q + 1) / k); uc(o, [A, D, C, A, C, B], R[m[2]]); } } continue; }
       if (m[0] === 'A') { const [, x, y, tx, ty, of, c, sag] = m, nx = ty, ny = -tx, o = al(x, y), g = (a, b) => [x + nx * (of + b) + tx * a, y + ny * (of + b) + ty * a]; if (sag) { for (const [a, b, e, f] of [[-2.2, -.08, .75, .08], [.6, .08, .75, .42]]) uc(o, [g(a, b), g(a, f), g(e, f), g(a, b), g(e, f), g(e, b)], R[c]); uc(o, [g(.25, .42), g(.675, 1.05), g(1.1, .42)], R[c]); continue; } for (const [a, b, e, f] of [[-2.2, -.08, .6, .08]]) uc(o, [g(a, b), g(a, f), g(e, f), g(a, b), g(e, f), g(e, b)], R[c]); uc(o, [g(.5, -.34), g(.5, .34), g(2.1, 0)], R[c]); continue; }
       const [x0, y0, x1, y1, w, c] = m, dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy); if (l < .05) continue; const nx = dy / l * w / 2, ny = -dx / l * w / 2, o = al(x0, y0), k = Math.max(1, Math.ceil(l / 2.5)); for (let i = 0; i < k; i++) { const a = i / k, b = (i + 1) / k, A = [x0 + dx * a - nx, y0 + dy * a - ny], B = [x0 + dx * b - nx, y0 + dy * b - ny], C = [x0 + dx * b + nx, y0 + dy * b + ny], D = [x0 + dx * a + nx, y0 + dy * a + ny]; uc(o, [A, D, C, A, C, B], R[c]); }
@@ -249,19 +251,11 @@ export class Dunya {
   parkGolge() { const m = new THREE.MeshBasicMaterial(), T = {}; for (const q of this.W.parked) (T[q[3]] ??= []).push(new THREE.Matrix4().makeRotationY(q[2]).setPosition(q[0], q.h ??= this.H.zemin(q[0], q[1]), -q[1])); for (const t in T) this.#dagit(golgeKalibi(+t), m, T[t], 0, true, true); }
   devir(e) { const [m, no] = this[e.tur][e.no]; this.dusen.push({ m, no, p: (e.tur === 'duba' ? this.W.posts : this.W.cones)[e.no], x: e.x, y: e.y, a: 0, v: 5, tur: e.tur }); }
   dikel() { const M = new THREE.Matrix4(); this.dusen.forEach(d => { M.makeTranslation(d.p[0], this.H.h(d.p[0], d.p[1]), -d.p[1]); d.m.setMatrixAt(d.no, M); d.m.instanceMatrix.needsUpdate = true; }); this.dusen = []; this.golge.yakin.eski = true; }
-  insanlar() {                           // yaya: kesit eğrileriyle gövde, iki parçalı kol ve bacak, saç
-    const L = [], G = [['#23395d', '#dfdcd2'], ['#2b2b2f', '#7d2f2f'], ['#4a4f57', '#e6e4dc'], ['#1f2a36', '#2f5d8a'], ['#5b4a3a', '#b9a27c'], ['#26262a', '#33684a'], ['#3a3f46', '#22262c'], ['#6b6357', '#8a4a35']], T = ['#c99572', '#b57f5c', '#d3a282'], S = ['#17120f', '#2c211a', '#5a5148', '#17120f'];
-    const boru = (A, r0, r1, k, n = 8) => { const d = new V3(A[1][0] - A[0][0], A[1][1] - A[0][1], A[1][2] - A[0][2]), l = d.length(), g = new THREE.CylinderGeometry(r1, r0, l, n, 1, false); g.translate(0, l / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.normalize())); g.translate(...A[0]); return renkli(g, k); };
-    const kure = (x, y, z, a, b, c, k, f = 10) => { const g = new THREE.SphereGeometry(1, f, f - 2); g.scale(a, b, c); g.translate(x, y, z); return renkli(g, k); };
-    const kesit = (R, k) => { const P = [], I = [], n = 12; R.forEach(([y, w, d, x]) => { for (let i = 0; i <= n; i++) { const t = i / n * 6.28318; P.push((x || 0) + Math.cos(t) * d, y, Math.sin(t) * w); } }); for (let j = 0; j < R.length - 1; j++) for (let i = 0; i < n; i++) { const q = j * (n + 1) + i; I.push(q, q + n + 1, q + 1, q + 1, q + n + 1, q + n + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', Bu(P, 3)); g.setIndex(I); g.computeVertexNormals(); return renkli(g, k); };
-    this.W.people.forEach(([x, y, th, tur], i) => {
-      const [al, us] = G[(tur * 5 + i * 3) % 8], tn = T[(i + tur) % 3], sc = S[i % 4], h = this.H.zemin(x, y), yur = i % 3 === 0 ? .3 : .04, b = [], kol = i % 4 === 1 ? 1 : 0;
-      for (const s of [1, -1]) { const z = s * .095, a = yur * s, diz = [Math.sin(a) * .42 + .03, .5, z], ay = [Math.sin(a) * .8 - (a < 0 ? .06 : 0), .08, z * 1.04]; b.push(boru([[0, .93, z * .95], diz], .088, .062, al), boru([diz, ay], .06, .043, al), kure(diz[0], .5, z, .061, .061, .061, al, 8), kure(ay[0] + .055, .045, ay[2], .135, .048, .05, '#1b1a1a', 8)); }
-      b.push(kesit([[.84, .02, .02], [.86, .15, .105], [.95, .168, .118], [1.0, .16, .11]], al), kesit([[.93, .165, .115], [1.02, .158, .108], [1.15, .163, .112, .005], [1.3, .186, .122, .008], [1.4, .192, .112, 0], [1.455, .15, .085, -.01], [1.49, .062, .058, -.008], [1.5, .02, .02]], us));
-      for (const s of [1, -1]) { const a = -yur * s * .9, om = [-.005, 1.405, s * .188], di = [Math.sin(a) * .28 - .02, 1.135, s * .232], el = kol && s > 0 ? [.17, 1.32, s * .12] : [Math.sin(a) * .5 + .05, .89, s * .215]; b.push(kure(...om, .062, .062, .056, us, 8), boru([om, di], .053, .042, us), kure(...di, .042, .042, .042, us, 8), boru([di, el], .041, .031, i % 2 ? tn : us), kure(el[0] + .01, el[1] - .03, el[2], .032, .055, .024, tn, 8)); }
-      b.push(boru([[-.005, 1.46, 0], [.01, 1.56, 0]], .05, .047, tn), kure(.018, 1.635, 0, .088, .115, .076, tn, 14), kure(.108, 1.63, 0, .014, .02, .012, tn, 6), kure(-.004, 1.668, 0, .097, .1, .084, sc, 14), kure(-.034, 1.62, 0, .075, .095, .079, sc, 12)); if (i % 5 === 2) b.push(kutuG(.1, .3, .22, -.17, 1.24, 0, '#2d3b52'));
-      const g = birlestir(b), k = .95 + (i * 37 % 10) / 90; g.scale(k, k, k); g.rotateY(th); g.translate(x, h, -y); L.push(g);
-    }); if (L.length) this.ekle(birlestir(L), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide }), { golge: 'ince' });
+  insanlar() {                           // kaldırımda duranlar: yürüyenlerle aynı model, sabit duruşlar
+    const m = this.insanM = insanMalzeme(), L = [], kol = (K, o, on, dis, d) => { K[o].rotation.z += on; K[o].rotation.x += dis; K[o + 1].rotation.set(0, 0, d); };
+    const POZ = [K => { K[2].rotation.y += .5; }, K => { kol(K, 3, .5, .1, 1.75); K[2].rotation.z -= .38; K[1].rotation.z -= .05; }, K => { kol(K, 3, -.2, -.1, .72); kol(K, 5, -.2, .1, .72); K[2].rotation.y -= .35; }, K => { kol(K, 3, .25, -.02, 1.05); K[2].rotation.y += .25; }];      // bekliyor, telefona bakıyor, elleri cebinde, konuşuyor
+    this.W.people.forEach(([x, y, th, tur], i) => { const no = (tur * 5 + i * 3) % 8, k = .955 + (i * 37 % 10) / 130, g = duranInsan(no, { faz: 0, yur: 0, hv: 0, bas: 0, t: i * 1.7, son: POZ[(i * 7 + tur) % 4] }, .5); g.scale(k, k, k); g.rotateY(th); g.translate(x, this.H.zemin(x, y), -y); L.push(g); });
+    if (L.length) this.ekle(insanTopla(L), m, { golge: 'ince', uzak: 170, ayna: true });
   }
   esya() {                               // çadır, durak, enerji nakil direkleri
     const L = [], [tx, ty] = this.W.tent, th = this.H.zemin(tx, ty); for (const a of [-1, 1]) for (const b of [-1, 1]) L.push(kutuG(.05, 2.3, .05, tx + a * 1.9, th + 1.15, -ty + b * 1.9, '#d5d8da')); const p = new THREE.ConeGeometry(2.95, 1.25, 4, 1, true); p.rotateY(Math.PI / 4); p.translate(tx, th + 2.9, -ty); L.push(renkli(p, '#f1efe8')); L.push(kutuG(1.5, .05, .7, tx, th + .74, -ty, '#c49a5e'), kutuG(.05, .74, .6, tx - .6, th + .37, -ty, '#8b9094'), kutuG(.05, .74, .6, tx + .6, th + .37, -ty, '#8b9094'));

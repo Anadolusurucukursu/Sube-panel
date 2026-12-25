@@ -146,6 +146,7 @@ export function golgeKalibi(no) {
 
 // ---- trafik / park araçları: her tip için tek örnekli çizim
 export class Filo {                       // park hâlindeki ve akan trafik araçları: yakında ayrıntılı, uzakta sade örnekler
+  E = new THREE.Euler(0, 0, 0, 'YZX'); Q = new THREE.Quaternion(); V = new V3(); B2 = new V3();
   constructor(sahne, kap = 60, ayr = 1, uzakKap = 160) {
     this.golge = new THREE.Group(); this.golge.matrixAutoUpdate = false; sahne.add(this.golge); const kalipM = new THREE.MeshBasicMaterial(); this.canli = false;      // canli: eklenen araç hareketli (gölgesi her kare çizilir)
     this.T = {}; this.renk = ['#e2e4e6', '#bfc2c6', '#8d9298', '#2b2e33', '#a5232b', '#28488a', '#e3e3e0', '#54606c'].map(c => new THREE.Color(c)); this.sari = new THREE.Color('#f5b70c'); this.beyaz = new THREE.Color('#e6e8ea'); this.krem = new THREE.Color('#efe3b4'); this.dolu = new THREE.Color('#fff'); this.M = new THREE.Matrix4(); this.M2 = new THREE.Matrix4(); this.k = { yan: new THREE.Color('#ff1c10').multiplyScalar(2), son: new THREE.Color('#5a0b0b') }; const N = ayr ? 1024 : 512, lm = lastikM(), stM = new THREE.MeshBasicMaterial(), siM = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff8c08').multiplyScalar(2.2) }), ekM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 });
@@ -180,6 +181,7 @@ export class Filo {                       // park hâlindeki ve akan trafik ara�
     if (tip || fren) { o.stop.setMatrixAt(o.st, M); o.stop.setColorAt(o.st++, tip ? fren ? this.k.yan : this.k.son : this.dolu); } if (sin > 0 && o.sa < 24) o.sag.setMatrixAt(o.sa++, M); if (sin < 0 && o.so < 24) o.sol.setMatrixAt(o.so++, M);
     if (this.li < 260) { const l = P.on - P.arka, w = 2.5 * (P.iz + .12); M.compose(W.set(x + Math.cos(th) * (P.on + P.arka) / 2, y + .016, z - Math.sin(th) * (P.on + P.arka) / 2), Q.setFromEuler(E.set(ro, th, p)), this.B2 ??= new V3()); this.B2.set(l * 1.12, 1, w); M.compose(W, Q, this.B2); this.leke.setMatrixAt(this.li++, M); }
   }
+  lekeKoy(x, y, z, th, l, w) { if (this.li < 260) { this.M.compose(this.V.set(x, y + .016, z), this.Q.setFromEuler(this.E.set(0, th, 0)), this.B2.set(l, 1, w)); this.leke.setMatrixAt(this.li++, this.M); } }      // ayak altındaki yumuşak gölge
   bitir() { const b = (m, n) => { m.count = n; m.visible = n > 0; if (n) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }; for (const k in this.T) { const o = this.T[k]; b(o.govde, o.i); b(o.ek, o.i); if (o.tab) b(o.tab, o.i); b(o.teker, o.i * 4); b(o.ugovde, o.u); b(o.uek, o.u); b(o.kalip, o.g); b(o.agovde, o.y); b(o.auek, o.y); b(o.stop, o.st); b(o.sag, o.sa); b(o.sol, o.so); } b(this.leke, this.li); }
 }
 function tabelaYazi() {

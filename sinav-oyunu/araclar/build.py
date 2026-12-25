@@ -880,6 +880,10 @@ walls.append([[np.round(Od(s,KK+2.1),2).tolist() for s in np.arange(637,770,7)],
 for s,o,k,b in((545,9.5,4,1.3),(553,17.5,0,.8),(566,19,2,.95),(579,18,4,1.5),(586,20,0,.85),(601,19.5,4,1.4),(616.5,18.2,2,1.0),(623,20.5,0,.9),(634,22,4,1.7),(641,20.5,4,1.5),(650,17.5,4,1.2),(662.5,15.6,2,.62),(671,15.4,4,1.3),(689,15.8,0,.7),(696,16.6,2,.85),(701.5,16.2,0,.78),(708,17,2,.8),(716,16.4,4,1.5),(729,16.2,2,.7),(742,16.8,0,.75)): trees.append([*np.round(Od(s,o),2).tolist(),k,b])
 trees=[q for q in trees if not _bos.contains(Point(q[:2])) or not icD(q,536,760,8,24)]
 people+=[[*np.round(Od(661.8,KK+1.05),2).tolist(),round(yonN+.5,2),2],[*np.round(Od(605.0,KK+1.0),2).tolist(),round(yonN-.4,2),3]]
+for q in people:                          # durağın arka camına denk gelenler durağın önünde beklesin
+    for sx,sy,r in stops:
+        c,s=math.cos(r),math.sin(r); u=(q[0]-sx)*c+(q[1]-sy)*s; v=(q[1]-sy)*c-(q[0]-sx)*s
+        if abs(u)<1.3 and abs(v)<2.3: u,v=.3 if v<0 else .1,v*.75; q[0]=round(float(sx+u*c-v*s),2); q[1]=round(float(sy+u*s+v*c),2); q[2]=round(float(r+(.25 if v<0 else -.5)),2)
 baraka=[[*np.round(Od(679,27.5),2).tolist(),round(yonT,3),27,10.5,3.3],[*np.round(Od(655.5,33),2).tolist(),round(yonT+.05,3),12,7,2.9],[*np.round(Od(664.6,18.8),2).tolist(),round(yonT,3),1.6,1.6,2.35]]      # beyaz depolar ve bekçi kulübesi
 plaka=[[*np.round(Od(s,o),2).tolist(),round(a,3)] for s,o,a in((610.0,KK+.42,yonN),(641.5,KK+.42,yonN),(654.0,-5.32,yonN+math.pi))]; mobese=np.round(Od(619.2,KK+.75),2).tolist()
 walls.append([[np.round(Od(619.1,KK+.7),2).tolist(),np.round(Od(619.3,KK+.8),2).tolist()],2,9]); log('sınav alanı: selvi',n3,'duba',len(posts),'koni',len(cones))
@@ -1025,6 +1029,7 @@ _xy=np.array([q[:2] for q in parked]); _n=0                                     
 for i,q in enumerate(parked):
     if 560<yan(q)[0]<780 and abs(yan(q)[1])<20: continue
     if any(parked[j][3:]==q[3:] for j in np.flatnonzero(np.hypot(*(_xy-_xy[i]).T)<9) if j!=i): parked[i]=[*q[:4],(q[4]+3)%8]; _n+=1
+parked=[q for q in parked if math.hypot(q[0]+601.6,q[1]+325.65)>1]                    # 1145. metredeki yaya geçidinin önünü kapatan araç
 log('rengi değişen duran araç',_n)
 lamps=[[401.3,300.8,q[2]] if math.dist(q[:2],(407.9,302.2))<1 else [451.3,312.4,q[2]] if math.dist(q[:2],(451.84,291.46))<1 else q for q in lamps]
 trees=[q for q in trees if not(uz4(q)<21 or (386<q[0]<456 and 299<q[1]<350) or (388<q[0]<400 and 299<q[1]<303) or (345<q[0]<397 and 303.5<q[1]<357) or (462<q[0]<488 and 268<q[1]<283))]

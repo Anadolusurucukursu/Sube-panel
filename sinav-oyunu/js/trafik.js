@@ -1,5 +1,6 @@
 // Çevre trafiği: gerçek yollar üzerinde ilerleyen, öndekini takip eden, ışıkta duran, göbekte yol veren araçlar.
 import { Yol, BOYUT } from './harita.js';
+import { Yayalar, YARI } from './yaya.js';
 export const GOBEK = [[6, -289, 19], [-10, 377, 27.5], [425, 274, 27.5]];
 // [durma x, y, yön, bakılan bölge x, y, yarıçap, yalnız bu yol: refüj aralığından U dönüşü, karşıdan gelene yol verir]
 export const KATILIM = [[-364.5, -438, -1.45, -338, -449, 24], [-577, -440, 2.6, -597, -462, 20], [-84, -90, .5, -76, -52, 22], [-578.8, -184.9, 1.48, -583, -155, 26, 11], [-526.4, 231.4, 2.93, -539.4, 215, 21]];
@@ -7,7 +8,7 @@ export const DAR = { o: -.05, bas: 590, son: 717 };      // Oğuzhan Sokak sına
 const acf = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Trafik {
   constructor(H, W, n = 22, tohum = 5) {
-    this.H = H; this.r = () => { tohum = (tohum * 16807) % 2147483647; return tohum / 2147483647; }; this.t = 0; this.zorla = 0;
+    const ilkTohum = tohum; this.H = H; this.r = () => { tohum = (tohum * 16807) % 2147483647; return tohum / 2147483647; }; this.t = 0; this.zorla = 0;
     this.yollar = W.paths.map((p, k) => { const y = new Yol(p.p); y.tw = p.w; y.no = k; y.ana = k === 0; return y; });
     this.isik = W.signals.map((g, i) => ({ ...g, i, faz: i * 11, durum: 'y' }));
     for (const y of this.yollar) {
@@ -31,9 +32,10 @@ export class Trafik {
     const G = W.gecis, son = G.s0 + G.o.length - 1; for (const y of this.yollar) { const E = new Float32Array(y.n).fill(-9); let var_ = false; for (let i = 0; i < y.n; i++) { const q = H.rota.izdusum(y.x[i], y.y[i], 2100, 130, 170); if (q.uzak > 32 || q.o > -4 || q.s < G.s0 + 6 || q.s > son + 45 || Math.cos(y.yon(i) - H.rota.nokta(q.s).th) > 0) continue; E[i] = q.o - H.kayma(Math.min(q.s, son - 1), 'd') + 2; var_ ||= E[i] > -3; } if (var_) { for (let i = 0; i < y.n; i++) for (let k = 1; k < 19 && i + k < y.n; k++) E[i] = Math.max(E[i], E[i + k]); y.enaz = E; } }
     // ucu başka bir yolun üstünde biten yol: araç orada kaybolmaz, o yola geçip devam eder
     for (const y of this.yollar) { const p = y.nokta(y.L - 5); y.sonra = this.yollar.filter(z => { if (z === y) return false; const q = z.izdusum(p.x, p.y); return q.uzak < (z.udonus ? 3.2 : 1.6) && Math.cos(z.nokta(q.s).th - p.th) > .93 && z.L - q.s > 120; }); if (y.sonra.some(z => z.udonus)) y.sola = y.L - 75; }      // sola: ucunda U dönüşü var, araçlar önceden sol şeride geçer
-    this.top = this.yollar.reduce((a, y) => a + y.L, 0); this.arac = []; this.n = n;
+    this.top = this.yollar.reduce((a, y) => a + y.L, 0); this.arac = []; this.n = n; this.yaya = new Yayalar(H, this, ilkTohum);
   }
   isikGuncelle(dt, oyS, zorla) {         // yeşil 20, sarı 3, kırmızı 16, kırmızı+sarı 2
+    this.oyS = oyS;
     for (const g of this.isik) {
       g.faz = (g.faz + dt) % 41; if (zorla === g.i && g.durum === 'y') g.faz = 20; const f = g.faz; g.durum = f < 20 ? 'y' : f < 23 ? 's' : f < 39 ? 'k' : 'ks';
     }
@@ -78,7 +80,7 @@ export class Trafik {
     this.t += dt; while (this.arac.length < this.n) this.arac.push({ no: this.arac.length, yol: null, ilk: true, x: 1e6, y: 1e6, a: 2, b: 1, th: 0, tip: 1, v: 0 });
     // oyuncu sol sinyalle kenarda uzun süre beklerse arkadan gelen araç yavaşlayıp yol verir
     if (oy.sinyal < 0 && Math.abs(oy.vx) < .5 && oy.vites !== -1 && oy.motor) { this.bek = (this.bek || 0) + dt; if (this.bek > 6) this.nez = 5; } else { this.bek = 0; this.nez = Math.max(0, (this.nez || 0) - dt); }
-    const oyC = { x: oy.x, y: oy.y, th: oy.th, a: 2.03, b: .87, v: oy.vx, oyuncu: true };
+    const oyC = { x: oy.x, y: oy.y, th: oy.th, a: 2.03, b: .87, v: oy.vx, oyuncu: true }; this.yaya.adim(dt, oy, this);
     for (const a of this.arac) {
       if (!a.yol) { if (this.r() < .2) this.dogur(a, oy); continue; }
       if (a.s > a.yol.L - 9 && a.yol.sonra.length) { const y = a.yol, p = y.nokta(a.s), Z = y.sonra.filter(z => a.a < 3.5 || !(z.udonus || z.sola)), z = Z[this.r() * Z.length | 0]; if (z) { const q = z.izdusum(p.x, p.y); a.yol = z; a.s = q.s; a.o += q.o; } }
@@ -102,6 +104,7 @@ export class Trafik {
       if (oy.sinyal && oy.vx > 2 && uz < 26 && !y.giris.some(([s]) => Math.abs(s - a.s) < 25)) { const c = Math.cos(a.th), n = Math.sin(a.th), dx = oy.x - a.x, dy = oy.y - a.y, f = dx * c + dy * n, g = (dx * n - dy * c) * oy.sinyal; if (f > 3 && f < 24 && g < -1.5 && g > -4.6 && Math.cos(oy.th - a.th) > .85) vh = Math.min(vh, Math.max(3, oy.vx - 2)); }
       if (this.kapat && y.kavsak != null) { const d = y.kavsak - a.a - a.s; if (d > -1 && d < 45 && d > a.v * a.v / 8 - 1 && a.dur < 60) durma = Math.min(durma, Math.max(.01, d)); }
       for (const [s, g] of y.isik) { const d = s - 4.6 - a.a - a.s; if (d > -1.5 && d < 60 && (g.durum === 'k' || g.durum === 'ks' || (g.durum === 's' && d > a.v * a.v / 7))) durma = Math.min(durma, Math.max(.01, d)); }
+      for (const z of y.gecit) { const d = z.s - YARI - .5 - a.a - a.s; if (d > -1.4 && d < 50 && this.yaya.trafikte(z, a.o, a.b)) durma = Math.min(durma, Math.max(.01, d)); }      // yaya geçidi
       for (const [s, k] of y.giris) { const d = s - a.a - a.s; if (d > -1 && d < 22) { const [cx, cy, R] = GOBEK[k], ga = Math.atan2(y.nokta(s).y - cy, y.nokta(s).x - cx); const dolu = b => { const r = Math.hypot(b.x - cx, b.y - cy); if (r > R + 7) return false; const f = acf(ga - Math.atan2(b.y - cy, b.x - cx)); return f > -.1 && f < 1.25 && b.v > .4; }; if (this.arac.some(b => b !== a && b.yol && dolu(b)) || dolu(oyC)) durma = Math.min(durma, Math.max(.01, d)); vh = Math.min(vh, 6.5); } }
       for (const [cx, cy, R] of GOBEK) if (Math.hypot(a.x - cx, a.y - cy) < R + 12 && Math.hypot(oy.x - cx, oy.y - cy) < R + 12 && uz < 13 && oy.vx > .5) { const f = (oy.x - a.x) * Math.cos(a.th) + (oy.y - a.y) * Math.sin(a.th); if (f > -1 && f < 11) vh = Math.min(vh, Math.max(1.2, oy.vx - 1.6)); }
       if (this.nez > 0 && uz < 48 && a.dur < 14) { const c = Math.cos(a.th), n = Math.sin(a.th), f = (oy.x - a.x) * c + (oy.y - a.y) * n, g = (oy.x - a.x) * n - (oy.y - a.y) * c; if (f > 9 && g > 1.2 && g < 4.6 && Math.cos(oy.th - a.th) > .6) durma = Math.min(durma, Math.max(.01, f - 10.5)); }

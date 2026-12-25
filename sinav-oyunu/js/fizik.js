@@ -127,14 +127,14 @@ export class Araba {
     for (let i = 0; i < n; i++) { this.vyuk += ((this.zy - this.gy) * 80 - (this.vyuk - hy) * 6) * h; this.gy += this.vyuk * h; this.vp += ((bp - this.gp) * 92 - (this.vp - hp) * 6.4) * h; this.gp += this.vp * h; this.vr += ((br - this.gr) * 105 - (this.vr - hr) * 6.8) * h; this.gr += this.vr * h; }
     if (Math.abs(this.gy - hh) > .5) { this.gy = this.zy = hh; this.vyuk = 0; }
   }
-  trafik = [];
+  trafik = []; yayalar = [];
   #it(nx, ny, d, tur, e) {               // engelden dışarı it, o yöndeki hızı söndür
     this.x += nx * d; this.y += ny * d; const c = Math.cos(this.th), s = Math.sin(this.th), wx = this.vx * c - this.vy * s, wy = this.vx * s + this.vy * c, vn = wx * nx + wy * ny;
     if (vn < 0) { const sd = -vn; const X = wx - nx * vn * 1.12, Y = wy - ny * vn * 1.12; this.vx = (X * c + Y * s) * (sd > 1 ? .85 : .97); this.vy = 0; this.r *= .4; if (sd > .25 || tur.includes('araç')) this.olay.push({ t: 'carpma', tur, siddet: sd, e }); this.vurus = Math.max(this.vurus, sd); }
   }
   #carpis() {
     this.vCarp = this.vx;               // çarpışma öncesi hız (kusur hesabı için)
-    const C = CLIO, k = [...this.kat.yakin(this.x, this.y, 4)]; if (!this.ust) for (const t of this.trafik) if (Math.hypot(t.x - this.x, t.y - this.y) < 9) k.push({ t: 2, x: t.x, y: t.y, th: t.th, a: t.a, b: t.b, tur: 'araç', arac: t });
+    const C = CLIO, k = [...this.kat.yakin(this.x, this.y, 4)]; if (!this.ust) for (const t of this.trafik) if (Math.hypot(t.x - this.x, t.y - this.y) < 9) k.push({ t: 2, x: t.x, y: t.y, th: t.th, a: t.a, b: t.b, tur: 'araç', arac: t }); if (!this.ust) k.push(...this.yayalar);
     for (const e of k) {
       const c = Math.cos(this.th), s = Math.sin(this.th);
       if (e.t === 0) {

@@ -7,6 +7,7 @@ import { Trafik } from './trafik.js';
 import { Sinav, GOREV } from './sinav.js';
 import { Oto } from './oto.js';
 import { ClioModel, Filo, yuvarlak } from './arac.js';
+import { Insanlar } from './insan.js';
 import { clioYukle } from './clio.js';
 import { getir, dene } from './kaynak.js';
 import { Dunya } from './dunya.js';
@@ -51,7 +52,7 @@ function kaliteSec() {
   return /intel|radeon\(tm\) graphics|vega \d\b/i.test(gpu) || cek < 4 ? 'orta' : 'yuksek';
 }
 
-let W, H, D, F, M, a, T, S, O = null, K, sahne, seviye = '';
+let W, H, D, F, M, Y, a, T, S, O = null, K, sahne, seviye = '';
 let durum = 'yukle';                     // yukle | menu | oyun | mola | son
 let izle = false, mod = 'sinav', gorev = null, kamera = ayar.kamera, kalkti = false, basS = 0;
 const kam = new THREE.PerspectiveCamera(58, 1, .4, 1500), aynaKam = new THREE.PerspectiveCamera(20, 1, .06, 420);
@@ -70,7 +71,7 @@ async function dunyaKur() {
   sahne = new THREE.Scene(); aynaKur(); ilerleme('Clio iniyor', .43); await clioYukle(K.model);      // duran araçlar da araba verisini kullanır, dünya ondan sonra kurulur
   D = new Dunya(sahne, r, H, K); await D.kur((ad, o) => ilerleme(ad, .45 + o * .5)); D.gunes.layers.enable(1);
   ilerleme('Clio hazırlanıyor', .96); await new Promise(q => setTimeout(q));
-  F = new Filo(sahne, 60, 1, 160); M = new ClioModel({ N: K.model, rtIc: ayna.ic.t.texture, rtSol: ayna.sol.t.texture, rtSag: ayna.sag.t.texture }); M.kok.traverse(o => o.layers.set(1)); M.aynaG.layers.set(KATMAN.AYNA); sahne.add(M.kok, M.golge); if (M.ayna) for (const k of ['ic', 'sol', 'sag']) M.ayna[k].userData.ad = k;
+  F = new Filo(sahne, 60, 1, 160); Y = new Insanlar(sahne, F.golge, D.insanM, seviye === 'dusuk' ? .7 : 1); M = new ClioModel({ N: K.model, rtIc: ayna.ic.t.texture, rtSol: ayna.sol.t.texture, rtSag: ayna.sag.t.texture }); M.kok.traverse(o => o.layers.set(1)); M.aynaG.layers.set(KATMAN.AYNA); sahne.add(M.kok, M.golge); if (M.ayna) for (const k of ['ic', 'sol', 'sag']) M.ayna[k].userData.ad = k;
   sahne.add(cizgi.m); boyut(); vitrin(); ilerleme('Hazır', 1); kapi(true); durum = 'menu';
 }
 
@@ -104,7 +105,7 @@ function girdi(dt) {
   if (O) return O.girdi(dt); let ham = false, kavPedal = false; if (takim.dolu) { takim.al(dt); takimIs(); }
   let yon = (bas('ArrowLeft', 'KeyA') ? 1 : 0) - (bas('ArrowRight', 'KeyD') ? 1 : 0), aci = tek.tut != null ? tek.aci : null, gaz = pedal.gaz, fren = pedal.fren, kav = pedal.kav;
   // W ve S gerçek bir ayak gibi basar; önde duran araç ya da kırmızı ışık çok yakınsa fren hemen dibe iner
-  let durma = 99; for (const q of T.isik) { const x = q.s - 6.03 - S.s; if (q.durum !== 'y' && x > -1 && x < durma) durma = x; }
+  let durma = 99; for (const q of T.isik) { const x = q.s - 6.03 - S.s; if (q.durum !== 'y' && x > -1 && x < durma) durma = x; } { const x = T.yaya.dur(S.s, S.o); if (x != null && x < durma) durma = x; }
   ayak.bas(dt, bas('ArrowUp', 'KeyW'), bas('ArrowDown', 'KeyS'), a, !!S.durum.kom || gerekenFren(a, a.trafik, durma) > 3.4); gaz = Math.max(gaz, ayak.gaz); fren = Math.max(fren, ayak.fren); if (bas('ShiftLeft', 'ShiftRight')) kav = 1; if (yon || aci != null) kolda = false;
   if (takim.dolu) { const V = takim.v; if (V.aci != null && tek.tut == null) { aci = V.aci; ham = true; yon = 0; } if (V.gaz || V.fren || V.kav) ham = true; gaz = Math.max(gaz, V.gaz ** PEDAL.gaz); fren = Math.max(fren, V.fren ** PEDAL.fren); kavPedal = takim.debriyaj && !bas('ShiftLeft', 'ShiftRight'); if (kavPedal) kav = Math.max(kav, V.kav); if (ham) takimT = performance.now(); }
   let pad = false; try { for (const p of navigator.getGamepads?.() || []) { if (!p || p.mapping !== 'standard' || takim.kullanir(p)) continue; pad = true; const x = p.axes[0] || 0; if (Math.abs(x) > .1 && !yon && aci == null) { yon = -Math.sign(x) * ((Math.abs(x) - .1) / .9) ** 1.4; kolda = true; } gaz = Math.max(gaz, p.buttons[7]?.value || 0); fren = Math.max(fren, p.buttons[6]?.value || 0); if (p.buttons[4]?.pressed) kav = 1; } } catch { /* oyun kolu yok */ } if (!pad) kolda = false;
@@ -301,7 +302,7 @@ function aracOlay(e) {
 }
 function sinavOlay(e) {
   if (durum !== 'oyun') return;
-  if (e.t === 'soz') { altyazi(e.m); anlat.oku(e.m, e.m === 'Dur!'); } else if (e.t === 'hata') { bildir(e.ad, 'hata', e.puan); ses.cal('hata'); } else if (e.t === 'tamam') { bildir(e.ad + ' tamam', 'tamam'); ses.cal('tamam'); }
+  if (e.t === 'soz') { altyazi(e.m); anlat.oku(e.m, e.m === 'Dur!'); } else if (e.t === 'hata') { bildir(e.ad, 'hata', e.puan); ses.cal('hata'); } else if (e.t === 'tamam') { bildir(e.ad + ' tamam', 'tamam'); ses.cal('tamam'); } else if (e.t === 'iyi') { bildir(e.ad, 'tamam'); ses.cal('tamam'); }
   else if (e.t === 'dur') { const b = $('#buyuk'); b.textContent = 'DUR!'; b.hidden = false; G.classList.add('durisik'); ses.cal('dur'); setTimeout(() => { b.hidden = true; G.classList.remove('durisik'); }, 1500); } else if (e.t === 'fren') bildir(`Tepki ${e.tepki.toFixed(1).replace('.', ',')} sn, duruş ${e.mesafe.toFixed(1).replace('.', ',')} m`);
   else if (e.t === 'elendi') sorun(e.ad, mod === 'sinav' ? 'Gerçek sınav bu hatada biter. İstersen puansız olarak sürmeye devam edebilirsin.' : 'Sınavda bu hata elenme sebebidir.', mod === 'sinav' ? 'Sonucu gör' : 'Baştan başla', () => mod === 'sinav' ? sonuc(false) : basla(mod, gorev), 'Sürmeye devam et', () => { });
   else if (e.t === 'disari') sorun('Güzergâhtan çıktın', 'Aracı son geçtiğin yere geri koyabilir ya da haritadaki mavi çizgiye kendin dönebilirsin.', 'Yola geri koy', yolaKoy, 'Kendim döneyim', () => { });
@@ -321,7 +322,7 @@ function sahneGuncelle(dt) {
   M.guncelle(a, dt); M.kok.updateMatrixWorld(true); M.golge.updateMatrixWorld(true); kameraKur(dt); const cx = kam.position.x, cz = kam.position.z; D.golge.yerlestir(M.golge.position, Math.cos(a.th), -Math.sin(a.th), M.govde.matrixWorld); kareDt = dt; F.basla(cx, cz, 38, a.x, -a.y, Math.cos(a.th), -Math.sin(a.th)); F.canli = false;
   for (const q of W.parked) { const dx = q[0] - cx, dy = q[1] + cz; if (dx * dx + dy * dy < 27000) F.koy(q[3], q[0], q.h ??= H.zemin(q[0], q[1]), -q[1], q[2], 0, 0, q[4], 0); }
   F.canli = true; for (const v of T.arac) if (v.yol) { const c = Math.cos(v.th) * v.a * .7, s = Math.sin(v.th) * v.a * .7, h1 = H.h(v.x + c, v.y + s), h0 = H.h(v.x - c, v.y - s); F.koy(v.tip, v.x, (h1 + h0) / 2, -v.y, v.th, Math.atan2(h1 - h0, v.a * 1.4), 0, v.renk, v.fren, v.don, 0, performance.now() % 760 < 380 ? v.sin : 0); }
-  F.bitir(); D.isikGuncelle(T.isik); D.guncelle(dt, kam, a.x, -a.y); cizgiCiz(); egik = yak(egik, a.vites === -1 ? 1 : 0, dt * 3); if (kare % 6 === 0) M.gosterge(a); if (ekTaze || kare % 24 === 3 && kamera === 'ic') { ekTaze = false; ekranCiz(); }
+  Y.guncelle(T.yaya.liste, F, cx, cz); F.golgeN += Y.n; F.bitir(); D.isikGuncelle(T.isik); D.guncelle(dt, kam, a.x, -a.y); cizgiCiz(); egik = yak(egik, a.vites === -1 ? 1 : 0, dt * 3); if (kare % 6 === 0) M.gosterge(a); if (ekTaze || kare % 24 === 3 && kamera === 'ic') { ekTaze = false; ekranCiz(); }
 }
 function arkaMesafe() {                  // arka tampona en yakın engel
   const c = Math.cos(a.th), s = Math.sin(a.th); let en = 9; const n = (x, y, p = 0) => { const dx = x - a.x, dy = y - a.y, lx = dx * c + dy * s, lz = Math.abs(dx * s - dy * c); if (lx > -1.3 || lz > 1.2) return; en = Math.min(en, Math.hypot(Math.min(0, lx + CLIO.hx), Math.max(0, lz - CLIO.hz)) - p); }, kutu = e => { const u = Math.cos(e.th), v = Math.sin(e.th); for (let i = -1; i <= 1; i += .25) for (const j of [-1, 1]) { n(e.x + u * e.a * i + v * e.b * j, e.y + v * e.a * i - u * e.b * j); n(e.x + u * e.a * j + v * e.b * i, e.y + v * e.a * j - u * e.b * i); } };
@@ -414,7 +415,7 @@ function sonucHarita() {
 }
 
 /* ---------------------------------------------------------------- menü bağlantıları */
-const ACIKLA = { udonus: 'Oğuzhan Sokak başı, en çok üç hamlede', dik: 'Oğuzhan Sokak, dubalar arasına geri geri', isik: 'Taşocağı Yolu, dur çizgisinde bekle', fren: 'Peyami Safa, 35 km/sa hızla', gobek: 'Ordu Caddesi’ne üçüncü çıkış', paralel: 'Ordu Caddesi, göbekten 70 metre sonra', yokus: 'Ordu Caddesi, dik yokuş', geri: 'Ordu Caddesi, duvar kenarında düz geri', bitis: 'Sağa yanaş, el freni, motoru kapat' };
+const ACIKLA = { udonus: 'Oğuzhan Sokak başı, en çok üç hamlede', dik: 'Oğuzhan Sokak, dubalar arasına geri geri', isik: 'Taşocağı Yolu, dur çizgisinde bekle', fren: 'Peyami Safa, 35 km/sa hızla', gobek: 'Ordu Caddesi’ne üçüncü çıkış', paralel: 'Ordu Caddesi, göbekten 70 metre sonra', yokus: 'Ordu Caddesi, dik yokuş', geri: 'Ordu Caddesi, duvar kenarında düz geri', yaya: 'Dilmenler Caddesi, karşıya geçene yol ver', bitis: 'Sağa yanaş, el freni, motoru kapat' };
 $('#gorevler').replaceChildren(...GOREV.filter(g => ACIKLA[g.id]).map(g => { const li = document.createElement('li'), d = document.createElement('div'), b = document.createElement('b'), k = document.createElement('small'), i = document.createElement('button'), c = document.createElement('button'); b.textContent = g.ad; k.textContent = ACIKLA[g.id]; d.append(b, k); i.textContent = 'İzle'; c.textContent = 'Başla'; i.disabled = c.disabled = true; i.setAttribute('aria-label', g.ad + ' örneğini izle'); c.setAttribute('aria-label', g.ad + ' görevine başla'); i.onclick = () => basla('calis', g.id, true); c.onclick = () => basla('calis', g.id); li.append(d, i, c); return li; }));
 for (const q of ['#tuslar', '#tuslar2']) $(q).replaceChildren(...TUSAD.flatMap(([k, m]) => { const x = document.createElement('kbd'), y = document.createElement('span'); x.textContent = k; y.textContent = m; return [x, y]; }));
 function ayarYaz() { for (const s of document.querySelectorAll('.sec[data-ayar]')) for (const b of s.children) b.setAttribute('aria-pressed', ayar[s.dataset.ayar] === b.value); for (const i of document.querySelectorAll('.anahtar input')) i.checked = ayar[i.dataset.ayar]; ses.sus(!ayar.ses); anlat.acik = ayar.anlat && ayar.ses; if (!anlat.acik) anlat.sus(); }

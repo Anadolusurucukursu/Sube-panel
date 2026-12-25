@@ -1,7 +1,6 @@
 """Bina yüzleri: cephe_ciz.mjs'in döktüğü renk, maske ve kabartmadan gerçek kabartma kurar, gök ışığında çeker, sıva dokusu, akıntı ve kir ekler.
   python cephe.py katman <klasör> [kaba] [ad ...]     tek tek katmanları <klasör>/<ad>_s.npz olarak üretir (yarıda kalırsa kaldığı yerden sürer)
   python cephe.py atlas <klasör>                      cevre/cephe_<n>.webp (renk), cephe_<n>_m.webp (maske), cephe_<n>_n.webp (yüzey yönü) ve cephe.json
-  python cephe.py oda                                 cevre/oda.webp: camların arkasında görünen 16 oda
 """
 import json, sys, time
 from ortak import *

@@ -1,6 +1,6 @@
 """Clio 4'ün içi: torpido, gösterge siperi, orta tablet, klima, menfezler, direksiyon, vites, el freni, kapı döşemeleri, koltuklar, direk ve tavan kaplaması.
-  python kabin.py [kaba|bak]     clio/ic.json (ağ), clio/ic.webp (renk + doku payı), clio/ic_n.webp (yüzey yönü), clio/ic_m.webp (pürüz, metal, ışık)
-bak: atlas kurmadan sürücünün gözünden kaba çekim. Ölçüler m; x ileri, y yukarı, z sağa; başlangıç aracın ortası, yer düzlemi."""
+  python kabin.py [kaba|bak|dene]     cevre/kabin.json (ağ), kabin.webp (renk), _n (yüzey yönü), _m (doku payı, pürüz, metal), _l (pişmiş gök ışığı), _p (camlardan görünen çevre), _i (deri ve kumaş ince dokusu)
+bak: atlas kurmadan sürücünün gözünden kaba çekim; dene: boyanmış atlasla çekim. Ölçüler m; x ileri, y yukarı, z sağa; başlangıç aracın ortası, yer düzlemi."""
 import sys, time
 from scipy.spatial import cKDTree
 from kabin_ortak import *

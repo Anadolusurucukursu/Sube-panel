@@ -11,7 +11,7 @@ import { Insanlar } from './insan.js';
 import { clioYukle } from './clio.js';
 import { kabinYukle } from './kabin.js';
 import { cevreIndir } from './cevre.js';
-import { getir, dene } from './kaynak.js';
+import { getir, dene, inis } from './kaynak.js';
 import { Dunya } from './dunya.js';
 import { dokulariSil } from './doku.js';
 import { KATMAN } from './golge.js';
@@ -72,7 +72,7 @@ function aynaKur() {
 
 async function dunyaKur() {
   durum = 'yukle'; kapi(false); K = { ...KALITE[seviye = kaliteSec()] }; let sil = null;
-  if (sahne) { sahne.traverse(o => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.dispose?.(); } o.dispose?.(); }); sil = dokulariSil(); D?.golge?.sil(); }
+  if (sahne) { yukle.en = 0; sahne.traverse(o => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.dispose?.(); } o.dispose?.(); }); sil = dokulariSil(); D?.golge?.sil(); }
   sahne = new THREE.Scene(); aynaKur(); ilerleme('Clio iniyor', .43); await clioYukle(K.model);      // duran araçlar da araba verisini kullanır, dünya ondan sonra kurulur
   D = new Dunya(sahne, r, H, K); await D.kur((ad, o) => ilerleme(ad, .45 + o * .5)); D.gunes.layers.enable(1); havaKur();
   ilerleme('Araçlar hazırlanıyor', .96); await Promise.all([aracYukle(K), kabinYukle(K)]);
@@ -401,7 +401,8 @@ function ekranCiz() {                    // araç içi ekran: harita, saat, cadd
 
 /* ------------------------------------------------------------ ekranlar ve akış */
 const kapi = ac => { for (const b of document.querySelectorAll('#m-sinav,#m-serbest,#m-izle,#gorevler button')) b.disabled = !ac; $('#yuk').hidden = ac; };
-const ilerleme = (m, o) => { $('#yuk i').style.width = o * 100 + '%'; $('#yuk span').textContent = m; };
+// çubuğun yarısı kuruluşun adımından, yarısı inen dosyalardan gelir; bir adım dosya beklerken de çubuk ilerler
+const yukle = { o: 0, en: 0 }, cubuk = inis.bitti = () => { yukle.en = Math.max(yukle.en, (yukle.o + inis.b / Math.max(1, inis.n)) / 2); $('#yuk i').style.width = yukle.en * 100 + '%'; }, ilerleme = (m, o) => { yukle.o = o; $('#yuk span').textContent = m; cubuk(); };
 function sinirla(y) { durum = y; G.classList.toggle('suruyor', y === 'oyun' || y === 'mola'); G.classList.toggle('menude', y === 'menu'); $('#menu').hidden = y !== 'menu' && y !== 'yukle'; $('#mola').hidden = true; $('#uyari').hidden = true; $('#sonuc').hidden = y !== 'son'; $('#tekrar').hidden = y !== 'tekrar'; G.classList.toggle('tekrarda', y === 'tekrar'); }
 function vitrin() {                      // menünün arkasında kendi kendine giden Clio
   mod = 'serbest'; gorev = null; izle = true; a ??= new Araba(H); a.otomatik = true; T = new Trafik(H, W, TRAFIK.normal, 1 + (Math.random() * 1e4 | 0)); S = new Sinav(H, a, T, { mod: 'serbest' }); D.dikel(); const L = [860, 1200, 3450, 4120, 4300, 5250, 5620], s = L[Math.random() * L.length | 0]; Object.assign(a, { kemer: true, motor: true, otomatik: true }); yerlestir(s, .1); a.elfreni = false; a.kodAl('D'); S.kapi = s; O = new Oto(H, a, S, T); O.haz = true; O.o = .1; havaKur(); isikYak(); a.vx = 8; a.we = 160; yor.y = 0; a.olay.length = 0;
@@ -479,7 +480,7 @@ for (const b of document.querySelectorAll('#hazirlik button')) dokunca(b, () => 
 addEventListener('touchstart', () => { if (!G.classList.contains('dok')) { G.classList.add('dok'); boyut(); } }, { once: true, passive: true });
 
 /* ----------------------------------------------------------------------- yükleme */
-function hataGoster(e) { console.error(e); const y = $('#yuk'); y.hidden = false; $('#yuk i').style.width = '0'; $('#yuk span').textContent = 'Oyun açılamadı. Sayfayı yenileyip yeniden dene.'; }
+function hataGoster(e) { console.error(e); inis.bitti = null; const y = $('#yuk'); y.hidden = false; $('#yuk i').style.width = '0'; $('#yuk span').textContent = 'Oyun açılamadı. Sayfayı yenileyip yeniden dene.'; }
 const indir = (yol, toplam) => dene(async () => {      // indirme ilerlemesi gerçek bayt sayısından gösterilir
   const c = await getir(yol); if (!c.body?.getReader) return c.json(); const o = c.body.getReader(), P = []; let n = 0; for (; ;) { const { done, value } = await o.read(); if (done) break; P.push(value); n += value.length; ilerleme(`Harita iniyor, ${(n / 1e6).toFixed(1).replace('.', ',')} MB`, Math.min(.4, n / toplam * .4)); }
   return JSON.parse(await new Blob(P).text());

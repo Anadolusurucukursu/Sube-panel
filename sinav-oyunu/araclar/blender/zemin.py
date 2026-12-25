@@ -1,5 +1,5 @@
-"""Zemin dokuları: asfalt, kaldırım plakası, bordür taşı, çim, kuru toprak, beton. Hepsi gerçek geometriden, döşenebilir.
-  python zemin.py asfalt|kaldirim|bordur|cim|toprak|beton [kaba]
+"""Zemin dokuları: asfalt, kaldırım plakası, bordür taşı, çim, kuru toprak, kazılmış toprak, beton. Hepsi gerçek geometriden, döşenebilir.
+  python zemin.py asfalt|kaldirim|bordur|cim|toprak|kazi|beton [kaba]
 """
 import sys
 from ortak import *

@@ -36,6 +36,34 @@ Python paketleri: numpy, scipy, opencv-python-headless, pillow, trimesh, embreex
 
 Kod içinden `oku`, `parca`, `orgu` (oyundan Blender'a) ve `geri` (Blender'dan oyuna) kullanılır.
 
+## Çevre
+
+`cevre/` klasöründeki dokuların ve ağların tamamı Blender'da modellenip çekilir; hazır doku ya da fotoğraf kullanılmaz. `bpy` yanında `opencv-python-headless`, `pillow` ve `scipy` gerekir. Betikler `araclar/blender` içinden çalıştırılır; dosya adının yanındaki `_n` yüzey yönü, `_m` pürüz ve metal, `_l` ışıktır.
+
+| Komut | Çıktı |
+| --- | --- |
+| `python zemin.py asfalt` (ya da `kaldirim`, `bordur`, `cim`, `toprak`, `kazi`, `beton`) | yol, kaldırım ve toprak dokuları |
+| `python agac.py dal 0` … `dal 5`, sonra `agac`, `uzak`, `ot` | altı ağaç türü, uzaktan görünüşleri, otlar |
+| `python oda.py pencere` | camların arkasındaki odalar |
+| `node cephe_ciz.mjs <klasör>`, `python oda.py dukkan <klasör>`, `python cephe.py katman <klasör>`, `python cephe.py atlas <klasör>` (bu sırayla) | bina yüzleri |
+| `python arac.py`, `python arac.py teker` | trafikteki ve park etmiş araçlar |
+| `python gok.py` | bulutlar |
+| `python esya.py` | lamba, trafik ışığı, durak, konteyner, çatı eşyaları, enerji direği |
+| `python kabin.py` | Clio'nun içi |
+
+- Çoğu betik sona eklenen `kaba` sözcüğüyle hızlı ve düşük kaliteli bir deneme yapar. `esya.py` ve `kabin.py` için `bak` yalnız model resmi verir.
+- Ara dosyalar ve deneme resimleri `GECICI` ortam değişkenindeki klasöre yazılır.
+- `cephe_ciz.mjs` için genel kurulu Playwright ve Chromium gerekir (`npm i -g playwright`).
+- Marka, gerçek plaka, işletme adı ve kişi yoktur; yeni bir doku eklerken de bu kural geçerlidir.
+
+Oyun tarafında `js/cevre.js` dosyaları indirir ve seçili görüntü ayarının boyunda açar. `js/agac.js`, `js/cephe.js`, `js/esya.js`, `js/kabin.js` ve `js/arac.js` bunları yerleştirir. Kaldırımdaki pano, çöp kovası, konteyner ve bankların yeri `js/yerler.js` içindedir; görüntü ve çarpışma aynı listeyi kullanır.
+
+## Hız
+
+- Zemin en son çizilir, içeriden bakarken kabinin örttüğü pikseller önce kapatılır (`js/kabin.js` içindeki `maskeM`): görünmeyen yer boyanmaz.
+- Kabinin üçgenleri sürücünün gözüne yakından uzağa sıralıdır (`sirala`).
+- Doku okumada `textureGrad` kullanılmaz, yavaştır.
+
 # Gece ve yağmur
 
 Menüdeki iki seçim (`zaman`, `hava`) `js/ana.js` içindeki `havaKur` ile görüntüye, yolun tutuşuna ve trafiğe birlikte uygulanır.

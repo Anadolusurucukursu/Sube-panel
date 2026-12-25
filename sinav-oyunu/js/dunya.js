@@ -4,6 +4,7 @@ import { makroTuval, izTuval, lekeTuval, dikisTuval, blokTuval, ufukTuval, levha
 import { birlestir, renkli, kutuG, golgeKalibi } from './arac.js';
 import { Golge, KATMAN } from './golge.js';
 import { BORDUR } from './harita.js';
+import { DINGIL } from './trafik.js';
 import { binalar } from './yapi.js';
 import { insanMalzeme, duranInsan, insanTopla } from './insan.js';
 import { gecitCizgi } from './yaya.js';
@@ -250,7 +251,8 @@ export class Dunya {
     this.ekle(birlestir(L), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 }), { golge: true });
   }
   // park hâlindeki araçların gölgesi: sade kalıplar, yalnız gölge haritasında çizilir
-  parkGolge() { const m = new THREE.MeshBasicMaterial(), T = {}; for (const q of this.W.parked) (T[q[3]] ??= []).push(new THREE.Matrix4().makeRotationY(q[2]).setPosition(q[0], q.h ??= this.H.zemin(q[0], q[1]), -q[1])); for (const t in T) this.#dagit(golgeKalibi(+t), m, T[t], 0, true, true); }
+  oturt(q) { return q.e ??= (() => { const e = this.H.egim(q[0], q[1], q[2], ...DINGIL[q[3]]); if (!this.H.asfalt(q[0], q[1])) e[0] += BORDUR; return e; })(); }      // park hâlindeki aracın yola oturuşu
+  parkGolge() { const m = new THREE.MeshBasicMaterial(), T = {}, E = new THREE.Euler(0, 0, 0, 'YZX'); for (const q of this.W.parked) { const e = this.oturt(q); (T[q[3]] ??= []).push(new THREE.Matrix4().makeRotationFromEuler(E.set(e[2], q[2], e[1])).setPosition(q[0], e[0], -q[1])); } for (const t in T) this.#dagit(golgeKalibi(+t), m, T[t], 0, true, true); }
   devir(e) { const [m, no] = this[e.tur][e.no]; this.dusen.push({ m, no, p: (e.tur === 'duba' ? this.W.posts : this.W.cones)[e.no], x: e.x, y: e.y, a: 0, v: 5, tur: e.tur }); }
   dikel() { const M = new THREE.Matrix4(); this.dusen.forEach(d => { M.makeTranslation(d.p[0], this.H.h(d.p[0], d.p[1]), -d.p[1]); d.m.setMatrixAt(d.no, M); d.m.instanceMatrix.needsUpdate = true; }); this.dusen = []; this.golge.yakin.eski = true; }
   insanlar() {                           // kaldırımda duranlar: yürüyenlerle aynı model, sabit duruşlar

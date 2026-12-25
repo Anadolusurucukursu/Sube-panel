@@ -185,7 +185,7 @@ export class Hava {
   arac(P, x, y, z, th, eg, fren, sin, canli) {
     if (!this.acik) return; const c = Math.cos(th), s = Math.sin(th), dx = x - this.fx, dz = z - this.fz, f = dx * this.ix + dz * this.iz, l = Math.abs(dx * -this.iz + dz * this.ix); if (this.gece && f > -2 && f < 48 && l < 4 + f * .6) this.G.push([f + l * 1.6, x + c * P.boy[3], z - s * P.boy[3], c, s, P.boy, y]);
     if (!canli) return; const kx = x - this.k.x, kz = z - this.k.z, d2 = kx * kx + kz * kz; if (d2 > 62000) return;
-    for (const q of [-1, 1]) { const u = (L, on, r, g, b, w) => this.#kaynak(x + c * L[0] + s * L[2] * q, y + L[1] + eg * L[0], z - s * L[0] + c * L[2] * q, on * c, -on * s, r, g, b, w); u(P.on, 1, 1.3, 1.23, 1.08, 1); u(P.arka, -1, fren ? 1 : .66, fren ? .1 : .045, fren ? .05 : .03, fren ? .42 : .27); if (sin * q > 0) { u(P.arka, -1, 1, .55, .05, .36); u(P.on, 1, 1, .55, .05, .4); } }
+    for (const q of [-1, 1]) { const u = (L, on, r, g, b, w) => this.#kaynak(x + c * L[0] + s * L[2] * q, y + L[1] + eg * L[0], z - s * L[0] + c * L[2] * q, on * c, -on * s, r, g, b, w); u(P.on, 1, 1.3, 1.23, 1.08, 1); u(P.arka, -1, fren ? 1 : .66, fren ? .1 : .045, fren ? .05 : .03, fren ? .42 : .27); if (sin === 2 || sin * q > 0) { u(P.arka, -1, 1, .55, .05, .36); u(P.on, 1, 1, .55, .05, .4); } }
     if (this.yagmur) { const o = (kx * c - kz * s) < 0; if (o) this.#yansi(x + c * P.on[0], y + P.on[1], z - s * P.on[0], 1, .94, .82, 260); else this.#yansi(x + c * P.arka[0], y + P.arka[1], z - s * P.arka[0], 1, .07, .03, fren ? 46 : 12); }
     if (this.gece && d2 < 9500) this.havuz.ek(this.D.H, x + c * P.on[0], z - s * P.on[0], c, s, .42 * (1 - yum(Math.sqrt(d2), 60, 97)));
   }

@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { Harita } from './harita.js';
 import { Araba, CLIO, ISLAK } from './fizik.js';
 import { Ayak, gerekenFren } from './ayak.js';
-import { Trafik } from './trafik.js';
+import { Trafik, DINGIL } from './trafik.js';
 import { Sinav, GOREV } from './sinav.js';
 import { Oto } from './oto.js';
 import { ClioModel, Filo, aracYukle, yuvarlak } from './arac.js';
@@ -343,8 +343,8 @@ function yolaKoy() {
 /* -------------------------------------------------------------- kareye aktarma */
 function sahneGuncelle(dt) {
   M.guncelle(a, dt); M.sil.guncelle(a, dt, kamera === 'ic' && durum !== 'menu', D.hv.yagmur); M.kok.updateMatrixWorld(true); M.golge.updateMatrixWorld(true); kameraKur(dt); D.hv.basla(a, M, kam); const cx = kam.position.x, cz = kam.position.z; D.golge.yerlestir(M.golge.position, Math.cos(a.th), -Math.sin(a.th), M.govde.matrixWorld); kareDt = dt; F.basla(cx, cz, 38, a.x, -a.y, Math.cos(a.th), -Math.sin(a.th)); F.canli = false;
-  for (const q of W.parked) { const dx = q[0] - cx, dy = q[1] + cz; if (dx * dx + dy * dy < 27000) F.koy(q[3], q[0], q.h ??= H.zemin(q[0], q[1]), -q[1], q[2], 0, 0, q[4], 0); }
-  F.canli = true; for (const v of T.arac) if (v.yol) { const c = Math.cos(v.th) * v.a * .7, s = Math.sin(v.th) * v.a * .7, h1 = H.h(v.x + c, v.y + s), h0 = H.h(v.x - c, v.y - s); F.koy(v.tip, v.x, (h1 + h0) / 2, -v.y, v.th, Math.atan2(h1 - h0, v.a * 1.4), 0, v.renk, v.fren, v.don, 0, performance.now() % 760 < 380 ? v.sin : 0); }
+  for (const q of W.parked) { const dx = q[0] - cx, dy = q[1] + cz; if (dx * dx + dy * dy < 27000) { const e = D.oturt(q); F.koy(q[3], q[0], e[0], -q[1], q[2], e[1], e[2], q[4], 0); } }
+  F.canli = true; for (const v of T.arac) if (v.yol) { const e = H.egim(v.x, v.y, v.th, ...DINGIL[v.tip]); F.koy(v.tip, v.x, e[0], -v.y, v.th, e[1], e[2], v.renk, v.fren, v.don, v.kir, v.lam, v.gp, v.gr, v.gy); }
   Y.guncelle(T.yaya.liste, F, cx, cz); F.golgeN += Y.n; F.bitir(); D.isikGuncelle(T.isik); D.hv.bitir(dt); D.guncelle(dt, kam, a.x, -a.y); cizgiCiz(); egik = yak(egik, a.vites === -1 ? 1 : 0, dt * 3); if (kare % 6 === 0) M.gosterge(a); if (ekTaze || kare % 24 === 3 && kamera === 'ic') { ekTaze = false; ekranCiz(); }
 }
 function arkaMesafe() {                  // arka tampona en yakın engel

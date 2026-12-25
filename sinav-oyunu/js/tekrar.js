@@ -3,7 +3,7 @@ import { Araba } from './fizik.js';
 const ARA = .05, ONCE = 10, SONRA = 2.4, $ = q => document.querySelector(q), kis = (v, a, b) => v < a ? a : v > b ? b : v, acf = a => Math.atan2(Math.sin(a), Math.cos(a)), kar = (a, b, f) => a + (b - a) * f;
 // araç: ara değeri hesaplanan sayılar (ilk açı th) ve olduğu gibi alınan durumlar
 const SAYI = ['th', 'x', 'y', 'gy', 'yr', 'yp', 'gr', 'gp', 'dir', 'tekerDonus', 'we', 'gaz', 'fren', 'kavrama', 'vx', 'vy', 'ax', 'ay'], AYRIK = ['motor', 'lam', 'sinyal', 'dortlu', 'vites', 'kod', 'otomatik', 'elfreni', 'kemer', 'kontak', 'mars', 'abs', 'ust', 'far', 'silecek'];
-const TRAFIK = ['th', 'x', 'y', 'v', 'don', 'no', 'tip', 'renk', 'a', 'b', 'fren', 'sin'], YAYA = ['th', 'x', 'y', 'h', 'yur', 'hv', 'bas', 't', 'faz', 'no', 'tur', 'boy'];      // ilk beşi ve sekizi ara değerle
+const TRAFIK = ['th', 'x', 'y', 'v', 'don', 'kir', 'gp', 'gr', 'gy', 'no', 'tip', 'renk', 'a', 'b', 'fren', 'lam'], YAYA = ['th', 'x', 'y', 'h', 'yur', 'hv', 'bas', 't', 'faz', 'no', 'tur', 'boy'];      // ilk dokuzu ve sekizi ara değerle
 
 export class Kayitci {
   constructor() { this.temizle(); }
@@ -38,7 +38,7 @@ export class Oynatici {
     const L = this.k; let i = 0, j = L.length - 1; while (j - i > 1) { const m = (i + j) >> 1; if (L[m].t <= this.t) i = m; else j = m; } const p = L[i], q = L[j], f = kis((this.t - p.t) / (q.t - p.t || 1), 0, 1), a = this.a, z = f < .5 ? p : q, T = this.T;
     SAYI.forEach((k, n) => { a[k] = n ? kar(p.n[n], q.n[n], f) : p.n[0] + acf(q.n[0] - p.n[0]) * f; }); AYRIK.forEach((k, n) => { a[k] = p.d[n]; }); Object.assign(this.S, { s: kar(p.s, q.s, f), o: kar(p.o, q.o, f), sure: kar(p.sure, q.sure, f) });
     const es = (A, B, no, AD, n, faz) => A.map(u => { const v = B.find(e => e[no] === u[no]) || u, r = {}; AD.forEach((k, m) => { r[k] = m === 0 ? u[0] + acf(v[0] - u[0]) * f : m < n ? kar(u[m], v[m], f) : u[m]; }); if (faz) { let d = v[8] - u[8]; if (d < -.5) d += 1; r.faz = (u[8] + d * f + 1) % 1; } return r; });
-    T.arac = es(p.v, q.v, 5, TRAFIK, 5); for (const v of T.arac) v.yol = true; T.yaya.liste = es(p.y, q.y, 9, YAYA, 8, true); T.isik = z.i.map(durum => ({ durum }));
+    T.arac = es(p.v, q.v, 9, TRAFIK, 9); for (const v of T.arac) v.yol = true; T.yaya.liste = es(p.y, q.y, 9, YAYA, 8, true); T.isik = z.i.map(durum => ({ durum }));
     let n = 0; for (const e of this.devrik) if (e.t <= this.t) n++; if (n !== this.ks) { this.is.koniler(this.devrik.slice(0, n).map(e => e.e), n < this.ks || this.ks < 0); this.ks = n; }
     $('#r-cubuk').value = this.t - this.bas; const v = Math.round(Math.abs(a.vx) * 3.6), yz = (id, m) => { const e = $(id); if (e._m !== m) { e._m = m; e.textContent = m; } }; yz('#r-hiz', v + ' km/sa'); yz('#r-sinyal', a.dortlu ? 'Dörtlüler açık' : a.sinyal ? (a.sinyal > 0 ? 'Sağ' : 'Sol') + ' sinyal açık' : 'Sinyal yok'); yz('#r-pedal', a.fren > .06 ? 'Frene basıyor' : a.gaz > .06 ? 'Gaza basıyor' : 'Pedala basmıyor'); $('#tekrar').classList.toggle('oldu', this.t >= this.an - .02);
   }

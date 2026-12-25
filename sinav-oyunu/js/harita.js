@@ -67,6 +67,8 @@ export class Harita {
     return false;
   }
   zemin(x, y) { return this.h(x, y) + (this.asfalt(x, y) ? 0 : BORDUR); }
+  // dingilleri on ve ar metrede olan aracın yola oturuşu: [yükseklik, boyuna eğim, yana eğim]
+  egim(x, y, th, on, ar) { const c = Math.cos(th), s = Math.sin(th), h0 = this.h(x + c * ar, y + s * ar), p = Math.atan2(this.h(x + c * on, y + s * on) - h0, on - ar); return [h0 - ar * Math.tan(p), p, Math.atan2(this.h(x - s * .8, y + c * .8) - this.h(x + s * .8, y - c * .8), 1.6)]; }
   // orta şeridin ortası (güzergâh çizgisine göre sağa artı) ve şerit eni. Çizgiler, örnek sürüş ve trafik aynı yeri kullanır
   orta(s) { const q = this.W.serit.o, u = Math.min(q.length - 1.001, Math.max(0, s / 2)), i = u | 0; return (q[i] + (q[i + 1] - q[i]) * (u - i)) / 100; }
   seritEni(s) { const { dar: [a, b, e], en } = this.W.serit; return s > a && s < b ? e : en; }

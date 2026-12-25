@@ -47,7 +47,9 @@ try {
   r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.42; r.autoClear = false;
 } catch { r = null; }
 
-function kaliteSec() {
+// hafif: oyun ekrandayken ekran kartı bağlantısı kaç kez koptu. Bellek yetmiyor demektir, her seferinde bir kademe hafifi kurulur
+let hafif = 0, gorunT = 0; const KADEME = ['dusuk', 'orta', 'yuksek'], kaliteSec = () => KADEME[Math.max(0, KADEME.indexOf(kaliteBul()) - hafif)];
+function kaliteBul() {
   if (ayar.kalite !== 'oto') return ayar.kalite;
   let gpu = ''; try { const gl = r.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch { /* ad gizli */ }
   if (/swiftshader|llvmpipe|software|mali-[4t]|adreno \(tm\) [345]|powervr/i.test(gpu)) return 'dusuk';
@@ -70,14 +72,24 @@ function aynaKur() {
   }
 }
 
-async function dunyaKur() {
-  durum = 'yukle'; kapi(false); K = { ...KALITE[seviye = kaliteSec()] }; let sil = null;
-  if (sahne) { yukle.en = 0; sahne.traverse(o => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.dispose?.(); } o.dispose?.(); }); sil = dokulariSil(); D?.golge?.sil(); }
+// Ekran kartı bağlantısı koparsa (telefonda uygulama değiştirince olabilir) bağlantı dönünce dünya baştan kurulur. koru: sürüş, puan ve kayıt olduğu gibi kalır.
+// Kuruluş sürerken kopup dönerse bir kez daha kurulur
+let kuruluyor = false, donus = 0;
+async function dunyaKur(koru) {
+  kuruluyor = true; try { for (let n = -1; n !== donus;) { n = donus; try { await kurBir(koru); } catch (e) { if (n === donus && !r.getContext().isContextLost()) throw e; } } } finally { kuruluyor = false; }
+}
+const perde = ac => { $('#perde').hidden = !ac; for (const q of ['mola', 'uyari', 'sonuc', 'tekrar']) $('#' + q).inert = ac; };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) gorunT = performance.now(); });
+tuval.addEventListener('webglcontextlost', () => { if (!document.hidden && performance.now() - gorunT > 5000) hafif++; if (durum === 'oyun') mola(true); if (durum !== 'menu' && durum !== 'yukle') { cubukBas(); ilerleme('Bekleniyor', 0); perde(true); setTimeout(() => { if (!kuruluyor && r.getContext().isContextLost()) ilerleme('Görüntü geri gelmedi. Sayfayı yenile.', 0); }, 15000); } });
+tuval.addEventListener('webglcontextrestored', () => { donus++; if (kuruluyor || !sahne) return; if (durum === 'oyun') mola(true); const koru = durum !== 'menu'; if (koru) perde(true); dunyaKur(koru).then(() => { if (r.getContext().isContextLost()) return; perde(false); if (durum === 'mola') $($('#uyari').hidden ? '#o-devam' : '#u-1').focus(); }).catch(hataGoster); });
+async function kurBir(koru) {
+  const once = durum; durum = 'yukle'; if (!koru) kapi(false); K = { ...KALITE[seviye = kaliteSec()] }; let sil = null;
+  if (sahne) { cubukBas(); sahne.traverse(o => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k]?.isTexture) m[k].dispose(); m.dispose?.(); } o.dispose?.(); }); sil = dokulariSil(); D?.golge?.sil(); }
   sahne = new THREE.Scene(); aynaKur(); ilerleme('Clio iniyor', .43); await clioYukle(K.model);      // duran araçlar da araba verisini kullanır, dünya ondan sonra kurulur
   D = new Dunya(sahne, r, H, K); await D.kur((ad, o) => ilerleme(ad, .45 + o * .5)); D.gunes.layers.enable(1); havaKur();
   ilerleme('Araçlar hazırlanıyor', .96); await Promise.all([aracYukle(K), kabinYukle(K)]);
   F = new Filo(sahne, 60, 1, 160); F.hv = D.hv; Y = new Insanlar(sahne, F.golge, D.insanM, seviye === 'dusuk' ? .7 : 1); M?.sil.birak(); M = new ClioModel({ N: K.model, kopya: K.kopya, rtIc: ayna.ic.t.texture, rtSol: ayna.sol.t.texture, rtSag: ayna.sag.t.texture }); M.kok.traverse(o => { o.layers.set(1); if (o.isMesh && !o.renderOrder && !o.material.transparent) o.renderOrder = -2; }); for (const q of M.maske) q.layers.set(KATMAN.MASKE); M.aynaG.layers.set(KATMAN.AYNA); sahne.add(M.kok, M.golge); if (M.ayna) for (const k of ['ic', 'sol', 'sag']) M.ayna[k].userData.ad = k;
-  sahne.add(cizgi.m); boyut(); vitrin(); ilerleme('Hazır', 1); kapi(true); durum = 'menu'; if (sil) setTimeout(sil, 2500);
+  sahne.add(cizgi.m); boyut(); if (!koru) vitrin(); else if (once === 'tekrar') oynat.ks = -1; else koniler(kayitci.devrik.map(q => q.e), true); ilerleme('Hazır', 1); if (!koru) kapi(true); ekTaze = true; durum = koru ? once : 'menu'; if (sil) setTimeout(sil, 2500);
 }
 
 // gündüz ya da gece, açık ya da yağmurlu: görüntü, yolun tutuşu ve trafik aynı ayara uyar. isikYak: far ve silecek koşulun gerektirdiği gibi açık
@@ -402,7 +414,7 @@ function ekranCiz() {                    // araç içi ekran: harita, saat, cadd
 /* ------------------------------------------------------------ ekranlar ve akış */
 const kapi = ac => { for (const b of document.querySelectorAll('#m-sinav,#m-serbest,#m-izle,#gorevler button')) b.disabled = !ac; $('#yuk').hidden = ac; };
 // çubuğun yarısı kuruluşun adımından, yarısı inen dosyalardan gelir; bir adım dosya beklerken de çubuk ilerler
-const yukle = { o: 0, en: 0 }, cubuk = inis.bitti = () => { yukle.en = Math.max(yukle.en, (yukle.o + inis.b / Math.max(1, inis.n)) / 2); $('#yuk i').style.width = yukle.en * 100 + '%'; }, ilerleme = (m, o) => { yukle.o = o; $('#yuk span').textContent = m; cubuk(); };
+const yukE = [...document.querySelectorAll('.yuk')], yukle = { o: 0, en: 0 }, cubukBas = () => { yukle.en = 0; if (inis.b >= inis.n) inis.n = inis.b = 0; }, cubuk = inis.bitti = () => { yukle.en = Math.max(yukle.en, (yukle.o + (inis.n ? inis.b / inis.n : yukle.o)) / 2); for (const q of yukE) q.firstElementChild.style.width = yukle.en * 100 + '%'; }, ilerleme = (m, o) => { yukle.o = o; for (const q of yukE) q.lastElementChild.textContent = m; cubuk(); };
 function sinirla(y) { durum = y; G.classList.toggle('suruyor', y === 'oyun' || y === 'mola'); G.classList.toggle('menude', y === 'menu'); $('#menu').hidden = y !== 'menu' && y !== 'yukle'; $('#mola').hidden = true; $('#uyari').hidden = true; $('#sonuc').hidden = y !== 'son'; $('#tekrar').hidden = y !== 'tekrar'; G.classList.toggle('tekrarda', y === 'tekrar'); }
 function vitrin() {                      // menünün arkasında kendi kendine giden Clio
   mod = 'serbest'; gorev = null; izle = true; a ??= new Araba(H); a.otomatik = true; T = new Trafik(H, W, TRAFIK.normal, 1 + (Math.random() * 1e4 | 0)); S = new Sinav(H, a, T, { mod: 'serbest' }); D.dikel(); const L = [860, 1200, 3450, 4120, 4300, 5250, 5620], s = L[Math.random() * L.length | 0]; Object.assign(a, { kemer: true, motor: true, otomatik: true }); yerlestir(s, .1); a.elfreni = false; a.kodAl('D'); S.kapi = s; O = new Oto(H, a, S, T); O.haz = true; O.o = .1; havaKur(); isikYak(); a.vx = 8; a.we = 160; yor.y = 0; a.olay.length = 0;
@@ -456,7 +468,7 @@ const ACIKLA = { udonus: 'Oğuzhan Sokak başı, en çok üç hamlede', dik: 'O�
 $('#gorevler').replaceChildren(...GOREV.filter(g => ACIKLA[g.id]).map(g => { const li = document.createElement('li'), d = document.createElement('div'), b = document.createElement('b'), k = document.createElement('small'), i = document.createElement('button'), c = document.createElement('button'); b.textContent = g.ad; k.textContent = ACIKLA[g.id]; d.append(b, k); i.textContent = 'İzle'; c.textContent = 'Başla'; i.disabled = c.disabled = true; i.setAttribute('aria-label', g.ad + ' örneğini izle'); c.setAttribute('aria-label', g.ad + ' görevine başla'); i.onclick = () => basla('calis', g.id, true); c.onclick = () => basla('calis', g.id); li.append(d, i, c); return li; }));
 for (const q of ['#tuslar', '#tuslar2']) $(q).replaceChildren(...TUSAD.flatMap(([k, m]) => { const x = document.createElement('kbd'), y = document.createElement('span'); x.textContent = k; y.textContent = m; return [x, y]; }));
 function ayarYaz() { for (const s of document.querySelectorAll('.sec[data-ayar]')) for (const b of s.children) b.setAttribute('aria-pressed', ayar[s.dataset.ayar] === b.value); for (const i of document.querySelectorAll('.anahtar input')) i.checked = ayar[i.dataset.ayar]; ses.sus(!ayar.ses); anlat.acik = ayar.anlat && ayar.ses; if (!anlat.acik) anlat.sus(); }
-for (const s of document.querySelectorAll('.sec[data-ayar]')) s.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = s.dataset.ayar; if (ayar[k] === b.value) return; ayar[k] = b.value; kaydet(); ayarYaz(); boyut(); if (k === 'kamera') { kamera = ayar.kamera; hudKamera(); } if (k === 'kalite' && durum === 'menu' && kaliteSec() !== seviye) { olcu.olcek = 1; olcu.dene = 0; dunyaKur().catch(hataGoster); } if ((k === 'zaman' || k === 'hava') && durum === 'menu') { havaKur(); isikYak(); } });
+for (const s of document.querySelectorAll('.sec[data-ayar]')) s.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = s.dataset.ayar; if (ayar[k] === b.value) return; ayar[k] = b.value; if (k === 'kalite') hafif = 0; kaydet(); ayarYaz(); boyut(); if (k === 'kamera') { kamera = ayar.kamera; hudKamera(); } if (k === 'kalite' && durum === 'menu' && kaliteSec() !== seviye) { olcu.olcek = 1; olcu.dene = 0; dunyaKur().catch(hataGoster); } if ((k === 'zaman' || k === 'hava') && durum === 'menu') { havaKur(); isikYak(); } });
 for (const i of document.querySelectorAll('.anahtar input')) i.addEventListener('change', () => { ayar[i.dataset.ayar] = i.checked; kaydet(); ayarYaz(); boyut(); });
 // direksiyon seti penceresi; set takılıysa menüde kendini belli eder
 const kurulum = new Kurulum(takim, { bitti: () => { const m = takim.es.kav && (takim.kolVites || takim.sirali) ? 'elle' : 'oto'; if (ayar.vites !== m) { ayar.vites = m; kaydet(); ayarYaz(); if (durum === 'mola' && !izle) { a.otomatik = m === 'oto'; a.vites = 0; a.kod = 'N'; vitesKur(); molaYaz(); } boyut(); } }, kapandi: () => { tuslariBirak(); kolYeri = null; setYaz(); } });
@@ -480,7 +492,7 @@ for (const b of document.querySelectorAll('#hazirlik button')) dokunca(b, () => 
 addEventListener('touchstart', () => { if (!G.classList.contains('dok')) { G.classList.add('dok'); boyut(); } }, { once: true, passive: true });
 
 /* ----------------------------------------------------------------------- yükleme */
-function hataGoster(e) { console.error(e); inis.bitti = null; const y = $('#yuk'); y.hidden = false; $('#yuk i').style.width = '0'; $('#yuk span').textContent = 'Oyun açılamadı. Sayfayı yenileyip yeniden dene.'; }
+function hataGoster(e) { console.error(e); inis.bitti = null; $('#yuk').hidden = false; for (const q of yukE) { q.firstElementChild.style.width = '0'; q.lastElementChild.textContent = 'Oyun açılamadı. Sayfayı yenileyip yeniden dene.'; } }
 const indir = (yol, toplam) => dene(async () => {      // indirme ilerlemesi gerçek bayt sayısından gösterilir
   const c = await getir(yol); if (!c.body?.getReader) return c.json(); const o = c.body.getReader(), P = []; let n = 0; for (; ;) { const { done, value } = await o.read(); if (done) break; P.push(value); n += value.length; ilerleme(`Harita iniyor, ${(n / 1e6).toFixed(1).replace('.', ',')} MB`, Math.min(.4, n / toplam * .4)); }
   return JSON.parse(await new Blob(P).text());

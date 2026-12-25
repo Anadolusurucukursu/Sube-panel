@@ -25,3 +25,18 @@ Yerel koordinat: metre, x doğu, y kuzey, başlangıç noktası 41.0535 K, 28.81
 Gövdenin ölçüleri `nokta*.py` (fotoğraflarda okunan noktalar), `cozum.json` (kamera çözümü) ve `egriler.json` (gövde çizgileri) dosyalarındadır; fotoğrafların kendisi kullanılmaz ve depoda yoktur. Gövde biçimi değişirse önce `egri.py`, sonra `oturt.py` çalıştırılır, `ag.npz` yenilenir. Boya, lamba ve yazılar `boya2.py` ile `far.py` içindedir.
 
 Python paketleri: numpy, scipy, opencv-python-headless, pillow, trimesh, embreex, rtree, fonttools, brotli.
+
+# Gece ve yağmur
+
+Menüdeki iki seçim (`zaman`, `hava`) `js/ana.js` içindeki `havaKur` ile görüntüye, yolun tutuşuna ve trafiğe birlikte uygulanır.
+
+- `js/hava.js`: sokak lambaları (tepeden bakan ışık haritası), farlar, ıslak yoldaki yansımalar, ışık haleleri ve yağmur. Işıklar three.js ışığı değildir; standart malzemelerin okuduğu ortak değerlerdir, gündüz açık havada hiç çalışmazlar.
+- `js/silecek.js`: silecekler ve camdaki damlalar.
+- `js/fizik.js` içindeki `ISLAK`: ıslak yolda tutunma. 50 km/sa hızdan tam frenle duruş kuruda yaklaşık 11 m, ıslakta 17 m.
+- `js/sinav.js` içindeki `#isikSilecek`: gece ve yağmurda far, yağmurda silecek açık değilse 10 puan.
+
+# Yayalar, kursiyer kayıtları, tekrar
+
+- `js/yaya.js` ve `js/insan.js`: yaya geçitlerinden karşıya geçenler. Geçitlerin yeri `GECIT` listesindedir.
+- `js/kursiyer.js`: ad, puan ve hatalar yalnız o tarayıcının `localStorage` alanında durur (`sinav-oyunu-kursiyer`); hiçbir yere gönderilmez, tarayıcı verisi silinirse kaybolur.
+- `js/tekrar.js`: hatadan önceki on saniyenin kaydı ve oynatılması.

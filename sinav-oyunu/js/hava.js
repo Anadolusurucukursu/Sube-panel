@@ -74,9 +74,17 @@ if (havaV[0].y > .5) {
     vec4 A = havaI[2 * i]; if (A.w <= 0.) continue; vec3 L = A.xyz - hp; float d2 = dot(L, L); L *= inversesqrt(d2); vec3 h = normalize(L + hV); float nh = saturate(dot(hN, h)), vh = saturate(dot(hV, h)), q = nh * nh * (hr - 1.) + 1.;
     hc += havaI[2 * i + 1].rgb * (A.w * hr / (3.1416 * q * q) * (.02 + .98 * pow(1. - vh, 5.)) * .25 / max(vh * vh, .03) * saturate(dot(hN, L) * 6.) / (d2 + 1.));
   }
-  reflectedLight.directSpecular += min(hc, vec3(6.));
+  reflectedLight.directSpecular += hc * (1.15 / (1.15 + max(hc.r, max(hc.g, hc.b))));
 }
 #endif
+#endif
+`;
+THREE.ShaderChunk.lights_fragment_end += `
+#ifdef GOLGE_KABIN
+if (havaV[0].x > .5) {      // gece kabin: sokak lambasının sarısı içeride soluklaşır
+  reflectedLight.indirectDiffuse = mix(vec3(dot(reflectedLight.indirectDiffuse, vec3(.3, .55, .15))) * vec3(.93, .98, 1.08), reflectedLight.indirectDiffuse, .38);
+  reflectedLight.indirectSpecular = mix(vec3(dot(reflectedLight.indirectSpecular, vec3(.3, .55, .15))) * vec3(.95, .98, 1.06), reflectedLight.indirectSpecular, .55);
+}
 #endif
 `;
 THREE.ShaderChunk.lights_pars_begin += PARS;      // golge.js bu dosyadan sonra yüklenir ve kendi bölümünü ekler
@@ -128,7 +136,7 @@ class Havuz {
 }
 
 // Yağmur: kameranın çevresindeki kutuda düşen damla çizgileri ve yerde sıçrayan damlalar
-const KUTU = [22, 11, 22], HIZ = 8.2;
+const KUTU = [17, 9, 17], HIZ = 8.2;
 class Yagmur {
   constructor(n, s) {
     const g = new THREE.InstancedBufferGeometry(), R = new Float32Array(4 * n); for (let i = 0; i < R.length; i++) R[i] = Math.random(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('rast', new THREE.InstancedBufferAttribute(R, 4)); g.instanceCount = n;
@@ -141,7 +149,7 @@ class Yagmur {
       fragmentShader: 'varying vec3 vK; varying vec2 vU; uniform vec4 havaV[13]; void main() { float e = (1. - vU.x * vU.x) * smoothstep(0., .25, vU.y) * smoothstep(1., .6, vU.y); gl_FragColor = vec4(havaV[0].x > .5 ? vK * 1.1 : vec3(.80, .85, .89), e * (havaV[0].x > .5 ? min(1., .55 + dot(vK, vec3(.4))) * step(.004, vK.g) * .66 : vK.g * .7));\n#include <colorspace_fragment>\n}' })); this.m.frustumCulled = false; this.m.renderOrder = 8; this.m.onBeforeRender = (r, s2, k) => { u.px.value = .55 / (r.getDrawingBufferSize(b).y * k.projectionMatrix.elements[5] * .5); this.m.material.uniformsNeedUpdate = true; };
     // sıçrayan damlalar
     const q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); q.setIndex([0, 1, 2, 0, 2, 3]); this.S = new Float32Array(4 * s).fill(-1e3); this.sn = s; this.si = 0; this.sa = new THREE.InstancedBufferAttribute(this.S, 4); this.sa.setUsage(THREE.DynamicDrawUsage); q.setAttribute('yer', this.sa); q.instanceCount = s;
-    this.s = new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, uniforms: u, vertexShader: `attribute vec4 yer; uniform float t; ${isik} varying vec2 vU; varying float vA; varying vec3 vK; void main() { float a = (t - yer.w) / .2; vA = a; vU = position.xy; vec4 m = viewMatrix * vec4(yer.xyz, 1.); float b = mix(.018, .05, sqrt(clamp(a, 0., 1.))) * (.7 + .6 * fract(yer.x * 7.3)); m.xy += position.xy * vec2(b, b * 1.15); vK = aydinlik(yer.xyz); if (a > 1. || a < 0.) m = vec4(0., 0., 9., 1.); gl_Position = projectionMatrix * m; }`,
+    this.s = new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, uniforms: u, vertexShader: `attribute vec4 yer; uniform float t; ${isik} varying vec2 vU; varying float vA; varying vec3 vK; void main() { float a = (t - yer.w) / .2; vA = a; vU = position.xy; vec4 m = viewMatrix * vec4(yer.xyz, 1.); float b = mix(.010, .030, sqrt(clamp(a, 0., 1.))) * (.7 + .6 * fract(yer.x * 7.3)); m.xy += position.xy * vec2(b, b * 1.15); vK = aydinlik(yer.xyz); if (a > 1. || a < 0.) m = vec4(0., 0., 9., 1.); gl_Position = projectionMatrix * m; }`,
       fragmentShader: 'varying vec2 vU; varying float vA; varying vec3 vK; uniform vec4 havaV[13]; void main() { float y = vU.y, x = abs(vU.x), h = 1. - (vA - .35) * (vA - .35) * 1.7, k = smoothstep(.2, 0., abs(x - .25 - y * .55)) * step(y, h) + smoothstep(.16, 0., y) * smoothstep(1., .6, x) * .8; gl_FragColor = vec4(havaV[0].x > .5 ? vK * .8 : vec3(.82, .86, .9), k * (1. - vA) * (havaV[0].x > .5 ? min(.6, vK.g) : .5));\n#include <colorspace_fragment>\n}' })); this.s.frustumCulled = false; this.s.renderOrder = 4; this.m.visible = this.s.visible = false;
   }
   guncelle(dt, H, a, kam, ix, iz) {
@@ -163,7 +171,7 @@ export class Hava {
   }
   // karenin başı. a: kendi aracımız, M: modeli, kam: kamera
   basla(a, M, kam) {
-    if (!this.acik) return; const m = M.govde.matrixWorld, e = m.elements, v = this.v, k = this.k.copy(kam.position); this.isik.basla(); this.havuz.n = 0; this.G.length = 0; this.yn = 0; { const q = kam.matrixWorld.elements, l = Math.hypot(q[8], q[10]) || 1; this.kx = -q[8] / l; this.kz = -q[10] / l; } this.a = a; const far = a.far ? 1 : 0, fren = M.isikU.value.x, geri = M.isikU.value.w; M.farU.value = far;
+    if (!this.acik) return; const m = M.govde.matrixWorld, e = m.elements, v = this.v; this.k.copy(kam.position); this.isik.basla(); this.havuz.n = 0; this.G.length = 0; this.yn = 0; { const q = kam.matrixWorld.elements, l = Math.hypot(q[8], q[10]) || 1; this.kx = -q[8] / l; this.kz = -q[10] / l; } this.a = a; const far = a.far ? 1 : 0, fren = M.isikU.value.x, geri = M.isikU.value.w; M.farU.value = far;
     HV[3].x = e[0]; HV[3].y = e[1]; HV[3].z = e[2]; HV[4].x = e[8]; HV[4].y = e[9]; HV[4].z = e[10]; this.ix = e[0]; this.iz = e[2];
     v.set(1.84, .7, 0).applyMatrix4(m); HV[2].set(v.x, v.y, v.z, this.gece && far ? 4600 : 0); this.fx = v.x; this.fz = v.z; v.set(-2.05, .85, 0).applyMatrix4(m); HV[5].set(v.x, v.y, v.z, this.gece && (far || fren || geri) ? 1 : 0); HV[6].x = far * .12 + fren * 2.2 + geri * 6; HV[6].y = far * .006 + fren * .12 + geri * 5.7; HV[6].z = far * .003 + fren * .06 + geri * 5.1;
     const nok = (x, y, z, on, r, g, b, w) => { v.set(x, y, z).applyMatrix4(m); this.#kaynak(v.x, v.y, v.z, on * e[0], on * e[2], r, g, b, w); }, si = M.isikU.value;
@@ -177,14 +185,14 @@ export class Hava {
   arac(P, x, y, z, th, eg, fren, sin, canli) {
     if (!this.acik) return; const c = Math.cos(th), s = Math.sin(th), dx = x - this.fx, dz = z - this.fz, f = dx * this.ix + dz * this.iz, l = Math.abs(dx * -this.iz + dz * this.ix); if (this.gece && f > -2 && f < 48 && l < 4 + f * .6) this.G.push([f + l * 1.6, x + c * P.boy[3], z - s * P.boy[3], c, s, P.boy, y]);
     if (!canli) return; const kx = x - this.k.x, kz = z - this.k.z, d2 = kx * kx + kz * kz; if (d2 > 62000) return;
-    for (const q of [-1, 1]) { const u = (L, on, r, g, b, w) => this.#kaynak(x + c * L[0] + s * L[2] * q, y + L[1] + eg * L[0], z - s * L[0] + c * L[2] * q, on * c, -on * s, r, g, b, w); u(P.on, 1, 1, .95, .84, .62); u(P.arka, -1, fren ? 1 : .66, fren ? .1 : .045, fren ? .05 : .03, fren ? .42 : .27); if (sin * q > 0) { u(P.arka, -1, 1, .55, .05, .36); u(P.on, 1, 1, .55, .05, .4); } }
+    for (const q of [-1, 1]) { const u = (L, on, r, g, b, w) => this.#kaynak(x + c * L[0] + s * L[2] * q, y + L[1] + eg * L[0], z - s * L[0] + c * L[2] * q, on * c, -on * s, r, g, b, w); u(P.on, 1, 1.3, 1.23, 1.08, 1); u(P.arka, -1, fren ? 1 : .66, fren ? .1 : .045, fren ? .05 : .03, fren ? .42 : .27); if (sin * q > 0) { u(P.arka, -1, 1, .55, .05, .36); u(P.on, 1, 1, .55, .05, .4); } }
     if (this.yagmur) { const o = (kx * c - kz * s) < 0; if (o) this.#yansi(x + c * P.on[0], y + P.on[1], z - s * P.on[0], 1, .94, .82, 260); else this.#yansi(x + c * P.arka[0], y + P.arka[1], z - s * P.arka[0], 1, .07, .03, fren ? 46 : 12); }
     if (this.gece && d2 < 9500) this.havuz.ek(this.D.H, x + c * P.on[0], z - s * P.on[0], c, s, .42 * (1 - yum(Math.sqrt(d2), 60, 97)));
   }
   bitir(dt) {
     if (!this.acik) return; if (this.yagmur) { HV[4].w = (HV[4].w + dt) % 1024; this.yag.guncelle(dt, this.D.H, this.a, { position: this.k }, this.kx, this.kz); } const k = this.k, G = this.G.sort((a, b) => a[0] - b[0]); for (let i = 0; i < 3; i++) { const q = G[i], A = HV[7 + 2 * i], B = HV[8 + 2 * i]; if (q) { A.set(q[1], q[2], q[3], q[4]); B.set(q[5][0] - .1, q[5][1] - .06, q[6] + q[5][2] * .82, 1); } else B.w = 0; }
-    for (const l of this.D.lamba) { const p = l.kafa[0].k.position; if ((p.x - k.x) ** 2 + (p.z - k.z) ** 2 > 40000) continue; const t = l.g.t; for (const h of l.kafa) for (const ad of l.son || '') { const q = h[ad]; if (q) { this.#kaynak(q.position.x - t[0] * .06, q.position.y, q.position.z + t[1] * .06, -t[0], t[1], ...ISIK[ad], .7); if (this.yagmur) this.#yansi(q.position.x, q.position.y, q.position.z, ...ISIK[ad], 34); } } }
-    this.isik.bitir(); this.havuz.bitir(); if (!this.yagmur) return; const N = this.D.K.yansi, Y = this.Y; if (this.gece) for (const [x, y, z] of this.L) if (Math.abs(x - k.x) < 130 && Math.abs(z - k.z) < 130) this.#yansi(x, y, z, ...LAMBA, 95);
+    for (const l of this.D.lamba) { const p = l.kafa[0].k.position; if ((p.x - k.x) ** 2 + (p.z - k.z) ** 2 > 40000) continue; const t = l.g.t; for (const h of l.kafa) for (const ad of l.son || '') { const q = h[ad]; if (q) { this.#kaynak(q.position.x - t[0] * .06, q.position.y, q.position.z + t[1] * .06, -t[0], t[1], ...ISIK[ad], .7); if (this.yagmur) this.#yansi(q.position.x, q.position.y, q.position.z, ...ISIK[ad], this.gece ? 34 : 9); } } }
+    this.isik.bitir(); this.havuz.bitir(); if (!this.yagmur) return; const N = this.D.K.yansi, Y = this.Y; if (this.gece) for (const [x, y, z] of this.L) if (Math.abs(x - k.x) < 130 && Math.abs(z - k.z) < 130) this.#yansi(x, y, z, ...LAMBA, 62);
     // en güçlü N ışık; sıradakinin payı düşülür ki listeye girip çıkarken parlayıp sönmesin
     for (let i = this.yn; i < Y.length; i++) Y[i][0] = -1; Y.sort((a, b) => b[0] - a[0]); const es = Math.max(0, Y[N]?.[0] ?? 0); for (let i = 0; i < N; i++) { const q = Y[i]; if (!q || q[0] <= 0) { HI[2 * i].w = 0; continue; } HI[2 * i].set(q[1], q[2], q[3], q[7] * (1 - es / q[0])); HI[2 * i + 1].set(q[4], q[5], q[6], 0); }
   }

@@ -18,7 +18,8 @@ class Pano {
   // k yüzünün önüne, ortası u'da, w x h ölçüsünde asar; y alt kenar
   as(ad, k, u, y, w, h, e = .04) { const a = on(k, u - w / 2, e), b = on(k, u + w / 2, e); this.yuz(ad, [[...a, y], [...b, y], [...b, y + h], [...a, y + h]], [[0, 0], [1, 0], [1, 1], [0, 1]], k.n); }
   bitir(D) {
-    const g = new THREE.BufferGeometry(), t = doku(this.c, { clamp: true }), m = new THREE.MeshStandardMaterial({ map: t, alphaTest: .5, roughness: .5, emissive: '#fff', emissiveMap: t, emissiveIntensity: .05 }); g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.U, 2)); D.ekle(g, m, { golge: 'ince' });
+    const g = new THREE.BufferGeometry(), t = doku(this.c, { clamp: true }), m = new THREE.MeshStandardMaterial({ map: t, alphaTest: .5, roughness: .5, emissive: '#fff', emissiveMap: t, emissiveIntensity: .05 }); m.defines.HAVA_LEVHA = '3.2'; m.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (havaV[0].x > .5 && vEmissiveMapUv.y < .531 && (vEmissiveMapUv.x > .5 || vEmissiveMapUv.y < .375)) totalEmissiveRadiance *= 12.;'); };      // gece bina yazıları ışıklı
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.U, 2)); D.ekle(g, m, { golge: 'ince' });
   }
 }
 const YAZI = '"Barlow Semi Condensed", Arial, sans-serif', metin = (x, s, X, Y, b, r, en, k = '700') => { x.fillStyle = r; x.font = `${k} ${b}px ${YAZI}`; x.textBaseline = 'middle'; x.fillText(s, X, Y, en); };

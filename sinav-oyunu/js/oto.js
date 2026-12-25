@@ -96,7 +96,7 @@ export class Oto {
   }
   girdi(dt) {
     const a = this.a, S = this.S, s = S.s, g = S.sirali[S.gi], id = g?.id; this.t += dt; this.dt = dt; const kav = { kavrama: 0, yon: 0 }; if (S.bitti) return { gaz: 0, fren: 1, ...kav };
-    if (!this.haz) { a.kemer = true; if (!a.motor && a.mars <= 0) a.marsBas(); if (a.motor) { a.sinyal = S.cal && S.cal !== 'kalkis' ? 0 : -1; this.b0 = (this.b0 || 0) + dt; if (this.b0 > 1.6) { a.kodAl('D'); a.elfreni = false; this.haz = true; } } return { gaz: 0, fren: 1, aci: 0, ...kav }; }
+    if (!this.haz) { a.kemer = true; a.far = !!(S.gece || S.yagmur); a.silecek = !!S.yagmur; if (!a.motor && a.mars <= 0) a.marsBas(); if (a.motor) { a.sinyal = S.cal && S.cal !== 'kalkis' ? 0 : -1; this.b0 = (this.b0 || 0) + dt; if (this.b0 > 1.6) { a.kodAl('D'); a.elfreni = false; this.haz = true; } } return { gaz: 0, fren: 1, aci: 0, ...kav }; }
     // sinyal
     let sn = 0; for (const d of DONUS) if (s > d.s - (d.gobek && d.yon > 0 ? 14 : 38) && s < d.son && S.kapi <= d.s) sn = d.yon; if (S.sirali[0]?.id === 'kalkis' && s < 185) sn = -1; if (S.cikis) { if (!this.cik) { this.cik = { ...S.cikis, t: 0, s }; } }
     const birak = () => { a.elfreni = false; a.kodAl('D'); };
@@ -110,7 +110,7 @@ export class Oto {
         if (Math.abs(S.o - m) < .5 && Math.abs(S.aci) < .1) { this.cik = null; this.o = S.o; } return { ...this.hizla(on ? 0 : fark > 140 ? .8 : 1.9), aci, elHizi: 420, ...kav };
       } else { this.o0 ??= (this.o = S.o); if ((Math.abs(S.o - this.H.orta(s)) < .6 && Math.abs(S.aci) < .12) || s > this.cik.s + 45) { this.cik = null; this.o0 = null; } }
     }
-    let hO = this.serit(s), vm = 46, dur = null; if (s > 1930 && s < 2240) vm = 27; if (s > 262 && s < 640) vm = 32;
+    let hO = this.serit(s), vm = S.yagmur ? 42 : 46, dur = null; if (s > 1930 && s < 2240) vm = 27; if (s > 262 && s < 640) vm = 32;
     const L = this.H.W.bays.dik; if (id !== 'dik' && s > L.s0 && s < L.s0 + 28 && S.o > L.ol - .6) { vm = 12; sn = -1; }   // dubaları geçince sola, yola katıl
     if (id === 'udonus' || this.u) { const q = this.uSur(dt, kav); if (q) return q; if (s > 545) { sn = 1; vm = s > 568 ? 17 : 26; } }
     if (id === 'dik' && s > 624) {

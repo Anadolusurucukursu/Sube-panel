@@ -81,10 +81,10 @@ export class Yayalar {
     if (Math.abs(dik) < YARI + 1.4 && al > -2.5 && al < l + 2.5) return { D: -1, dc: k.d0 + al }; if (Math.abs(hn) < .3) return null; const t = -dik / hn, yon = oy.vx < -.3 ? -1 : 1; if (t * yon < 0) return null; const dc = al + hu * t; return dc < -2 || dc > l + 2 ? null : { D: Math.abs(t) - (ON + YARI) / Math.abs(hn), dc: k.d0 + dc };
   }
   #izin(w, g, k, oy, T) {
-    const v = Math.abs(oy.vx); if (k.ana && g.isik != null) { const f = T.isik[g.isik].faz; if (f < 23.6 || f > 38.4 - (k.d1 - k.d0) / w.v) return false; }
+    const v = Math.abs(oy.vx), yv = T.yagmur ? 5 : 7; if (k.ana && g.isik != null) { const f = T.isik[g.isik].faz; if (f < 23.6 || f > 38.4 - (k.d1 - k.d0) / w.v) return false; }
     for (const z of k.yol) for (const a of T.arac) { if (a.yol !== T.yollar[z.y]) continue; const d = z.s - YARI - a.a - a.s; if (d < -(2 * YARI + 2 * a.a + .4) || d > 70) continue; if (d < -.2 || (a.v > .4 && d < a.v * .8 + a.v * a.v / 6 + .6)) return false; }
     const q = this.#oyuncu(g, k, oy); if (!q || q.D < -(2 * YARI + 2 * ON + .3)) return true; if (q.D < -.4) return false; if (k.ana && T.manevra && q.D < 60) return false; const bek = w.bekler && k.ana && q.yolda && g.isik == null;
-    if (v < .6) return !(bek && q.D > 20); const dur = g.isik != null && k.ana ? v * .5 + v * v / 7 : v * 1.2 + v * v / 7 + 2; return q.D >= dur && !(bek && q.D > dur + 9);
+    if (v < .6) return !(bek && q.D > 20); const dur = g.isik != null && k.ana ? v * .5 + v * v / yv : v * 1.2 + v * v / yv + 2; return q.D >= dur && !(bek && q.D > dur + 9);
   }
 
   // ---- akış

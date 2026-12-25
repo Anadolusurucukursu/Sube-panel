@@ -1,6 +1,7 @@
 // Renault Clio 4 (1.5 dCi 90) sürüş modeli. three.js'ten bağımsızdır.
 export const CLIO = { m: 1290, Iz: 1750, L: 2.589, on: 1.178, arka: 1.411, cg: .137, yuk: .54, iz: 1.506, R: .309, hx: 2.03, hz: .87, direksiyonTur: 486, oran: 14.4,
   vites: { '-1': -3.545, 0: 0, 1: 3.727, 2: 1.947, 3: 1.29, 4: .914, 5: .702 }, son: 3.87, Cf: 78000, Cr: 92000, muOn: .93, muArka: 1.06 };
+export const ISLAK = .6;      // ıslak asfaltta tutunma, kuruya göre
 const TORK = [[0, 0], [600, 70], [900, 110], [1200, 150], [1500, 195], [1750, 220], [2500, 220], [3000, 208], [3500, 185], [4000, 160], [4500, 120], [4900, 40], [5200, 0]];
 const tork = r => { for (let i = 1; i < TORK.length; i++) if (r < TORK[i][0]) { const [a, b] = TORK[i - 1], [c, d] = TORK[i]; return b + (d - b) * (r - a) / (c - a); } return 0; };
 const sinir = (v, a, b) => v < a ? a : v > b ? b : v, G = 9.81, RPM = 30 / Math.PI;
@@ -13,9 +14,9 @@ const yanal = (al, kap, Fx, K) => { const u = Math.min(.92, Math.abs(Fx) / kap),
 const puruz = (s, f) => .0021 * Math.sin(s * .83 + f) + .0015 * Math.sin(s * 1.97 + f * 2.3) + .001 * Math.sin(s * 4.3 + f * 3.7);
 
 export class Araba {
-  constructor(H) { this.H = H; this.olay = []; this.kur(0, 0, 0); this.otomatik = true; }
+  constructor(H) { this.H = H; this.olay = []; this.tut = 1; this.kur(0, 0, 0); this.otomatik = true; }      // tut: yolun tutuşu (1 kuru)
   kur(x, y, th) {
-    Object.assign(this, { x, y, th, vx: 0, vy: 0, r: 0, dir: 0, dirV: 0, topla: false, yonO: 0, dayali: false, motor: false, we: 0, vites: 0, gaz: 0, fren: 0, kavrama: 0, elfreni: true, ax: 0, ay: 0, sinyal: 0, dortlu: false, kemer: false, kor: 0, kod: 'P', yol: 0, donus: 0, stopSure: 0, vurus: 0, mars: 0, tekerDonus: 0, sonVites: 0, kavramaIc: 1, egim: 0, egimT: 0, kayma: 0, dis: 0, tirman: 0, vCarp: 0, lam: false, turbo: 0, bos: 0, asr: 0, abs: false, esp: 0, ivme: 0, sf: 0, sr: 0, Ff: 0, deO: 0, ust: false });
+    Object.assign(this, { x, y, th, vx: 0, vy: 0, r: 0, dir: 0, dirV: 0, topla: false, yonO: 0, dayali: false, motor: false, we: 0, vites: 0, gaz: 0, fren: 0, kavrama: 0, elfreni: true, ax: 0, ay: 0, sinyal: 0, dortlu: false, far: false, silecek: false, kemer: false, kor: 0, kod: 'P', yol: 0, donus: 0, stopSure: 0, vurus: 0, mars: 0, tekerDonus: 0, sonVites: 0, kavramaIc: 1, egim: 0, egimT: 0, kayma: 0, dis: 0, tirman: 0, vCarp: 0, lam: false, turbo: 0, bos: 0, asr: 0, abs: false, esp: 0, ivme: 0, sf: 0, sr: 0, Ff: 0, deO: 0, ust: false });
     this.y4 = this.#temas(); this.vyuk = 0; this.vp = 0; this.vr = 0; this.#govde(1, true); this.devrilen = new Set();
   }
   get hiz() { return this.vx * 3.6; }
@@ -52,7 +53,7 @@ export class Araba {
     } else {                             // bırakıldı: ön lastiğin yan kuvveti ve dingil eğimi toplar. Dururken ve geri giderken kalır.
       let en = v < .25 ? 0 : Math.max(ileri ? 340 * yumusak(v, .9, 2.9) : 0, 130 * (1 - yumusak(ad, 35, 60))); if (this.topla && ad < 75) en = Math.max(en, 260);
       hedef = sinir(-d * (this.topla ? 6.5 : 3.8), -en, en);
-      if (v > .25) { const u = Math.min(1, Math.abs(this.Ff) / (CLIO.muOn * YON)), t = -this.Ff / (CLIO.m * B / CLIO.L) * 1260 * (1 - .6 * u * u) * (ileri ? 1 : -.2) - Math.sin(this.delta) * 1640 * v / (v + 1) * (ileri ? 1 : .3), dog = Math.sign(t) * Math.max(0, Math.abs(t) - 220) / (9 + .5 * v); if (dog * d < 0 && Math.abs(dog) > Math.abs(hedef)) hedef = sinir(dog, -ad * 11 - 8, ad * 11 + 8); }
+      if (v > .25) { const u = Math.min(1, Math.abs(this.Ff) / (CLIO.muOn * this.tut * YON)), t = -this.Ff / (CLIO.m * B / CLIO.L) * 1260 * (1 - .6 * u * u) * (ileri ? 1 : -.2) - Math.sin(this.delta) * 1640 * v / (v + 1) * (ileri ? 1 : .3), dog = Math.sign(t) * Math.max(0, Math.abs(t) - 220) / (9 + .5 * v); if (dog * d < 0 && Math.abs(dog) > Math.abs(hedef)) hedef = sinir(dog, -ad * 11 - 8, ad * 11 + 8); }
       tepki = w * d > 0 ? 24 : 12; iv = 9000;
     }
     this.yonO = g.aci != null ? 0 : Math.sign(g.yon); this.dirV += sinir((hedef - w) * Math.min(1, tepki * h), -iv * h, iv * h); let y = d + this.dirV * h;
@@ -91,7 +92,7 @@ export class Araba {
     if (!this.egimT || --this.egimT < 0) { const e = 1.2; this.egim = (H.h(this.x + c * e, this.y + s * e) - H.h(this.x - c * e, this.y - s * e)) / (2 * e); this.egimT = 6; }
     const d = this.delta, sd = Math.sin(d), cd = Math.cos(d), td = sd / cd, ce = 1 / Math.sqrt(1 + this.egim * this.egim), se = this.egim * ce, Fg = -C.m * G * se;
     // --- dingil yükleri: frende ağırlık öne, gazda arkaya biner
-    const akt = C.m * C.yuk / C.L * (this.ax + G * se), Nf = Math.max(1500, YON * ce - akt), Nr = Math.max(1000, YARKA * ce + akt), kf = C.muOn * Nf, kr = C.muArka * Nr, yf = Math.min(.95, this.Ff / kf);
+    const akt = C.m * C.yuk / C.L * (this.ax + G * se), Nf = Math.max(1500, YON * ce - akt), Nr = Math.max(1000, YARKA * ce + akt), kf = C.muOn * this.tut * Nf, kr = C.muArka * this.tut * Nr, yf = Math.min(.95, this.Ff / kf);
     const Fm = this.#guc(h, v * cd + (vy + A * r) * sd, kf * Math.sqrt(1 - yf * yf));
     // --- fren: iki dingile yüküne göre paylaşılır, tekerler kilitlenmez (ABS)
     const Fp = this.fren * C.m * G * .99, N = Nf + Nr; this.abs = vv > 1.4 && Fp * Nf / N > kf * .955;

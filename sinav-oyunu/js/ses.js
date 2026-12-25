@@ -1,4 +1,4 @@
-// Oyunun bütün sesleri kodla üretilir: dizel motor, yol ve rüzgâr, lastik, sinyal rölesi, park sensörü, uyarılar.
+// Oyunun bütün sesleri kodla üretilir: dizel motor, yol ve rüzgâr, lastik, yağmur, silecek, sinyal rölesi, park sensörü, uyarılar.
 const kis = (v, a, b) => v < a ? a : v > b ? b : v;
 
 export class Ses {
@@ -24,6 +24,12 @@ export class Ses {
     const s = C.createBufferSource(); s.buffer = b; s.loop = true; s.start(); return s;
   }
 
+  // tavana düşen yağmur: her damla kısa, tok bir vuruş
+  #damla(sn = 3.7) {
+    const C = this.ctx, n = C.sampleRate * sn | 0, b = C.createBuffer(1, n, C.sampleRate), d = b.getChannelData(0); for (let k = sn * 260 | 0; k--;) { let i = Math.random() * n | 0; const g = .12 + .88 * Math.random() ** 3, f = (330 + 1500 * Math.random()) * 6.283 / C.sampleRate, s = 1 / (C.sampleRate * (.0022 + .005 * Math.random())); for (let j = 0, e = 1; e > .01; j++, e *= 1 - s) { d[i] += g * e * Math.sin(f * j) * .5; if (++i === n) i = 0; } }
+    const s = C.createBufferSource(); s.buffer = b; s.loop = true; s.start(); return s;
+  }
+
   #motor() {
     const C = this.ctx, M = this.m = {};
     // yanma darbeleri: yarım mertebe temel, dört silindir baskın
@@ -44,12 +50,14 @@ export class Ses {
     const C = this.ctx, Z = this.z = {}, zin = (kaynak, tip, fr, q = .7) => { const f = C.createBiquadFilter(), g = C.createGain(); f.type = tip; f.frequency.value = fr; f.Q.value = q; g.gain.value = 0; kaynak.connect(f).connect(g).connect(this.ana); return { f, g }; };
     const p = this.#gurultu(3.1, 1), w = this.#gurultu(2.3);
     Z.yol = zin(p, 'lowpass', 300); Z.ruzgar = zin(w, 'bandpass', 900, .4); Z.lastik = zin(w, 'bandpass', 1050, 7); Z.lastik2 = zin(w, 'bandpass', 1530, 9); Z.sehir = zin(p, 'lowpass', 190); Z.surt = zin(w, 'bandpass', 560, 1.3);
+    // yağmur: içeride tavana vuran damlalar, dışarıda sokağın hışırtısı; ıslak yolda tekerin savurduğu su
+    Z.tavan = zin(this.#damla(), 'lowpass', 2100, .4); Z.hisir = zin(w, 'highpass', 2500, .4); Z.su = zin(w, 'bandpass', 2300, .45);
     // elektrikli direksiyonun ince uğultusu
     Z.eps = C.createOscillator(); Z.eps.type = 'triangle'; Z.eps.frequency.value = 240; Z.epsg = C.createGain(); Z.epsg.gain.value = 0; Z.eps.connect(Z.epsg).connect(this.ana); Z.eps.start();
     Z.gecen = zin(p, 'bandpass', 420, .5); if (C.createStereoPanner) { Z.pan = C.createStereoPanner(); Z.gecen.g.disconnect(); Z.gecen.g.connect(Z.pan).connect(this.ana); }
   }
 
-  // her karede: a araç, d {ic, durdu, gecen:{d,v,yan}, sensor (m)}
+  // her karede: a araç, d {ic, durdu, gecen:{d,v,yan}, sensor (m), yagmur}
   guncelle(a, dt, d) {
     const C = this.ctx; if (!C || !this.m) return; const t = C.currentTime, M = this.m, Z = this.z, v = Math.abs(a.vx), rpm = Math.max(0, a.rpm), cal = a.motor || a.mars > 0, k = (p, x, s = .05) => { if (Number.isFinite(x)) p.setTargetAtTime(x, t, s); }, sus = d.durdu ? 0 : 1, ic = d.ic;
     const yuk = a.motor ? a.gaz : 0, f = Math.max(6, rpm / 60);
@@ -61,8 +69,8 @@ export class Ses {
     // lastik: tutunmanın üçte ikisinden sonra ötmeye başlar, ABS çalışınca kesik kesik öter; dururken direksiyon çevrilince asfalta sürter
     const kay = v > 1.5 ? kis(((a.kayma || 0) - .64) * 3.2, 0, 1) + (a.abs ? (Math.sin(t * 69) > 0 ? .55 : .15) : 0) : 0, cev = kis(Math.abs(a.dirV || 0) / 420, 0, 1), sur = cev * kis(1 - v / 1.3, 0, 1);
     k(Z.surt.g.gain, sus * sur * (ic ? .055 : .1), .03); k(Z.surt.f.frequency, 420 + cev * 320); k(Z.eps.frequency, 190 + cev * 210, .04); k(Z.epsg.gain, sus * (a.motor ? cev * (ic ? .011 : .003) : 0), .04); k(Z.lastik.g.gain, sus * Math.min(1, kay) * .22, .04); k(Z.lastik2.g.gain, sus * Math.min(1, kay) * .12, .04); k(Z.lastik.f.frequency, 880 + v * 16);
-    k(Z.sehir.g.gain, sus * (ic ? .05 : .1), .4);
-    const g = d.gecen; k(Z.gecen.g.gain, sus * (g ? kis(.32 * g.v / 10 * Math.pow(4 / Math.max(3, g.d), 1.5), 0, .35) * (ic ? .55 : 1) : 0), .08); if (Z.pan && g) k(Z.pan.pan, kis(g.yan / 8, -.9, .9), .08);
+    k(Z.sehir.g.gain, sus * (ic ? .05 : .1), .4); { const y = d.yagmur ? sus : 0; k(Z.tavan.g.gain, y * (ic ? .3 : .02), .3); k(Z.hisir.g.gain, y * (ic ? .006 : .034), .3); k(Z.su.g.gain, y * Math.min(.13, .085 * Math.pow(h, 1.4)) * (ic ? .55 : 1), .1); }
+    const g = d.gecen; k(Z.gecen.f.frequency, d.yagmur ? 1500 : 420, .3); k(Z.gecen.g.gain, sus * (g ? kis((d.yagmur ? .8 : .32) * g.v / 10 * Math.pow(4 / Math.max(3, g.d), 1.5), 0, .35) * (ic ? .55 : 1) : 0), .08); if (Z.pan && g) k(Z.pan.pan, kis(g.yan / 8, -.9, .9), .08);
     // park sensörü
     if (d.sensor != null && d.sensor < 1.5 && sus) { this.sens -= dt; if (this.sens <= 0) { this.#bip(1180, .05, .1); this.sens = d.sensor < .3 ? .07 : .1 + (d.sensor - .3) * .42; } } else this.sens = 0;
   }
@@ -92,6 +100,7 @@ export class Ses {
       case 'gecti': [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => b(f, .24, .1), i * 130)); break;
       case 'kaldi': [392, 330, 262].forEach((f, i) => setTimeout(() => b(f, .3, .11, 'triangle'), i * 190)); break;
       case 'dugme': v(1800, 3, .015, .25); break;
+      case 'silecek': v(620, .7, .5, .11 * g); v(95, 1.1, .09, .85 * g); v(210, 1.4, .06, .36 * g, .04); break;
       case 'korna': b(420, .45, .16, 'sawtooth'); b(525, .45, .13, 'sawtooth'); break;
     }
   }

@@ -1,4 +1,4 @@
-// Kodla üretilen dokular: asfalt, kaldırım taşı, çim, toprak, beton, cepheler, yaprak, levhalar.
+// Kodla üretilen dokular: iri renk dalgası, yaprak, leke, levhalar. (Zemin dokuları Blender'dan gelir: cevre.js)
 import * as THREE from '../vendor/three.module.min.js';
 export const rs = s => { let t = s | 0 || 1; return () => { t = (t * 1664525 + 1013904223) | 0; return (t >>> 0) / 4294967296; }; };
 export const tuval = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: false })]; };
@@ -18,37 +18,9 @@ export function normalden(h, n, guc) {   // yükseklikten normal haritası
 }
 const boya = (n, f) => { const [c, x] = tuval(n), d = x.createImageData(n, n), p = d.data; for (let i = 0; i < n * n; i++) { const [r, g, b] = f(i, i % n, i / n | 0); p[4 * i] = r; p[4 * i + 1] = g; p[4 * i + 2] = b; p[4 * i + 3] = 255; } x.putImageData(d, 0, 0); return [c, x]; };
 
-export function zeminDokulari(N) {
-  const D = {}, r = rs(11);
-  { const n = 256, b = gurultu(n, 4, r, 4), o = gurultu(n, 9, r, 3); [D.makro] = boya(n, i => { const v = 128 + (b[i] - .5) * 210, w = 128 + (o[i] - .5) * 210; return [v, w, v]; }); }
-  { // asfalt: ince taneli ve düşük karşıtlıklı; iri leke yok, yakında tane, uzakta düz gri
-    const n = N, ince = new Float32Array(n * n), b = gurultu(n, 3, r, 5), o = gurultu(n, 40, r, 3); for (let i = 0; i < ince.length; i++) ince[i] = r();
-    const [c] = boya(n, i => { const t = ince[i], v = 97 + (b[i] - .5) * 8 + (o[i] - .5) * 9 + (t - .5) * 17 + (t > .99 ? 15 : 0) - (t < .02 ? 13 : 0); return [v, v * .997, v * .982]; });
-    const h = new Float32Array(n * n); for (let i = 0; i < h.length; i++) h[i] = ince[i] * .6 + o[i] * .35; D.asfalt = c; D.asfaltN = normalden(h, n, .8);
-  }
-  { // kaldırım: 40 cm beton plaka, 2.4 m döşeme
-    const n = N / 2, o = gurultu(n, 32, r, 4), k = n / 6, plaka = Array.from({ length: 36 }, () => r()); const h = new Float32Array(n * n);
-    [D.kaldirim] = boya(n, (i, x, y) => { const sx = y / k | 0, ox = (x + (sx % 2) * k / 2) % n, a = ox % k, b = y % k, d = Math.min(a, k - a, b, k - b) < n / 190, p = plaka[(ox / k | 0) + 6 * sx]; h[i] = (d ? 0 : 1) + o[i] * .4; const v = (d ? 146 : 165 + (p - .5) * 13) + (o[i] - .5) * 40 + (r() - .5) * 11; return [v * 1.0, v * .975, v * .935]; }); D.kaldirimN = normalden(h, n, 1.1);
-  }
-  { const n = N / 2, b = gurultu(n, 5, r, 5), o = gurultu(n, 48, r, 3); // çim
-    [D.cim] = boya(n, i => { const v = .55 + (b[i] - .5) * .7 + (o[i] - .5) * .7 + (r() - .5) * .34, s = b[i] > .56 ? (b[i] - .56) * 2.6 : 0; return [70 * v + 62 * s + 14, 104 * v + 30 * s + 10, 38 * v + 18]; }); }
-  { const n = N / 2, b = gurultu(n, 4, r, 5), o = gurultu(n, 40, r, 4), q = gurultu(n, 7, r, 4); // kuru ot + toprak
-    [D.toprak] = boya(n, i => { const e = Math.min(1, Math.max(0, (b[i] - .42) * 6)), v = .74 + (o[i] - .5) * .75 + (r() - .5) * .3, g = q[i] > .5 ? (q[i] - .5) * 2.4 : 0; return [(168 * e + 142 * (1 - e)) * v - 78 * g, (152 * e + 128 * (1 - e)) * v - 22 * g, (104 * e + 98 * (1 - e)) * v - 54 * g]; }); }
-  { const n = N / 2, b = gurultu(n, 3, r, 6), o = gurultu(n, 60, r, 3); const [c, x] = boya(n, i => { const v = 190 + (b[i] - .5) * 60 + (o[i] - .5) * 24 + (r() - .5) * 8; return [v, v * .985, v * .96]; }); // beton
-    x.globalAlpha = .1; for (let k = 0; k < 26; k++) { x.fillStyle = '#4a463e'; const X = r() * n, w = n * (.004 + r() * .02); x.fillRect(X, r() * n * .4, w, n * (.2 + r() * .6)); } x.globalAlpha = .35; x.fillStyle = '#5d584f'; x.fillRect(0, 0, n / 300, n); x.fillRect(0, 0, n, n / 300); x.globalAlpha = .4; for (const u of [.25, .75]) for (const w of [.2, .5, .8]) { x.beginPath(); x.arc(u * n, w * n, n / 110, 0, 7); x.fill(); } D.beton = c; }
-  return D;
-}
+// iri renk dalgası: zeminlerin ve cephelerin tekdüzeliğini bozar
+export function makroTuval() { const n = 256, r = rs(11), b = gurultu(n, 4, r, 4), o = gurultu(n, 9, r, 3); return boya(n, i => { const v = 128 + (b[i] - .5) * 210, w = 128 + (o[i] - .5) * 210; return [v, w, v]; })[0]; }
 
-export function yaprakTuval(tur, N = 256) {  // saydam yaprak kümesi (sol alt köşe: kabuk)
-  const [c, x] = tuval(N), r = rs(31 + tur * 17), P = [['#34461f', '#4a5e29', '#637536', '#84914c'], ['#5a5a24', '#78702b', '#96823a', '#b39a4c'], ['#2c4522', '#3b5a2c', '#4d6f38', '#688a4c'], ['#1c3320', '#25422a', '#2f5033', '#3f6441'], ['#3d5524', '#526a30', '#6c7f3e', '#8c9553'], ['#5a2f25', '#7a4030', '#94573c', '#a8764c']][tur];
-  const n = tur === 3 ? 900 : 760; for (let i = 0; i < n; i++) {
-    const t = i / n, a = r() * 6.28, kol = .72 + .28 * Math.sin(a * 5 + tur) * Math.sin(a * 3 + 1.3), d = Math.sqrt(r()) * N * .47 * kol, X = N / 2 + Math.cos(a) * d, Y = N / 2 + Math.sin(a) * d, s = N * (tur === 3 ? .013 : .0225) * (.7 + r() * .7); x.save(); x.translate(X, Y); x.rotate(r() * 6.28); x.fillStyle = P[Math.min(3, Math.max(0, (t * 3.6 + (r() - .5) * 1.8) | 0))]; x.beginPath(); if (tur === 3) x.rect(-s * .35, -s * 2, s * .7, s * 4); else { x.moveTo(-s * 1.35, 0); x.quadraticCurveTo(-s * .1, -s * .95, s * 1.35, 0); x.quadraticCurveTo(-s * .1, s * .95, -s * 1.35, 0); } x.fill();
-    if (tur !== 3 && t > .55) { x.globalAlpha = .16; x.strokeStyle = '#e6eab4'; x.lineWidth = N / 420; x.beginPath(); x.moveTo(-s, 0); x.lineTo(s, 0); x.stroke(); } x.restore(); }
-  x.fillStyle = tur === 3 ? '#3a3027' : '#75695a'; x.fillRect(0, N * .94, N * .06, N * .06); return c;
-}
-export function otTuval(N = 128) {       // ot öbeği
-  const [c, x] = tuval(N), r = rs(77), P = ['#3f5323', '#55672c', '#6f7638', '#8a8350', '#9c9262']; for (let i = 0; i < 90; i++) { const X = N * (.5 + (r() - .5) * .62), h = N * (.35 + r() * .6), e = (r() - .5) * N * .42; x.strokeStyle = P[r() * 5 | 0]; x.lineWidth = N * (.008 + r() * .012); x.beginPath(); x.moveTo(X, N); x.quadraticCurveTo(X + e * .2, N - h * .6, X + e, N - h); x.stroke(); } return c;
-}
 export function izTuval(N = 256) {       // tekerlek izi ve ortadaki yağ lekesi (alfa)
   const [c, x] = tuval(N / 2, N), g = gurultu(N, 4, rs(55), 3), d = x.createImageData(N / 2, N); for (let j = 0; j < N; j++) for (let i = 0; i < N / 2; i++) { const u = (i + .5) / (N / 2), b = (q, w) => Math.exp(-(((u - q) / w) ** 2)), v = (b(.22, .1) + b(.78, .1)) * .8 + b(.5, .07) * .5, k = (j * N / 2 + i) * 4; d.data[k] = 22; d.data[k + 1] = 22; d.data[k + 2] = 23; d.data[k + 3] = Math.max(0, Math.min(255, v * (120 + (g[j * N + i] - .5) * 150))); } x.putImageData(d, 0, 0); return c;
 }

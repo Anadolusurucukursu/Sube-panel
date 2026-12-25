@@ -1,0 +1,12 @@
+// Cephe katmanlarını tarayıcıda çizip Blender için dosyalara döker: <ad>_c.png renk, <ad>_m.png maske, <ad>_h.f32 kabartma (m), katman.json ayarlar.
+// node araclar/blender/cephe_ciz.mjs <çıktı klasörü> [N]
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'fs'; import { join } from 'path'; import { fileURLToPath } from 'url'; import { createRequire } from 'module'; import { execSync } from 'child_process';
+const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/')('playwright'), kok = fileURLToPath(new URL('../..', import.meta.url)), cikti = process.argv[2], N = +process.argv[3] || 1024; mkdirSync(cikti, { recursive: true });
+const kod = readFileSync(join(kok, 'araclar/blender/cephe_katman.mjs'), 'utf8').replace(/^export /gm, ''), yazi = readdirSync(join(kok, 'yazi')).filter(a => /700/.test(a)).map(a => `@font-face{font-family:"Barlow Semi Condensed";font-weight:700;src:url(data:font/woff2;base64,${readFileSync(join(kok, 'yazi', a)).toString('base64')})${/ext/.test(a) ? ';unicode-range:U+0100-02FF,U+1E00-1EFF' : ''}}`).join('');
+const b = await chromium.launch(), p = await b.newPage(); await p.setContent(`<style>${yazi}</style><p style="font:700 20px 'Barlow Semi Condensed'">ABCÇĞİÖŞÜ`); await p.evaluate(() => document.fonts.ready); await p.addScriptTag({ content: kod + '\nwindow.KATMAN = KATMAN; window.Cizer = Cizer; window.rs = rs;' });
+const L = await p.evaluate(() => Object.keys(KATMAN)), meta = {};
+for (const ad of L) {
+  const o = await p.evaluate(([ad, N]) => { const [s, ciz] = KATMAN[ad], g = new Cizer(N, s, rs(ad.length * 91 + ad.charCodeAt(0) * 7 + ad.charCodeAt(ad.length - 1))); ciz(g); const u = new Uint8Array(g.h.buffer); let t = ''; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode(...u.subarray(i, i + 32768)); return { c: g.c.toDataURL(), m: g.m.toDataURL(), h: btoa(t), s: { HU: g.HU, HV: g.HV, ak: g.ak, kt: g.kt, der: g.der, yans: g.yans || 0, ic: g.ic || 0, ofis: g.ofis || 0, sove: g.sove || '#dddddd', boyali: g.sove === SIVA ? 1 : 0, tane: g.tane, vit: g.vit, pen: Array.from({ length: g.HU * g.HV }, (_, i) => g.pen[i] ? g.pen[i].map(v => +v.toFixed(5)) : null) } }; }, [ad, N]);
+  for (const k of 'cm') writeFileSync(join(cikti, `${ad}_${k}.png`), Buffer.from(o[k].split(',')[1], 'base64')); writeFileSync(join(cikti, ad + '_h.f32'), Buffer.from(o.h, 'base64')); meta[ad] = o.s;
+}
+writeFileSync(join(cikti, 'katman.json'), JSON.stringify(meta)); await b.close(); console.log(L.length, 'katman', L.join(' '));

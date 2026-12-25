@@ -16,8 +16,8 @@ const RENK = {
 const KIREMIT = ['#b8623f', '#a95638', '#c4714b', '#9b4e36', '#b06a4e'], BETON = '#cfcabf', KAIDE = '#a49c8f';
 
 export class Yapi {
-  constructor(D) {
-    this.D = D; this.H = D.H; this.C = cepheler(D.K, D.makroD ??= doku(D.D.makro, { veri: true, an: 2 })); this.A = new Yuzler(this.C); this.I = new Yuzler(this.C); this.G = [];
+  constructor(D, C) {
+    this.D = D; this.H = D.H; this.C = C; this.A = new Yuzler(this.C); this.I = new Yuzler(this.C); this.G = [];
   }
   // tabanın altındaki en alçak ve en yüksek zemin
   yer(p) { let dip = 1e9, mx = -1e9; for (const [x, y] of p) { const h = this.H.h(x, y); dip = Math.min(dip, h); mx = Math.max(mx, h); } return [dip, mx]; }
@@ -117,4 +117,7 @@ export class Yapi {
     D.ekle(k, new THREE.MeshBasicMaterial(), { golge: true, yalnizGolge: true }); D.ekle(g, this.C.m); if (i.index.count) D.ekle(i, this.C.m, { golge: true, ayna: D.K.aynaKare > 2, uzak: 210 }); this.A = this.I = this.G = null;
   }
 }
-export function binalar(D) { const Y = new Yapi(D); nirengi(Y); D.W.bld.forEach((b, i) => { if (b.s !== 'ozel') Y.bina(b, rs(9 + i * 131)); }); Y.bitir(); return Y; }
+export async function binalar(D) {
+  const Y = new Yapi(D, await cepheler(D.K, D.makroD ??= doku(D.D.makro, { veri: true, an: 2 })));
+  nirengi(Y); D.W.bld.forEach((b, i) => { if (b.s !== 'ozel') Y.bina(b, rs(9 + i * 131)); }); Y.bitir(); return Y;
+}

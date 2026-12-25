@@ -26,6 +26,16 @@ Gövdenin ölçüleri `nokta*.py` (fotoğraflarda okunan noktalar), `cozum.json`
 
 Python paketleri: numpy, scipy, opencv-python-headless, pillow, trimesh, embreex, rtree, fonttools, brotli.
 
+# Blender
+
+`araclar/blender/kopru.py` oyundaki arabayı Blender'a alır ve Blender'daki örgüyü oyunun biçimine geri çevirir. Blender'ı ayrıca kurmak gerekmez, kendisi bir Python paketidir: Python 3.13 ile `pip install bpy==5.3.1`.
+
+- `python kopru.py sina`: arabayı alır, geri yazar, farkı ölçer (0 mm olmalı).
+- `python kopru.py resim araba.png 28`: Cycles ile resim. Sayı bakış açısıdır; 0 tam arka, 90 yan, 180 tam ön.
+- `python kopru.py blend araba.blend`: Blender programında açılacak dosya.
+
+Kod içinden `oku`, `parca`, `orgu` (oyundan Blender'a) ve `geri` (Blender'dan oyuna) kullanılır.
+
 # Gece ve yağmur
 
 Menüdeki iki seçim (`zaman`, `hava`) `js/ana.js` içindeki `havaKur` ile görüntüye, yolun tutuşuna ve trafiğe birlikte uygulanır.

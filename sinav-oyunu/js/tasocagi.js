@@ -93,7 +93,7 @@ function tacliKule(Y, p, t, _P, _G, b) {
   { const k = K[0], L = k.l, w = L * .235, c = L * .39; Y.duz(k, z0, z1, hex('#2c3237'), t); for (const [a, e] of [[.2, w], [c, L]]) Y.hucre(yuzey(k, a, e, .03), z0, z1, 'kanat', (e - a) / .8, n, hex('#c3c9ce'), t); loca(k, w, c, ['#3a4147', '#4a5258', '#2d3338']); const kanatcik = (q, a, e, y0, y1, m) => { for (let i = 0; i < m; i++) { const u = a + r() * (e - a), h = 7 + r() * 16, y = y0 + r() * (y1 - y0 - h); kutu(Y, q, u, u + .16 + r() * .16, .02, .4, y, y + h, r() < .75 ? '#e9ecee' : '#aab4bb', t); } }; kanatcik(k, .4, w - .4, z0 + 6, z1, 34); kanatcik(k, c + .4, 18.4, z0 + 6, z1, 16);
     // çıkan kanat: yanları düz, önü uzun beyaz kanatçıklı, altı direkli
     const v = cikma(k, 18.8, 31.7, 0, 11), y0 = z0 + 5.7, y1 = z1 + 11.6, f = yuzey(k, 18.8, 31.7, 11); Y.kutle(v, y0, y1, hex('#4b5867'), t, { alt: 1 }); Y.kalip(v, y0, y1); Y.hucre(yuzey(f, .35, f.l - .35, .04), y0 + .3, y1 - .6, 'kanat', (f.l - .7) / .8, (y1 - y0) / 8.5, hex('#cfd6dc'), t); kanatcik(f, .5, f.l - .8, y0 + .5, y1 - .8, 46); kutu(Y, f, 0, .16, 0, .08, y0, y1, '#dfe4e8', t); for (const u of [20, 30.4]) kutu(Y, k, u - .55, u + .55, 9.2, 10.3, z0 - 1, y0, '#9aa0a4', t, { golge: 1 }); }
-  Y.hucre(K[2], z0, z1, 'dik', K[2].l / 1.65, n, hex('#c9ced1'), t); cat(Y, p, z1, t, '#6b6f70');
+  Y.hucre(K[2], z0, z1, 'dik', K[2].l / 1.65, n, hex('#c9ced1'), t); cat(Y, p, z1, t, '#6b6f70'); if (b.kusak) Y.silme(p, z0 + b.kusak - .6, z0 + b.kusak + .6, .35, hex('#7f868b'), t);
   // taç: genişliğin doğu bölümünde, altı girintili; ortası dolu kahverengi levha, bir yanı beyaz kafesli, öbür yanı cam
   const q = otele([p[0], p[1], ort(p[2], p[1], .17), ort(p[3], p[0], .17)], -.3), a = z1 + 2.1, y1 = z1 + 15.6, E = kenarlar(q); Y.duzler(otele(q, -1.3), z1, a, hex('#1c2023'), t); Y.kutle(q, a, y1, hex('#8b8279'), t, { alt: 1 }); Y.kalip(q, z1, y1); for (const e of E) for (let u = .4; u < e.l; u += (e.l - .8) / Math.round(e.l / 4.2)) kutu(Y, e, u - .12, u + .12, -.5, -.2, z1, a, '#6c6f70', t);
   for (const i of [1, 3]) { const e = E[i], L = e.l, sol = i === 3, A = u => sol ? u * L : L - u * L, Q = (u0, u1, d) => yuzey(e, Math.min(A(u0), A(u1)), Math.max(A(u0), A(u1)), d); Y.duz(Q(.24, .77, .28), a + .4, y1 - .5, hex('#887c71'), t); for (const u of [.24, .77]) kutu(Y, e, A(u) - .14, A(u) + .14, 0, .34, a, y1, '#6f665e', t);
@@ -157,7 +157,7 @@ function vincKule(Y, p, t, _P, _G, b) {
 }
 // havada duran yazısız pano (direğe ya da çite asılı): b.kot alt kenarın yerden yüksekliği
 function asili(Y, p, t, _P, _G, b) { const z = Y.yer(p)[1] + b.kot; Y.kutle(p, z, z + b.h, hex(b.renk), t, { alt: 1 }); Y.kalip(p, z, z + b.h); }
-export const TASOCAGI = { yesilGaleri, panjurOfis, vincKule, asili,  maviFabrika, acikFabrika, servis, magaza, portalOfis, istasyon, kapi, pavyon, tacliKule, kanatEtek, kapiBlok, balkonKule, dilimKule, aynaKule, delikKule, kanatliBina, griDepo };
+export const TASOCAGI = { celikKarkas, yesilGaleri, panjurOfis, vincKule, asili,  maviFabrika, acikFabrika, servis, magaza, portalOfis, istasyon, kapi, pavyon, tacliKule, kanatEtek, kapiBlok, balkonKule, dilimKule, aynaKule, delikKule, kanatliBina, griDepo };
 
 // iki katlı alçak galeri: koyu zemin kat, ince saçaklar, cam bant (b.cam verilirse beyaz şeritli mavi cam yapı)
 function yesilGaleri(Y, p, t, P, G, b) {
@@ -174,4 +174,12 @@ function panjurOfis(Y, p, t) {
     else { Y.hucre(k, A, U, 'dark', aks(k, 1.65), 4, hex('#c9ced6'), t); for (let u = .3; u < k.l; u += 3.3) kutu(Y, k, u - .07, u + .07, 0, .5, A, U, '#5b626c', t); } });
   Y.kutle(otele(p, .35), A - .35, A, hex('#2b2f35'), t, { alt: 1 }); Y.kutle(otele(p, .35), U, U + .7, hex('#39404a'), t, { alt: 1 });
   const q = cikma(K[1], 3, K[1].l - 3, -16, -3); Y.kutle(q, U + .7, U + 4, hex('#474e57'), t); Y.kalip(q, U, U + 4);
+}
+
+// yapımı süren beyaz çelik karkas: b.f kat, kolonlar 7-9 m arayla, yüzlerde ince yatay kuşaklar, üstte eğik makaslar. Kenar 0 yola bakar
+function celikKarkas(Y, p, t, _P, _G, b) {
+  const [, z0] = otur(Y, p), K = kenarlar(p), k = K[0], L = k.l, D = K[1].l, n = b.f || 4, F = b.kat || 4.5, B = b.renk || '#eceeec', m = Math.round(L / 7.6), q = Math.max(1, Math.round(D / 9)), U = z0 + n * F, C = (u, e, y0, y1, w = .15) => kutu(Y, k, u - w, u + w, e - w, e + w, y0, y1, B, t);
+  for (let i = 0; i <= m; i++) for (let j = 0; j <= q; j++) C(i * L / m, -j * D / q, z0, U + (j % 2 ? 1.7 : .7));
+  for (let a = 1; a <= n; a++) { const y = z0 + a * F; for (let j = 0; j <= q; j++) kutu(Y, k, 0, L, -j * D / q - .09, -j * D / q + .09, y - .34, y, B, t); for (let i = 0; i <= m; i++) kutu(Y, k, i * L / m - .09, i * L / m + .09, -D, 0, y - .34, y, B, t); for (const f of [.36, .68]) { kutu(Y, k, 0, L, -.05, .05, y - F * f, y - F * f + .12, B, t); for (const e of [0, L]) kutu(Y, k, e - .05, e + .05, -D, 0, y - F * f, y - F * f + .12, B, t); } }
+  for (let i = 0; i <= m; i++) for (let j = 0; j < q; j++) kutu(Y, k, i * L / m - .07, i * L / m + .07, -(j + 1) * D / q, -j * D / q, U + 1.05, U + 1.3, B, t); if (b.doseme) { Y.kutle(p, z0 - .4, z0 + .3, hex('#c9c8c2'), t, { alt: 1 }); }
 }

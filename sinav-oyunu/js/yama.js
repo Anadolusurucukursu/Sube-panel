@@ -12,7 +12,7 @@ const YER = { trafo: [1.05, 1.35], dolap: [.22, .62], saksi: [.3, .36], skont: [
 export const icinde = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [ax, ay] = p[j], [bx, by] = p[i]; if ((by > y) !== (ay > y) && x < (ax - bx) * (y - by) / (ay - by) + bx) c = !c; } return c; };
 
 export function yamala(H) {
-  const W = H.W, R = H.rota; if (W.yama) return; const Z = W.yama = { cit: [], duvar: [], tepe: [], yer: [], esya: [], tel: [], levha: [], resim: [], kablo: [], yuzey: [], engel: [] };
+  const W = H.W, R = H.rota; if (W.yama) return; const Z = W.yama = { cit: [], duvar: [], tepe: [], yer: [], esya: [], tel: [], levha: [], resim: [], kablo: [], yuzey: [], ada: [], engel: [] };
   const N = (s, o = 0) => { const q = R.nokta(s, o); return [q.x, q.y]; }, yon = s => R.nokta(s).th, rs = t => () => { t |= 0; t = t + 0x6D2B79F5 | 0; let q = Math.imul(t ^ t >>> 15, 1 | t); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
   // [[s, o], …] → noktalar; ters: gidişin tersine
   const sira = (L, adim = 5) => { const P = []; for (let i = 1; i < L.length; i++) { const [a, b] = L[i - 1], [c, d] = L[i], n = Math.max(1, Math.ceil(Math.max(Math.abs(c - a) / adim, Math.abs(d - b) / (adim * 2)))); for (let k = i > 1 ? 1 : 0; k <= n; k++) P.push(N(a + (c - a) * k / n, b + (d - b) * k / n)); } return P; };
@@ -53,6 +53,9 @@ export function yamala(H) {
     yer(p, m = 's', kot = .04) { Z.yer.push({ p, m, kot }); },
     // haritanın zemini: bölgedeki kim türleri tur olur (s beton kaldırım, k taş döşeme, g çim, r kuru toprak)
     yuzey(p, tur, kim = 'g') { Z.yuzey.push({ p, tur, kim }); },
+    // asfaltın üstünde yeni ada: p çokgeni m yüzeyiyle (çim) yükselir, orası artık yol sayılmaz; bordürü ayrıca çizilir
+    ada(p, m = 'g', kot = .02) { const x = p.map(a => a[0]), y = p.map(a => a[1]); Z.ada.push({ p, k: [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)] }); X.yer(p, m, kot); },
+    boyaSil(p) { W.marks = W.marks.filter(m => { const [a, b] = m[0] === 'P' ? m[1][0] : m; return !icinde(p, a, b); }); },
     tel(P, h) { Z.tel.push({ P, h }); },
     // ---- eşya: önü th yönüne bakar; ek: { s: [en, boy, derinlik], renk, h: zeminden yükseklik, bos: çarpışma yok, egim }
     xy(ad, x, y, th = 0, e = {}) { Z.esya.push([ad, x, y, th, e]); const b = e.bos ? null : YER[ad]; if (Array.isArray(b)) Z.engel.push(['k', x, y, th, b[0] * (e.s?.[0] || 1), b[1] * (e.s?.[2] || 1), 'engel']); else if (b) Z.engel.push(['d', x, y, b, b < .5 ? 'direk' : 'engel']); },

@@ -1,6 +1,6 @@
 // Harita sorguları: yükseklik, zemin türü, rota izdüşümü ve sabit engeller. three.js'ten bağımsızdır.
 import { ekYerler, EK_BOY } from './yerler.js';
-import { yamala } from './yama.js';
+import { yamala, icinde } from './yama.js';
 import { yuzeyler } from './kaldirim.js';
 const b64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
 export const coz = { i16: s => new Int16Array(b64(s)), u16: s => new Uint16Array(b64(s)), u32: s => new Uint32Array(b64(s)) };
@@ -62,6 +62,7 @@ export class Harita {
     return ((H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + nx] * (1 - a) + H[k + nx + 1] * a) * b) / 100;
   }
   asfalt(x, y) {
+    for (const { p, k } of this.W.yama?.ada || []) if (x > k[0] && x < k[2] && y > k[1] && y < k[3] && icinde(p, x, y)) return false;      // sonradan eklenen ada
     const C = this.W.chunk, p = this.parca.get(Math.floor(x / C) + ',' + Math.floor(y / C)); if (!p || !p.a) return false;
     const lx = (x - p.c[0]) * 100, ly = (y - p.c[1]) * 100, { v, i } = p.a;
     for (const k of p.hucre[Math.min(15, Math.max(0, (lx / 100 + 80) / 10 | 0)) + 16 * Math.min(15, Math.max(0, (ly / 100 + 80) / 10 | 0))]) {

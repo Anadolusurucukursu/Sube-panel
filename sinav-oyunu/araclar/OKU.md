@@ -11,6 +11,10 @@ Python paketleri: numpy, scipy, shapely, rasterio, pyarrow, mapbox_earcut, matpl
 
 Yerel koordinat: metre, x doğu, y kuzey, başlangıç noktası 41.0535 K, 28.8195 D.
 
+# Denemeler
+
+`araclar/deneme/dene.sh`: denetim, resim çekme, otomatik sınav, trafik ve hız ölçümü. Seçenekler dosyanın başındadır; Node, Playwright ve Chromium gerekir.
+
 # Tek dosyalık sürüm
 
 `node araclar/tekdosya.mjs <çıktı.html>` oyunu haritası, dokuları ve yazı tipleriyle tek bir HTML dosyasına koyar. Dosya internet ve sunucu olmadan, çift tıklayınca Chrome ya da Edge'de açılır; kurs bilgisayarı ve USB direksiyon seti için düşünüldü. Node 18 ve npm gerekir (esbuild'i npx indirir).

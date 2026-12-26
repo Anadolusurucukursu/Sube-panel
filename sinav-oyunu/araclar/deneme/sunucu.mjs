@@ -1,0 +1,3 @@
+// Oyunun sayfa sunucusu: http://localhost:8123
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; const J = fileURLToPath(new URL('../../', import.meta.url)), M = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.webp': 'image/webp' };
+http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(J, path.normalize(u === '/' ? '/index.html' : u)); fs.readFile(f, (e, d) => { if (e || !f.startsWith(J)) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': M[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(d); }); }).listen(8123, '127.0.0.1');

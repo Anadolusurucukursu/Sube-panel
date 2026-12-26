@@ -1,0 +1,12 @@
+// Bir noktanın çevresinde trafik: node trafik.mjs <tohum> <araç> <oyuncu s> <oyuncu o> <sn> ; binişme, duvara/adaya değme, takılma, yan şeride ayrılanlar
+import fs from 'fs'; const J=new URL('../../',import.meta.url).href; const {Harita}=await import(J+'js/harita.js'),{Trafik}=await import(J+'js/trafik.js');
+const W=JSON.parse(fs.readFileSync(new URL('dunya.json',J))),H=new Harita(W),R=H.rota; const [tohum,nT,s0,o0,son]=process.argv.slice(2).map(Number); const T=new Trafik(H,W,nT,tohum),dt=1/30,p=R.nokta(s0,o0),oy={x:p.x,y:p.y,th:p.th,vx:0,r:0,sinyal:0,vites:1,motor:true};
+const kose=v=>{const c=Math.cos(v.th),n=Math.sin(v.th),L=[];for(const a of[-1,1])for(const b of[-1,1])L.push([v.x+c*v.a*a-n*v.b*b*.96,v.y+n*v.a*a+c*v.b*b*.96]);return L;};
+const bin=(a,b)=>{for(const[p,q]of[[a,b],[b,a]]){const c=Math.cos(q.th),n=Math.sin(q.th);for(const[x,y]of kose(p)){const dx=x-q.x,dy=y-q.y;if(Math.abs(dx*c+dy*n)<q.a-.05&&Math.abs(dx*n-dy*c)<q.b-.05)return true;}}return false;};
+const yolU=new Map(),B=new Map(),D=new Map(),dur=new Map(); let t=0,n=0,enUz=0,yan=0;
+while(t<son){t+=dt;n++;T.isikGuncelle(dt,s0,null);T.adim(dt,oy); if(n%3)continue; const A=T.arac.filter(v=>v.yol&&Math.hypot(v.x-p.x,v.y-p.y)<230);
+ for(const v of A){const k=v.no+'/'+v.yol.no;yolU.set(k,1); if(v.v<.2)dur.set(v.no,(dur.get(v.no)||0)+dt*3);else{enUz=Math.max(enUz,dur.get(v.no)||0);dur.set(v.no,0);} if((dur.get(v.no)||0)>90&&!B.has('T'+v.no)){const q=R.izdusum(v.x,v.y,s0,240,240);B.set('T'+v.no,`takıldı #${v.no} yol${v.yol.no} s${q.s.toFixed(0)} o${q.o.toFixed(1)} t${t.toFixed(0)}`);}
+  for(const[x,y]of kose(v))if(!H.asfalt(x,y)){const q=R.izdusum(x,y,s0,240,240);const e=`yol${v.yol.no} s${Math.round(q.s/8)*8} o${q.o.toFixed(0)}`;D.set(e,(D.get(e)||0)+1);} }
+ for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++)if(Math.hypot(A[i].x-A[j].x,A[i].y-A[j].y)<14&&bin(A[i],A[j])){const q=R.izdusum(A[i].x,A[i].y,s0,240,240),k=`#${Math.min(A[i].no,A[j].no)}-#${Math.max(A[i].no,A[j].no)}`;if(!B.has(k))B.set(k,`BİNİŞ ${k} yol${A[i].yol.no}/${A[j].yol.no} s${q.s.toFixed(0)} o${q.o.toFixed(1)} t${t.toFixed(1)} v${A[i].v.toFixed(1)}/${A[j].v.toFixed(1)}`);}
+}
+const say={};for(const k of yolU.keys()){const y=k.split('/')[1];say[y]=(say[y]||0)+1;} console.log(`tohum ${tohum} s${s0}`,'yol geçişleri',JSON.stringify(say),'en uzun duruş',enUz.toFixed(0),'sn'); for(const b of B.values())console.log('  ',b); const d=[...D].sort((a,b)=>b[1]-a[1]).slice(0,8);if(d.length)console.log('   asfalt dışı',d.map(q=>q.join(':')).join('  '));

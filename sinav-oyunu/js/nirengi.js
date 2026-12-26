@@ -8,6 +8,7 @@ import { ORDU, orduEk } from './ordu.js';
 import { sokak, sokakPano } from './sokak.js';
 import { KULELER } from './kuleler.js';
 import { SAFA } from './safa.js';
+import { TASOCAGI } from './tasocagi.js';
 import { KO, KN, universite } from './universite.js';
 import { Pano, metin } from './pano.js';
 import { birlestir, renkli, kutuG } from './arac.js';
@@ -108,7 +109,7 @@ function avm(Y, p, t, P) {
   { const a = K[0], q = i => on(a, 45 + i * 12, -34), h = z1 + .3; for (let i = 0; i < 9; i++) { const [s, e] = [q(i), q(i + 1)], w = 9, n = a.n, o = (v, k) => [v[0] + n[0] * k, v[1] - n[2] * k]; Y.egik([[...o(s, w), h], [...o(e, w), h], [...e, h + 5], [...s, h + 5]], [[0, 0], [12, 0], [12, 10], [0, 10]], AK, t, { ad: 'glass' }); Y.egik([[...o(e, -w), h], [...o(s, -w), h], [...s, h + 5], [...e, h + 5]], [[0, 0], [12, 0], [12, 10], [0, 10]], AK, t, { ad: 'glass' }); } }
 }
 
-const KUR = { blok, neo, cerceve, camKule, kizilKule, kizilBlok, komurKule, kampus, avm, ...CADDE, ...DILMENLER, ...ORDU, ...KULELER, ...SAFA };
+const KUR = { blok, neo, cerceve, camKule, kizilKule, kizilBlok, komurKule, kampus, avm, ...CADDE, ...DILMENLER, ...ORDU, ...KULELER, ...SAFA, ...TASOCAGI };
 export function nirengi(Y) {
   const D = Y.D, H = Y.H, G = [], P = new Pano(D.K.levha > 512 ? 1024 : 512); panolar(P); dilmenlerPano(P, metin); Y.P2 = sokakPano(D.K); Y.G2 = G;      // P2: ikinci levha ve ilan atlası
   D.W.bld.forEach((b, i) => { if (b.s !== 'ozel') return; const p = []; for (let j = 0; j < b.p.length; j += 2) p.push([b.p[j], b.p[j + 1]]); KUR[b.ad]?.(Y, p, 20 + i * 7 % 200, P, G, { no: i, ...b }); });

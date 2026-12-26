@@ -4,6 +4,7 @@
 import { ordu } from './yama_ordu.js';
 import { dilmenler } from './yama_dilmenler.js';
 import { safa } from './yama_safa.js';
+import { tasocagi } from './yama_tasocagi.js';
 
 // eşyanın yerdeki yarım boyu [x, z] ya da yarıçapı: çarpışma için
 const YER = { trafo: [1.05, 1.35], dolap: [.22, .62], saksi: [.3, .36], skont: [1.2, 3], kereste: [1.2, 1.6], molozy: 1.2, damper: [4.1, 1.2], mikser: [4.1, 1.2], konteyner: [.72, .56], kulube: [1, 1], tabela: [.12, 1.5], aynat: .06, isayak: .3, pompa: [.4, .5], blok: [.45, 1], bank: [.36, .9], bank2: [.3, .8], pano: [.2, .62],
@@ -74,7 +75,7 @@ export function yamala(H) {
       if (duba) for (const [s, o] of [[s0 + .1, oi], [s1 - .1, oi], [s1 - .1, oi + u * g * .56], [s1 - .1, ok - u * .1], [s0 + .1, ok - u * .1]]) X.duba(s, o);
     },
   };
-  ordu(X); dilmenler(X); safa(X);
+  ordu(X); dilmenler(X); safa(X); tasocagi(X);
   for (const t of Z.tepe) if (!t.bos) X.hat(t.P, 'duvar');
 }
 
@@ -94,6 +95,8 @@ export function tepeNokta(t, s) {
   return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * u, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * u, x / l, y / l];
 }
 // (x, y) noktasında yamaçların zeminden yüksekliği
+// yükseltilmiş döşemeler (set, teras): kot > .5 olan alanın içindeki yükseklik
+export const terasYuk = (L, x, y) => { let k = 0; for (const t of L) if (t.kot > .5 && t.kot > k && icinde(t.p, x, y)) k = t.kot; return k; };
 export function tepeYuk(L, x, y) {
   let en = 0; for (const t of L) {
     const [x0, y0, x1, y1] = t.kutu; if (x < x0 || x > x1 || y < y0 || y > y1) continue; const P = t.P; let d2 = 1e18, c = -1, s = 0;

@@ -5,7 +5,7 @@ const kis = (v, a, b) => v < a ? a : v > b ? b : v, acf = a => Math.atan2(Math.s
 export const YARI = 1.7;                 // çizgili alanın yarı boyu (yol boyunca)
 // s: geçidin ortası (güzergâh metresi); isik: trafik ışığının numarası; yol: sağ kaldırımdan sol kaldırıma yürünen çizgi [ileri, sağa]; bol: refüj aralığında durulan yer (sağa); boya: karşı yola da kırmızı zemin
 export const GECIT = [
-  { s: 1145.5, isik: 0, boya: 'k', yol: [[-23, 6.7], [-1.2, 6.7], [0, 6.2], [0, -14.7], [1.2, -16.3], [36, -16.3]] },
+  { s: 1103.8, isik: 0, boya: 'k', yol: [[-17, 7.3], [-1.2, 7.3], [0, 6.8], [0, -14.7], [-1.2, -16.1], [-10, -16.1]] },
   { s: 2290, isik: 2, yol: [[-28, 5.7], [-1, 5.7], [0, 5.2], [.6, -3.6], [3.4, -5.5], [34, -5.6]] },
   { s: 3795.4, isik: 3, bol: -5.3, boya: 'kz', yol: [[-28, 5.4], [-1, 5.4], [0, 5.1], [0, -15.6], [-1, -16.4], [-34, -16.4]] },
   { s: 4036, boya: 'z', yol: [[34, 5.8], [1, 5.8], [0, 5.4], [0, -5.9], [2.4, -8.4], [8, -18.5], [9.4, -19.4], [32, -15.2]] },

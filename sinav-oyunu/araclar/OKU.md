@@ -78,3 +78,10 @@ Menüdeki iki seçim (`zaman`, `hava`) `js/ana.js` içindeki `havaKur` ile gör�
 - `js/yaya.js` ve `js/insan.js`: yaya geçitlerinden karşıya geçenler. Geçitlerin yeri `GECIT` listesindedir.
 - `js/kursiyer.js`: ad, puan ve hatalar yalnız o tarayıcının `localStorage` alanında durur (`sinav-oyunu-kursiyer`); hiçbir yere gönderilmez, tarayıcı verisi silinirse kaybolur.
 - `js/tekrar.js`: hatadan önceki on saniyenin kaydı ve oynatılması.
+
+## Kaldığımız yer (ekran kaydı 2, Taşocağı Yolu)
+
+- Bitti: s 700-1660 ayrıntılı; s 1660-2270 (yol çalışması) ilk hâli. Dosyalar: `js/tasocagi.js`, `js/yama_tasocagi.js`.
+- İnce ayar bekliyor: 72 numaralı kule gerçekte yaklaşık 117 m (f 35, kuşak 53 m'de); meydanda konik babalar (-561.6,221.8), (-560.4,227.8), (-568.2,229.2), fıstık çamı (-560.4,228.7), koyu totemler (-580.5,199.8), (-574.3,215.2); sarı uyarı levhası (-545.4,141.4).
+- Başlanmadı: s 2300-2850 (3. ışıktan otoyol ayrımına kadar).
+- Bu bölümlerden sonra yapılmadı: tarayıcıda tam sınav, telefon için hız ölçümü.

@@ -1,6 +1,7 @@
 // Ordu Caddesi'nin batı ucu ile Taşocağı Yolu Caddesi'nde (s 700-2280) kullanıcının ekran kaydında (Eylül 2025) görülen yapılar: mavi ve açık mavi sac fabrika, ahşap
 // çıtalı mağaza, taş çerçeveli camlı ofis, akaryakıt istasyonu, renkli giriş kapısı, geniş saçaklı köşk, taçlı koyu kule, delikli beyaz, balkonlu ve koyu üçgen kuleler, kanatlı camlı bina,
 // sundurmalı hal, yeşil camlı galeri, şantiyenin arkasındaki kuleler. Firma adları, markalar ve çatı yazıları çizilmez.
+import { aks } from './cephe.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { hex, kenarlar, parca, otele, otur, on, cikma, ort } from './cephe.js';
 import { yuzey, boru } from './dilmenler.js';
@@ -156,4 +157,21 @@ function vincKule(Y, p, t, _P, _G, b) {
 }
 // havada duran yazısız pano (direğe ya da çite asılı): b.kot alt kenarın yerden yüksekliği
 function asili(Y, p, t, _P, _G, b) { const z = Y.yer(p)[1] + b.kot; Y.kutle(p, z, z + b.h, hex(b.renk), t, { alt: 1 }); Y.kalip(p, z, z + b.h); }
-export const TASOCAGI = { vincKule, asili,  maviFabrika, acikFabrika, servis, magaza, portalOfis, istasyon, kapi, pavyon, tacliKule, kanatEtek, kapiBlok, balkonKule, dilimKule, aynaKule, delikKule, kanatliBina, griDepo };
+export const TASOCAGI = { yesilGaleri, panjurOfis, vincKule, asili,  maviFabrika, acikFabrika, servis, magaza, portalOfis, istasyon, kapi, pavyon, tacliKule, kanatEtek, kapiBlok, balkonKule, dilimKule, aynaKule, delikKule, kanatliBina, griDepo };
+
+// iki katlı alçak galeri: koyu zemin kat, ince saçaklar, cam bant (b.cam verilirse beyaz şeritli mavi cam yapı)
+function yesilGaleri(Y, p, t, P, G, b) {
+  const [dip, z0] = otur(Y, p), K = kenarlar(p), C = hex(b.renk || '#33413c'), A = z0 + 4.6; Y.kalip(p, dip - 1, A + 4.2);
+  K.forEach(k => { Y.hucre(k, z0, A, 'zem1', aks(k, 3.3), 1, hex(b.dip || '#6d7a74'), t); Y.hucre(k, A + .5, A + 3.8, 'acik', aks(k, 1.7), 1, hex(b.cam || '#8da39a'), t); });
+  Y.kutle(otele(p, b.cam ? .3 : 2), A, A + .5, C, t, { alt: 1 }); Y.kutle(otele(p, b.cam ? .3 : 1.1), A + 3.8, A + 4.2, C, t, { alt: 1 });
+}
+
+// panjurlu ofis: yola bakan yüzü mavi cam üstünde yatay açık mavi panjurlar, öteki yüzleri koyu dikmeli; çatının batı ucunda kutu
+function panjurOfis(Y, p, t) {
+  const [dip, z0] = otur(Y, p), K = kenarlar(p), A = z0 + 3.7, U = z0 + 17.4; Y.kalip(p, dip - 1, U + .7);
+  K.forEach((k, i) => { Y.hucre(k, z0, A, 'zem1', aks(k, 3.3), 1, hex('#8b9096'), t);
+    if (i === 3) { Y.hucre(k, A, U, 'glass', aks(k, 1.5), 4, hex('#b9cdf0'), t); for (let y = A + .5, n = 0; y < U - .5; y += .82, n++) kutu(Y, k, n % 2 * .6, k.l - n % 3 * .8, .1, .42, y, y + .4, '#86a9dc', t); }
+    else { Y.hucre(k, A, U, 'dark', aks(k, 1.65), 4, hex('#c9ced6'), t); for (let u = .3; u < k.l; u += 3.3) kutu(Y, k, u - .07, u + .07, 0, .5, A, U, '#5b626c', t); } });
+  Y.kutle(otele(p, .35), A - .35, A, hex('#2b2f35'), t, { alt: 1 }); Y.kutle(otele(p, .35), U, U + .7, hex('#39404a'), t, { alt: 1 });
+  const q = cikma(K[1], 3, K[1].l - 3, -16, -3); Y.kutle(q, U + .7, U + 4, hex('#474e57'), t); Y.kalip(q, U, U + 4);
+}

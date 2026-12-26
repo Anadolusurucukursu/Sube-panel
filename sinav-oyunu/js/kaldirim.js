@@ -48,14 +48,14 @@ export function agacDibi(H) {
     } }
   return [...S];
 }
-// W.yama.yuzey: bölgeye düşen zemin üçgenleri başka türe geçer. { p: çokgen, tur, kim }: tur s beton kaldırım, k taş döşeme, g çim, r kuru toprak; kim: hangi türlerden
+// W.yama.yuzey: bölgeye düşen zemin üçgenleri başka türe geçer. { p: çokgen, tur, kim }: tur s beton kaldırım, k taş döşeme, g çim, r kuru toprak, b sararmış otlu kahverengi toprak; kim: hangi türlerden
 export function yuzeyler(H) {
   const L = H.W.yama.yuzey.map(q => { const x = q.p.map(a => a[0]), y = q.p.map(a => a[1]); return { ...q, k: [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)] }; }), y2 = H.W.chunk / 2 + 1; if (!L.length) return;
   const ic = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [ax, ay] = p[j], [bx, by] = p[i]; if ((by > y) !== (ay > y) && x < (ax - bx) * (y - by) / (ay - by) + bx) c = !c; } return c; };
   for (const c of H.parca.values()) {
     const [cx, cy] = c.c, B = L.filter(q => q.k[0] < cx + y2 && q.k[2] > cx - y2 && q.k[1] < cy + y2 && q.k[3] > cy - y2), ek = {}; if (!B.length) continue;
-    for (const t of 'skgr') { const l = c[t]; if (!l) continue; const { v, i } = l, kal = []; for (let k = 0; k < i.length; k += 3) { const a = 2 * i[k], b = 2 * i[k + 1], e = 2 * i[k + 2], x = cx + (v[a] + v[b] + v[e]) / 300, y = cy + (v[a + 1] + v[b + 1] + v[e + 1]) / 300; let h = t; for (const q of B) if (q.kim.includes(t) && x > q.k[0] && x < q.k[2] && y > q.k[1] && y < q.k[3] && ic(q.p, x, y)) h = q.tur; if (h === t) kal.push(i[k], i[k + 1], i[k + 2]); else (ek[h] ||= []).push(v[a], v[a + 1], v[b], v[b + 1], v[e], v[e + 1]); } if (kal.length < i.length) l.i = Uint32Array.from(kal); }
+    for (const t of 'skgrb') { const l = c[t]; if (!l) continue; const { v, i } = l, kal = []; for (let k = 0; k < i.length; k += 3) { const a = 2 * i[k], b = 2 * i[k + 1], e = 2 * i[k + 2], x = cx + (v[a] + v[b] + v[e]) / 300, y = cy + (v[a + 1] + v[b + 1] + v[e + 1]) / 300; let h = t; for (const q of B) if (q.kim.includes(t) && x > q.k[0] && x < q.k[2] && y > q.k[1] && y < q.k[3] && ic(q.p, x, y)) h = q.tur; if (h === t) kal.push(i[k], i[k + 1], i[k + 2]); else (ek[h] ||= []).push(v[a], v[a + 1], v[b], v[b + 1], v[e], v[e + 1]); } if (kal.length < i.length) l.i = Uint32Array.from(kal); }
     for (const h in ek) { const l = c[h] || { v: new Int16Array(0), i: new Uint32Array(0) }, n = l.v.length, m = l.i.length, e = ek[h], v = new Int16Array(n + e.length), i = new Uint32Array(m + e.length / 2); v.set(l.v); v.set(e, n); i.set(l.i); for (let k = 0; k < e.length / 2; k++) i[m + k] = n / 2 + k; c[h] = { v, i }; }
-    for (const t of 'skgr') if (c[t] && !c[t].i.length) delete c[t];
+    for (const t of 'skgrb') if (c[t] && !c[t].i.length) delete c[t];
   }
 }

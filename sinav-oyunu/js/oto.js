@@ -111,7 +111,7 @@ export class Oto {
         if (Math.abs(S.o - m) < .5 && Math.abs(S.aci) < .1) { this.cik = null; this.o = S.o; } return { ...this.hizla(on ? 0 : fark > 140 ? .8 : 1.9), aci, elHizi: 420, ...kav };
       } else { this.o0 ??= (this.o = S.o); if ((Math.abs(S.o - this.H.orta(s)) < .6 && Math.abs(S.aci) < .12) || s > this.cik.s + 45) { this.cik = null; this.o0 = null; } }
     }
-    let hO = this.serit(s), vm = 46 * (.25 + .75 * S.k.hiz), dur = null; if (s > 1930 && s < 2240) vm = Math.min(vm, 27); if (s > 262 && s < 640) vm = Math.min(vm, 32); this.fk = Math.min(1, S.k.tut / .45); this.vk = Math.min(1, S.k.tut / .6); if (S.k.far && !a.far) a.far = true;
+    let hO = this.serit(s), vm = 46 * (.25 + .75 * S.k.hiz), dur = null; if (s > 1930 && s < 2240) vm = Math.min(vm, 27); if (s > 262 && s < 640) vm = Math.min(vm, 32); if (s > 4612 && s < 4738) vm = Math.min(vm, 28); this.fk = Math.min(1, S.k.tut / .45); this.vk = Math.min(1, S.k.tut / .6); if (S.k.far && !a.far) a.far = true;
     const L = this.H.W.bays.dik; if (id !== 'dik' && s > L.s0 && s < L.s0 + 28 && S.o > L.ol - .6) { vm = 12; sn = -1; }   // dubaları geçince sola, yola katıl
     if (id === 'udonus' || this.u) { const q = this.uSur(dt, kav); if (q) return q; if (s > 545) { sn = 1; vm = s > 568 ? 17 : 26; } }
     if (id === 'dik' && s > 624) {

@@ -3,6 +3,7 @@
 // Harita kurulurken bir kez çalışır, çarpışma (harita.js) ile görüntü (sokak.js) aynı listeyi kullanır. Yerler güzergâha göredir: s ilerleme, o sağa kayma (m).
 import { ordu } from './yama_ordu.js';
 import { dilmenler } from './yama_dilmenler.js';
+import { safa } from './yama_safa.js';
 
 // eşyanın yerdeki yarım boyu [x, z] ya da yarıçapı: çarpışma için
 const YER = { trafo: [1.05, 1.35], dolap: [.22, .62], saksi: [.3, .36], skont: [1.2, 3], kereste: [1.2, 1.6], molozy: 1.2, damper: [4.1, 1.2], mikser: [4.1, 1.2], konteyner: [.72, .56], kulube: [1, 1], tabela: [.12, 1.5], aynat: .06, isayak: .3, pompa: [.4, .5], blok: [.45, 1], bank: [.36, .9], bank2: [.3, .8], pano: [.2, .62],
@@ -73,7 +74,7 @@ export function yamala(H) {
       if (duba) for (const [s, o] of [[s0 + .1, oi], [s1 - .1, oi], [s1 - .1, oi + u * g * .56], [s1 - .1, ok - u * .1], [s0 + .1, ok - u * .1]]) X.duba(s, o);
     },
   };
-  ordu(X); dilmenler(X);
+  ordu(X); dilmenler(X); safa(X);
   for (const t of Z.tepe) if (!t.bos) X.hat(t.P, 'duvar');
 }
 

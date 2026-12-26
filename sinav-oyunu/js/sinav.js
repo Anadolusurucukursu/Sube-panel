@@ -48,7 +48,7 @@ export class Sinav {
   ele(ad) { if (this.mod === 'serbest' || this.bitti || this.elendi) return; this.elendi = true; this.puan = 0; this.hatalar.push({ ad, puan: 100, agir: true, s: this.s, sure: this.sure }); this.olay.push({ t: 'elendi', ad }); }
   bitir() { this.bitti = true; this.olay.push({ t: 'bitti', gecti: !this.elendi && this.puan >= 70 && !(this.cal && this.kacti) }); }
   sinyalVar(yon, sn = 5) { return this.a.sinyal === yon || this.sure - this.sonSin[yon] < sn; }
-  hizSinir() { return this.s > 1960 && this.s < 2240 ? 30 : 50; }
+  hizSinir() { const s = this.s; return s > 1960 && s < 2240 || s > 4630 && s < 4738 ? 30 : 50; }
   ciftYon() { return this.s > 262 && this.s < 806; }
   adim(dt) {
     const a = this.a, R = this.H.rota; this.sure += dt; let q = R.izdusum(a.x, a.y, this.s); const serb = this.mod === 'serbest';

@@ -105,5 +105,4 @@ function vinc(G, x, y, z, h, th, bom = 44) {
 export function cadde(Y, G) {
   const t = 77, H = Y.H; { const [x, y] = [-440, 1000], q = taban(x, y, .62, 40, 40), z = H.h(-452, 880); kat(Y, q, z - 6, 40, 3.75, 'lacivert', t, { h0: 9 }); Y.silme(q, z + 143, z + 147, .2, hex('#3a5a80'), t, { ad: 'komur' }); Y.yatay(q, z + 146, CATI, t); Y.kalip(q, z, z + 147); }          // Taşocağı Yolu'nun sonunda duran lacivert kule
   { const q = taban(-486, 352, 1.36, 7, 5.5), z = H.h(-486, 352); Y.kutle(q, z - 1, z + 3, hex('#c9c3b6'), t); for (let i = 0; i < 12; i++) Y.kutle(otele(q, i % 2 ? -.5 : 0), z + 3 + i * 1.7, z + 4.7 + i * 1.7, i % 2 ? hex('#d9b9a6') : BEYAZ, t, { alt: 1 }); Y.kalip(q, z, z + 23); }        // panjurlu havalandırma kulesi
-  vinc(G, 24, -112, H.h(24, -112), 47, 2.5); vinc(G, -46, -126, H.h(-46, -126), 56, .5, 48);
 }

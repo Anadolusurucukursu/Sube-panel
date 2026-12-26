@@ -6,7 +6,7 @@ import { yuzey } from './dilmenler.js';
 import { kutu } from './ordu.js';
 import { rs } from './doku.js';
 const CATI = hex('#a9a59b');
-const icerde = p => { const [a, b, c, d] = p, L = uz(a, b), W = uz(b, c), e = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], f = [(c[0] - b[0]) / W, (c[1] - b[1]) / W]; return { L, W, N: (u, v) => [a[0] + e[0] * u + f[0] * v, a[1] + e[1] * u + f[1] * v], D: d }; };
+export const icerde = p => { const [a, b, c, d] = p, L = uz(a, b), W = uz(b, c), e = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], f = [(c[0] - b[0]) / W, (c[1] - b[1]) / W]; return { L, W, N: (u, v) => [a[0] + e[0] * u + f[0] * v, a[1] + e[1] * u + f[1] * v], D: d }; };
 
 // yapımı süren kule (462): kıvrık taban, koyu iskele kafesi; göbeğe bakan ucunda beyaz, en altta sarımtırak dış cephe levhaları. Kenarlar: 0 göbeğe bakan uç
 function iskeleKule(Y, p, t) {

@@ -9,7 +9,7 @@ const YER = { trafo: [1.05, 1.35], dolap: [.22, .62], saksi: [.3, .36], skont: [
 export const icinde = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [ax, ay] = p[j], [bx, by] = p[i]; if ((by > y) !== (ay > y) && x < (ax - bx) * (y - by) / (ay - by) + bx) c = !c; } return c; };
 
 export function yamala(H) {
-  const W = H.W, R = H.rota; if (W.yama) return; const Z = W.yama = { cit: [], duvar: [], tepe: [], yer: [], esya: [], tel: [], levha: [], resim: [], yuzey: [], engel: [] };
+  const W = H.W, R = H.rota; if (W.yama) return; const Z = W.yama = { cit: [], duvar: [], tepe: [], yer: [], esya: [], tel: [], levha: [], resim: [], kablo: [], yuzey: [], engel: [] };
   const N = (s, o = 0) => { const q = R.nokta(s, o); return [q.x, q.y]; }, yon = s => R.nokta(s).th, rs = t => () => { t |= 0; t = t + 0x6D2B79F5 | 0; let q = Math.imul(t ^ t >>> 15, 1 | t); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
   // [[s, o], …] → noktalar; ters: gidişin tersine
   const sira = (L, adim = 5) => { const P = []; for (let i = 1; i < L.length; i++) { const [a, b] = L[i - 1], [c, d] = L[i], n = Math.max(1, Math.ceil(Math.max(Math.abs(c - a) / adim, Math.abs(d - b) / (adim * 2)))); for (let k = i > 1 ? 1 : 0; k <= n; k++) P.push(N(a + (c - a) * k / n, b + (d - b) * k / n)); } return P; };
@@ -28,6 +28,13 @@ export function yamala(H) {
     // ---- bitki, araç, insan
     agac(s, o, tip = 0, k = 1, boy = 1, renk) { const [x, y] = N(s, o); W.trees.push([x, y, tip, k, boy, renk]); }, agacXY(x, y, tip = 0, k = 1, boy = 1, renk) { W.trees.push([x, y, tip, k, boy, renk]); },
     park(s, o, tip = 1, renk = 0, don = 0) { const [x, y] = N(s, o); W.parked.push([x, y, yon(s) + don, tip, renk]); },
+    // bölgedeki ağaçları değiştirir: f(ağaç, sıra) → [tip, ölçek, boy, renk]; null kaldırır
+    degis(p, f) { let i = 0; W.trees = W.trees.flatMap(q => { if (!icinde(p, q[0], q[1])) return [q]; const y = f(q, i++); return y ? [[q[0], q[1], ...y]] : []; }); },
+    insan(s, o, d = 0, tur = 1) { const [x, y] = N(s, o); W.people.push([x, y, yon(s) + d, tur]); },
+    // haritadaki eşyayı (levha, lamba …) 9 m içinde en yakın olduğu yerden başka yere alır
+    tasi(ne, s, o, s2, o2) { const [x, y] = N(s, o), L = W[{ levha: 'signs', lamba: 'lamps', insan: 'people', park: 'parked' }[ne]]; let en = 81, k = null; for (const q of L) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < en) { en = d; k = q; } } if (k) [k[0], k[1]] = N(s2, o2); },
+    // direkler arasında sarkan n tel; h: direkteki yükseklik
+    kablo(L, h = 7.6, n = 3, sark = .8) { Z.kablo.push({ P: L.map(([s, o]) => N(s, o)), h, n, sark }); },
     // ---- çit: ad parçası L çizgisi boyunca (yalnız görüntü için bos: 1)
     cit(ad, L, boy, o = {}) { const P = o.xy ? L : o.duz ? sira(L, 5) : iz(L, 5); Z.cit.push({ ad, P, boy, ...o, h: boyu(o.h, P) }); if (!o.bos) X.hat(P, 'çit'); return P; },
     // katman dokulu duvar: yüzü yola bakar; h boy (sayı ya da çizginin iki ucunda [h0, h1]), kal kalınlık, kap [taşma, yükseklik, renk], dikme { ara, en, boy, renk }

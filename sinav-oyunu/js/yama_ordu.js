@@ -4,10 +4,8 @@
 const PI = Math.PI, SAG = PI / 2, SOL = -PI / 2;      // eşyanın önü: SAG sağ kaldırımdan yola, SOL sol kaldırımdan yola bakar
 
 export function ordu(X) {
-  const { N, yon, bolge, sil, yik, duvarSil, yap, yeni, agac, park, insan, degis, tasi, kablo, cit, duvar, tepe, yer, yuzey, xy, esya, levha, levhaXY, resim, boya, duba, koni, cep, rs } = X, r = rs(4740);
-  const calilik = (s0, s1, o0, o1, n, T = [4, 4, 2, 4, 11], k0 = .8, renk) => { for (let i = 0; i < n; i++) agac(s0 + (s1 - s0) * r(), o0 + (o1 - o0) * r(), T[r() * T.length | 0], k0 + r() * .5, 1, renk); };
-  // kaldırımdaki ağaçlar: K [tip, ölçek, boy katsayısı, renk] sırayla; her ağaç biraz farklı. atla: her kaçıncı ağaç kalkar
-  const dizi = (s0, s1, o0, o1, K, atla = 0) => degis(bolge(s0, s1, o0, o1), (q, i) => { const [t, k, b = 1, c] = K[i % K.length]; return atla && i % atla === atla - 1 ? null : [t, k * (.92 + r() * .16), b * (.93 + r() * .14), c]; });
+  const { N, yon, bolge, sil, yik, duvarSil, yap, yeni, agac, park, insan, tasi, kablo, cit, duvar, tepe, yer, yuzey, xy, esya, levha, levhaXY, resim, boya, duba, koni, cep, rs } = X, r = rs(4740);
+  const { calilik, dizi } = X.ekici(r);
   const ZEYTIN = '#e4deb0', SARI = '#efd692', KOYU = '#c4ccb4';
 
   // ---- kaldırım ağaçları: genç, çıplak gövdeli, oval taçlı; sağda koyu yeşil, solda sarımtırak

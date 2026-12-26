@@ -2,10 +2,11 @@
 // levha, direk, duba, boya, ağaç ve eşyalar gerçek yerlerine konur. Yolun geometrisi, sınav alanları ve trafik şeritleri değişmez. three.js'ten bağımsızdır:
 // Harita kurulurken bir kez çalışır, çarpışma (harita.js) ile görüntü (sokak.js) aynı listeyi kullanır. Yerler güzergâha göredir: s ilerleme, o sağa kayma (m).
 import { ordu } from './yama_ordu.js';
+import { dilmenler } from './yama_dilmenler.js';
 
 // eşyanın yerdeki yarım boyu [x, z] ya da yarıçapı: çarpışma için
 const YER = { trafo: [1.05, 1.35], dolap: [.22, .62], saksi: [.3, .36], skont: [1.2, 3], kereste: [1.2, 1.6], molozy: 1.2, damper: [4.1, 1.2], mikser: [4.1, 1.2], konteyner: [.72, .56], kulube: [1, 1], tabela: [.12, 1.5], aynat: .06, isayak: .3, pompa: [.4, .5], blok: [.45, 1], bank: [.36, .9], bank2: [.3, .8], pano: [.2, .62],
-  bbaba: .2, baba: .1, kamera: .16, bayrakd: .1, projektor: .35, kafesd: .3, ahsapd: .16, dirsek: .25, mono: .35, fore: 3, mastlift: 1.2, beton: [1, .3], subar: [.6, .24], kapisiyah: [.06, 1], direk: .1, fbaca: .3 };
+  bbaba: .2, baba: .1, kamera: .16, bayrakd: .1, lambad: .1, projektor: .35, kafesd: .3, ahsapd: .16, dirsek: .25, mono: .35, fore: 3, mastlift: 1.2, beton: [1, .3], subar: [.6, .24], kapisiyah: [.06, 1], direk: .1, fbaca: .3 };
 export const icinde = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [ax, ay] = p[j], [bx, by] = p[i]; if ((by > y) !== (ay > y) && x < (ax - bx) * (y - by) / (ay - by) + bx) c = !c; } return c; };
 
 export function yamala(H) {
@@ -30,6 +31,12 @@ export function yamala(H) {
     park(s, o, tip = 1, renk = 0, don = 0) { const [x, y] = N(s, o); W.parked.push([x, y, yon(s) + don, tip, renk]); },
     // bölgedeki ağaçları değiştirir: f(ağaç, sıra) → [tip, ölçek, boy, renk]; null kaldırır
     degis(p, f) { let i = 0; W.trees = W.trees.flatMap(q => { if (!icinde(p, q[0], q[1])) return [q]; const y = f(q, i++); return y ? [[q[0], q[1], ...y]] : []; }); },
+    // r: tohumlu rastgele. calilik: dikdörtgene serpilen n çalı ya da ağaç (T tipleri). dizi: bölgedeki kaldırım ağaçlarını K [tip, ölçek, boy katsayısı, renk] sırasıyla
+    // değiştirir, her biri biraz farklı; atla: her kaçıncı ağaç kalkar
+    ekici(r) { return {
+      calilik(s0, s1, o0, o1, n, T = [4, 4, 2, 4, 11], k0 = .8, renk) { for (let i = 0; i < n; i++) X.agac(s0 + (s1 - s0) * r(), o0 + (o1 - o0) * r(), T[r() * T.length | 0], k0 + r() * .5, 1, renk); },
+      dizi(s0, s1, o0, o1, K, atla = 0) { X.degis(bolge(s0, s1, o0, o1), (q, i) => { const [t, k, b = 1, c] = K[i % K.length]; return atla && i % atla === atla - 1 ? null : [t, k * (.92 + r() * .16), b * (.93 + r() * .14), c]; }); },
+    }; },
     insan(s, o, d = 0, tur = 1) { const [x, y] = N(s, o); W.people.push([x, y, yon(s) + d, tur]); },
     // haritadaki eşyayı (levha, lamba …) 9 m içinde en yakın olduğu yerden başka yere alır
     tasi(ne, s, o, s2, o2) { const [x, y] = N(s, o), L = W[{ levha: 'signs', lamba: 'lamps', insan: 'people', park: 'parked' }[ne]]; let en = 81, k = null; for (const q of L) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < en) { en = d; k = q; } } if (k) [k[0], k[1]] = N(s2, o2); },
@@ -66,7 +73,7 @@ export function yamala(H) {
       if (duba) for (const [s, o] of [[s0 + .1, oi], [s1 - .1, oi], [s1 - .1, oi + u * g * .56], [s1 - .1, ok - u * .1], [s0 + .1, ok - u * .1]]) X.duba(s, o);
     },
   };
-  ordu(X);
+  ordu(X); dilmenler(X);
   for (const t of Z.tepe) if (!t.bos) X.hat(t.P, 'duvar');
 }
 

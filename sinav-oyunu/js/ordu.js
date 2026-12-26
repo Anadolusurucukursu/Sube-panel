@@ -114,8 +114,8 @@ function yarimCam(Y, p, t, _P, _G, b) {
   }); Y.silme(p, y1 - .15, y1 + .3, .12, hex('#aeaaa0'), t); Y.teras(p, y1 + .2, .7, hex('#bcb8ad'), t); const q = otele(p, -9); Y.kutle(q, y1 + .3, y1 + 3.4, hex('#b9b5aa'), t); Y.kalip(q, y1, y1 + 3.4);
 }
 // mavi ayna cam bina: çerçeveli geniş yüzler, çift bronz kuşaklar (dokuda), en alt bantta çapraz gri destekler
-function maviAyna(Y, p, t, _P, _G) {
-  const [dip, z] = otur(Y, p), n = 8, F = 6.4, y0 = z + 5, y1 = y0 + n * F, K = kenarlar(p), C = '#837b6c'; Y.kalip(p, dip - 1, y1 + 1.4); kat(Y, otele(p, -.8), z, 1, 5, 'lobi', t); Y.yatay(p, y0, KOYU, t, { ad: 'duz', alt: 1 }); for (const k of K) { bol(Y, k, y0, y1, [[k.l, 'aynamavi', aks(k, 1.25), n, 0, 0, AK]], t, 5); for (const u of [.6, k.l - .6]) kutu(Y, k, u - .6, u + .6, -.05, .42, z - .5, y1 + 1.2, C, t); for (let u = 6; u < k.l - 3; u += 7) kutu(Y, k, u - .3, u + .3, -.8, -.1, z - .6, y0, '#6f757a', t); capraz(Y, k, k.l * .83, y0 + .4, k.l * .66, y0 + F - .5, .85, '#77736b', t, .26); }
+function maviAyna(Y, p, t, _P, _G, b) {
+  const [dip, z] = otur(Y, p), n = b?.f < 7 ? b.f : 8, F = 6.4, y0 = z + 5, y1 = y0 + n * F, K = kenarlar(p), C = '#837b6c'; Y.kalip(p, dip - 1, y1 + 1.4); kat(Y, otele(p, -.8), z, 1, 5, 'lobi', t); Y.yatay(p, y0, KOYU, t, { ad: 'duz', alt: 1 }); for (const k of K) { bol(Y, k, y0, y1, [[k.l, 'aynamavi', aks(k, 1.25), n, 0, 0, AK]], t, 5); for (const u of [.6, k.l - .6]) kutu(Y, k, u - .6, u + .6, -.05, .42, z - .5, y1 + 1.2, C, t); for (let u = 6; u < k.l - 3; u += 7) kutu(Y, k, u - .3, u + .3, -.8, -.1, z - .6, y0, '#6f757a', t); capraz(Y, k, k.l * .83, y0 + .4, k.l * .66, y0 + F - .5, .85, '#77736b', t, .26); }
   Y.silme(p, y0 - .4, y0 + .5, .3, hex(C), t); Y.silme(p, y1 - .3, y1 + 1.3, .38, hex(C), t); Y.yatay(p, y1 + .8, CATI, t); const q = otele(p, -4.5); Y.kutle(q, y1 + .8, y1 + 3.6, hex('#8d959b'), t, { ad: 'komur' }); Y.kalip(q, y1, y1 + 3.6); const k = K[2]; kutu(Y, k, k.l * .3, k.l * .3 + 9, -.8, -.4, y1 + 1.6, y1 + 3.8, '#eef0f0', t, { golge: 1 });
 }
 // turuncu oluklu sac yüzlü bina (K[1]) ve yanında kırmızı sarı düşey çizgili yapı (K[2] yanı)

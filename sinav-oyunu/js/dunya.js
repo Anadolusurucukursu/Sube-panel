@@ -220,7 +220,7 @@ export class Dunya {
   }
   yakinla(x, z) { yakinla(this, x, z); }
   direkler() {
-    const E = this.E; for (const [x, y, th] of this.W.lamps) E.koy('lamba', x, y, this.H.zemin(x, y), th); for (const [ad, x, y, th] of this.H.ek) E.koy(ad, x, y, this.H.zemin(x, y), th, null, ad === 'konteyner' ? ['#ffffff', '#a9c4a4', '#a5b8cc'][Math.abs(x * 7 | 0) % 3] : null);
+    const E = this.E; for (const [x, y, th, ad = 'lamba'] of this.W.lamps) E.koy(ad, x, y, this.H.zemin(x, y), th); for (const [ad, x, y, th] of this.H.ek) E.koy(ad, x, y, this.H.zemin(x, y), th, null, ad === 'konteyner' ? ['#ffffff', '#a9c4a4', '#a5b8cc'][Math.abs(x * 7 | 0) % 3] : null);
     // levhalar
     const at = levhaAtlas(this.K.levha), P = [], N = [], U = []; for (const [x, y, th, ad, h] of this.W.signs) {
       const k = LEVHA.indexOf(ad), b = ad === 'sari' ? 1.5 : ad.startsWith('viraj') ? 1.0 : ad === 'durak' ? .8 : ad === 'catal' ? 1.35 : .72, z = this.H.h(x, y) + .12, Y = z + h + b * .1, c = Math.cos(th), s = Math.sin(th), nx = -s, ny = c, a = (u, v, e) => [x + nx * u * b / 2 + c * e, Y + v * b / 2, -(y + ny * u * b / 2 + s * e)]; const u0 = (k % 4) / 4, v1 = 1 - (k / 4 | 0) / 4, K4 = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([m, o]) => [...a(m, o, .035), u0 + (m * .5 + .5) * .25, v1 - .25 + (o * .5 + .5) * .25]); for (const j of [0, 1, 2, 0, 2, 3]) { P.push(...K4[j].slice(0, 3)); U.push(K4[j][3], K4[j][4]); N.push(c, 0, -s); } E.koy('levhad', x, y, z - .02, th, [1, h + b * .4 + .02, 1]); E.koy('levhar', x, y, Y, th, [1, b / .72, b / .72]);

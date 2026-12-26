@@ -55,7 +55,7 @@ def siyahcit():
 
 def tellicit():
     """koyu yeşil örtülü tel çit; tepesinde dikenli sarmal için eğik kollar"""
-    g = 'yesiltel'; z = np.linspace(0, 2.5, 11); y = np.linspace(.10, 2.05, 7); r = np.random.default_rng(5); d = r.normal(size=(7, 11)) * .012; d[0] = d[-1] = 0; d[:, 0] = d[:, -1] = 0; P = np.stack([np.full((7, 11), .032) + d, np.repeat(y[:, None], 11, 1), np.repeat(z[None], 7, 0)], -1); a = izg(P); E(g, 'ortu', a, kat=1., yon=(9, 1, 1), aci=60); E(g, 'ortu', izg(P - [.004, 0, 0]), kat=.5, yon=(-9, 1, 1), aci=60)
+    g = 'yesiltel'; z = np.linspace(0, 2.5, 11); y = np.linspace(.10, 2.05, 7); r = np.random.default_rng(5); d = r.normal(size=(7, 11)) * .005; d[0] = d[-1] = 0; d[:, 0] = d[:, -1] = 0; P = np.stack([np.full((7, 11), .038) + d, np.repeat(y[:, None], 11, 1), np.repeat(z[None], 7, 0)], -1); a = izg(P); E(g, 'ortu', a, kat=1., yon=(9, 1, 1), aci=60); E(g, 'ortu', izg(P - [.004, 0, 0]), kat=.5, yon=(-9, 1, 1), aci=60)
     E(g, 'direk', boru(np.array([[0, 0, 0], [0, 2.10, 0], [.10, 2.34, 0]]), .030, 6), kat=.8); E(g, 'direk', topla(*[cubuk([.018, y, 0], [.018, y, 2.5], .012) for y in (.12, 1.08, 2.06)]), kat=.5)
     g = 'cimcit'; z = np.linspace(0, 2.0, 15); y = np.linspace(.04, 2.18, 15); d = r.random((15, 15)) * .05; dy = r.normal(size=(15, 15)) * .012; d[:, -1] = d[:, 0]; dy[:, -1] = dy[:, 0]; P = np.stack([.03 + d, y[:, None] + dy, np.repeat(z[None], 15, 0)], -1); E(g, 'cim', izg(P), kat=1.1, yon=(9, 1, 1), aci=80); E(g, 'arka', izg(np.stack([np.full((2, 2), -.01), [[.04, .04], [2.18, 2.18]], [[0, 2], [0, 2]]], -1)), kat=.4, yon=(-9, 1, 1)); E(g, 'ust', kutu(.07, .03, 2.0, .006, 1).git(.02, 2.19, 1.0), kat=.6); E(g, 'direk', cubuk([-.03, 0, 0], [-.03, 2.22, 0], .05), kat=.7)
 
@@ -142,6 +142,11 @@ def direkler():
     g = 'bayrakd'; E(g, 'boru', yolr([[0, 0, 0], [0, 4.5, 0], [0, 9.0, 0]], [.055, .046, .030], 9), kat=.5); E(g, 'boru', cevir([(0, .14), (.045, .11), (.06, .06), (.045, .015), (.025, 0)], 10, 'y').git(0, 9.0, 0), kat=.8); E(g, 'taban', kutu(.50, .22, .50, .02, 1).git(0, .08, 0), kat=.8)
     for g in ('bayrak', 'flama'):                       # 2,1 x 1,4 m; direk z = 0'da, rüzgârla dalgalanmış
         Z, Y = np.meshgrid(np.linspace(0, 2.1, 19), np.linspace(-1.4, 0, 9)); X = .16 * np.sin(Z * 3.1 + Y * .7) * (Z / 2.1) ** .6 + .05 * np.sin(Z * 7 + Y * 2.2) * (Z / 2.1); D = -.20 * (Z / 2.1) ** 1.6 - .04 * np.sin(Z * 3.1); uv = np.stack([Z, Y], -1); P = np.stack([X, Y + D, Z * .94], -1); E(g, 'bez', izg(P, uv=uv), kat=1.1, yon=(9, 0, 1), aci=80); E(g, 'bez', izg(P - [.004, 0, 0], uv=uv), kat=1.1, yon=(-9, 0, 1), aci=80)
+    g = 'lambad'; E(g, 'boru', yolr([[0, .02, 0], [0, 1.3, 0], [0, 2.7, 0], [0, 6.0, 0], [0, 9.05, 0], [0, 9.10, 0]], [.092, .088, .082, .066, .050, .030], 9), kat=.62); E(g, 'boru', kutu(.34, .026, .34, .004, 1).git(0, .013, 0), kat=.9); E(g, 'boru', boru(np.array([[-.02, 8.96, 0], [1.34, 9.49, 0]]), .030, 7), kat=.5)      # düz konik direk, yukarı kalkık kısa kol, uzun yassı LED armatür
+    L = []
+    for x, w, h in ((1.20, .042, .036), (1.33, .060, .042), (1.42, .118, .048), (1.60, .134, .050), (1.98, .130, .044), (2.10, .080, .026)):
+        p = superP(w, h, 3.2, 12); L.append(np.column_stack([np.full(12, x), 9.462 + (x - 1.27) * .17 + np.maximum(p[:, 1], -.030), p[:, 0]]))
+    E(g, 'kafa', topla(izg(np.array(L), kapali_u=True), Ag(np.array(L[-1]), [tuple(range(12))], [np.array(L[-1])[:, [2, 1]]])), kat=1.1, aci=50); E(g, 'cam', kutu(.46, .010, .19, .003, 1).don('z', math.atan(.17)).git(1.74, 9.462 + .47 * .17 - .034, 0), kat=1.1); E(g, 'kafa', topla(*[kutu(.36, .022, .008, 0).don('z', math.atan(.17)).git(1.72, 9.462 + .45 * .17 + .055, z) for z in np.linspace(-.075, .075, 6)]), kat=.8)
     g = 'mono'; E(g, 'boru', yolr([[0, 0, 0], [0, 7.2, 0]], [.34, .30], 16), kat=.35); E(g, 'boru', kutu(.95, .06, .95, .008, 1).git(0, .03, 0), kat=.4); E(g, 'kasa', kutu(.42, 4.0, 8.0, .02, 1).git(0, 9.0, 0), kat=.30); E(g, 'kafes', topla(*[cubuk([-.24, 7.05, z], [-.24, 10.95, z], .08) for z in np.linspace(-3.9, 3.9, 9)], *[cubuk([-.24, y, -4], [-.24, y, 4], .07) for y in (7.1, 9.0, 10.9)], cubuk([0, 7.0, -4], [0, 7.0, 4], .26)), kat=.3); E(g, 'kafes', topla(*[kutu(.7, .03, .04, 0).git(.5, 6.9, z) for z in (-3, -1, 1, 3)], *[kutu(.12, .10, .34, .01, 1).git(.86, 6.95, z) for z in (-3, -1, 1, 3)]), kat=.6)
 
 
@@ -291,15 +296,15 @@ HEPSI = dict(ek=ekler, kivrik=kivrik, halka=halka, sivri=sivri, siyahcit=siyahci
 OLCEK = dict(gezer=.5, fore=.5, mastlift=1 / 3, projektor=.75)      # yerler 2 baytta tutulur (±13 m): büyükler küçültülerek saklanır, oyunda geri büyütülür
 YUZEN = {'bayrak', 'flama'}
 # atlastaki pay: yola uzak ve büyük parçalar seyrek, yol kıyısındakiler sık boyanır
-SIK = {'skont': .55, 'damper': .52, 'mikser': .52, 'trafo': .68, 'kereste': .55, 'gezer': .45, 'fore': .45, 'mastlift': .45, 'mono': .32, 'perde': .5, 'tabela': .5, 'molozy': .7, 'pompa': .72, 'bayrak': .8, 'flama': .45, 'projektor': .7, 'dirsek': .6, 'kafesd': .8, 'saksi': .8, 'bank2': .8, 'menhol': .8, 'blok': .9, 'fbaca': .7, 'kapigri': .85, 'kapibar': .85, 'kapisiyah': .8}
+SIK = {'skont': .55, 'damper': .52, 'mikser': .52, 'trafo': .68, 'kereste': .55, 'gezer': .45, 'fore': .45, 'mastlift': .45, 'mono': .32, 'perde': .5, 'tabela': .5, 'molozy': .7, 'pompa': .72, 'bayrak': .8, 'flama': .45, 'projektor': .7, 'dirsek': .6, 'lambad': .8, 'kafesd': .8, 'saksi': .8, 'bank2': .8, 'menhol': .8, 'blok': .9, 'fbaca': .7, 'kapigri': .85, 'kapibar': .85, 'kapisiyah': .8}
 
 # ---- boyama: renk, pürüz, metal
 KARA = ('#1b1d1f', .5, .1); AHSAP = ('#8d6a45', .8, 0); BETON = ('#b4afa4', .94, 0); GRI = ('#8b9093', .5, .15)
-TABAN = {'kivrik.demir': KARA, 'kivrik.direk': KARA, 'halka.demir': ('#17191a', .42, .15), 'sivri.demir': GRI, 'tasayak.tas': ('#b9b1a2', .93, 0), 'tasayak.baslik': ('#c4beb0', .9, 0), 'panelk.sac': ('#4b5155', .5, .1), 'panelk.demir': ('#3c4145', .5, .1),
-         'siyahcit.demir': ('#141516', .45, .1), 'yesiltel.ortu': ('#23422f', .85, 0), 'yesiltel.direk': ('#4c6a57', .5, .3), 'cimcit.cim': ('#35552b', .9, 0), 'cimcit.arka': ('#2c4226', .95, 0), 'cimcit.ust': ('#2f3f33', .6, .1), 'cimcit.direk': ('#39453d', .5, .3),
+TABAN = {'kivrik.demir': ('#8f9792', .48, .2), 'kivrik.direk': ('#878e8a', .5, .2), 'lambad.boru': GALV, 'lambad.kafa': ('#9aa0a2', .42, .35), 'lambad.cam': ('#ece6c8', .15, 0), 'halka.demir': ('#17191a', .42, .15), 'sivri.demir': GRI, 'tasayak.tas': ('#b9b1a2', .93, 0), 'tasayak.baslik': ('#c4beb0', .9, 0), 'panelk.sac': ('#4b5155', .5, .1), 'panelk.demir': ('#3c4145', .5, .1),
+         'siyahcit.demir': ('#141516', .45, .1), 'yesiltel.ortu': ('#4b5d51', .85, 0), 'yesiltel.direk': ('#4c6a57', .5, .3), 'cimcit.cim': ('#35552b', .9, 0), 'cimcit.arka': ('#2c4226', .95, 0), 'cimcit.ust': ('#2f3f33', .6, .1), 'cimcit.direk': ('#39453d', .5, .3),
          'dikenli.demir': ('#4c4742', .7, .3), 'dikenli.tel': ('#9a9c99', .5, .7), 'duzensiz.demir': ('#2f2a27', .65, .2), 'renkli.tahta': ('#efeee9', .55, 0), 'yayacit.demir': GALV, 'bejkork.demir': ('#b9a98c', .6, .05), 'borukork.demir': ('#22365c', .42, .1), 'paskork.demir': ('#6f4630', .9, .1),
          'sac.levha': ('#c6cbcc', .42, .35), 'sac.dikme': ('#8d9293', .55, .5), 'sacpas.levha': ('#b2b5b3', .55, .3), 'sacpas.dikme': ('#6f6a62', .7, .4), 'perde.levha': ('#e6e7e5', .5, 0), 'perde.cerceve': ('#c9cccb', .5, .2), 'perde.dikme': ('#8d9293', .55, .5),
-         'kapigri.demir': ('#7f8589', .5, .15), 'kapigri.teker': ('#2a2c2e', .6, .3), 'kapigri.ray': ('#6b5a4c', .7, .4), 'kapigri.kilavuz': ('#7a8084', .5, .15), 'kapibar.demir': ('#4c5256', .5, .15), 'kapisiyah.sac': ('#1c1e20', .42, .1), 'kapisiyah.demir': ('#141617', .42, .1), 'bariyerkol.kutu': ('#e0861c', .45, .05), 'bariyerkol.kapak': ('#3b3f42', .5, .1), 'bariyerkol.kol': ('#ecece7', .4, 0),
+         'kapigri.demir': ('#c3cad2', .5, .15), 'kapigri.teker': ('#2a2c2e', .6, .3), 'kapigri.ray': ('#6b5a4c', .7, .4), 'kapigri.kilavuz': ('#b9c0c8', .5, .15), 'kapibar.demir': ('#b4bcc6', .5, .15), 'kapisiyah.sac': ('#1c1e20', .42, .1), 'kapisiyah.demir': ('#141617', .42, .1), 'bariyerkol.kutu': ('#e0861c', .45, .05), 'bariyerkol.kapak': ('#3b3f42', .5, .1), 'bariyerkol.kol': ('#ecece7', .4, 0),
          'trafo.govde': ('#dccb9a', .85, 0), 'trafo.cati': ('#bdb6a5', .92, 0), 'trafo.kaide': ('#a7a196', .95, 0), 'trafo.kapi': ('#e4e2da', .5, .05), 'trafo.kol': ('#222426', .4, .3), 'dolap.govde': ('#dcdcd4', .5, .05), 'dolap.cati': ('#cfd0ca', .5, .05), 'dolap.kaide': ('#a29d93', .95, 0), 'dolap.kol': ('#26282a', .4, .3),
          'saksi.govde': ('#4a4d50', .8, 0), 'saksi.toprak': ('#5a4a3a', .98, 0), 'bbaba.beton': BETON, 'menhol.beton': BETON, 'menhol.kapak': ('#5b5753', .6, .6), 'izgara.demir': ('#4b4a48', .6, .6), 'cukur.tas': ('#aaa598', .93, 0), 'cukur.toprak': ('#6e5b45', .98, 0), 'bank2.beton': ('#c2beb4', .9, 0),
          'projektor.boru': GALV, 'projektor.kafa': ('#5b6164', .5, .3), 'projektor.cam': ('#dfe6e8', .08, 0), 'kamera.boru': ('#c9cdce', .42, .3), 'kamera.kutu': ('#e3e5e4', .4, 0), 'kamera.cam': ('#14181b', .05, 0), 'bayrakd.boru': ('#d8dbdb', .35, .3), 'bayrakd.taban': BETON, 'bayrak.bez': ('#d3121f', .75, 0), 'flama.bez': ('#eeeeea', .75, 0),
@@ -413,6 +418,7 @@ def b_direk():
     b = A('aynat.cerceve'); b.carp(.92 + .15 * fb(b.x, b.y, b.z, 9, 123, 3)); b = A('isayak.boru'); b.sur(np.minimum((b.y / .5) % 1, 1 - (b.y / .5) % 1) * .5 - .125, '#c62a1e', .4, 0); toz(b, .15); b = A('isayak.torba'); b.carp(.7 + .5 * fb(b.x, b.y, b.z, 22, 124, 3)); K.k[b.i] += .004 * (g3(b.x, b.y, b.z, 60, 125) - .5)
     b = A('bariyerkol.kol'); b.sur(np.minimum(((b.z - .15) / .8) % 1, 1 - ((b.z - .15) / .8) % 1) * .8 - .2, '#c62a1e', .4, 0); b = A('bariyerkol.kutu'); b.oluk(np.where(np.abs(b.nz) > .5, Kutu(b.x, b.y, -.13, .12, .13, .90, .01), 1), .003, .003, .4); toz(b, .15)
     b = A('dirsek.boru'); toz(b, .4, .4)
+    b = A('lambad.boru'); a = np.arctan2(b.z, -b.x) * .09; k = Kutu(a, b.y, -.045, .56, .045, .96, .012); b.oluk(np.where(b.y < 2, k, 1), .002, .002, .35); b.oluk(b.y - 3.1, .004, -.002, .8); toz(b, .3, .4); akinti(b, 20, 21, guc=.18); b = A('lambad.cam'); u, v = b.x / .042, b.z / .042; b.sur(.013 - np.hypot(u % 1 - .5, v % 1 - .5) * .042, '#fff8dc', .12, 0); b.oluk(np.minimum(np.abs((b.x / .115) % 1 - .5) * .115, 1), .003, .002, .5)
     b = A('destek.tahta'); damar(b, 1, '#7a5a36', 34, 2); b = A('kereste.tahta'); damar(b, 2, '#6e4f2e', 34, 3); q = g3(K.pno[b.i] * 0 + np.round(b.x * 8), np.round(b.y * 14), 0 * b.x, .41, 126); kat(b, .45 * (q > .6), '#8f8a7c')
 
 
@@ -470,7 +476,7 @@ def b_ek():
 
 def isik_ver2():
     T = K.ta; T[:] = 0
-    for ad, k in (('projektor.cam', 1.), ('isayak.lamba', .9), ('pompa.govde', 0)):
+    for ad, k in (('projektor.cam', 1.), ('lambad.cam', 1.), ('isayak.lamba', .9), ('pompa.govde', 0)):
         b = K.al(ad); T[b.i] = k
     b = A('skont.cam'); z = np.where(b.z > -.95, b.z + .1, b.z + 1.8); T[b.i] = .35 * b.ort(np.where(b.nx > .5, Kutu(z, b.y - 1.52, -.56, -.44, .56, .44, .02), -1))
 
@@ -505,5 +511,5 @@ if __name__ == '__main__':
                     X[s] = np.stack([-X[s][..., 2], X[s][..., 1], X[s][..., 0]], -1)
         onizle(K.gruplar if SEC else [], 1000, 540, 14)
     else:
-        kaba = 'kaba' in sys.argv; ao = golge_pisir(512 if kaba else 1024, 24 if kaba else 160); print('gölge', round(time.time() - t, 1), flush=True); c, n = renk_resmi(ao); kl = GECICI if kaba else os.path.join(KOK, 'cevre'); j, nk = K.aktar(None, {}, 2500); j['buyut'] = {k: round(1 / v, 4) for k, v in OLCEK.items()}; y_ = os.path.join(kl, 'detay.json'); json.dump(j, open(y_, 'w'), separators=(',', ':')); print('köşe', nk, 'json', os.path.getsize(y_) // 1024, 'KB'); yaz('detay.webp', srgb(c), 86, cevir=False, klasor=kl); yaz('detay_n.webp', n * .5 + .5, 84, cevir=False, klasor=kl); yaz('detay_m.webp', np.dstack([K.yay(K.ta), K.yay(K.pu), K.yay(K.me)]), 84, cevir=False, klasor=kl)
+        kaba = 'kaba' in sys.argv; ao = golge_pisir(512 if kaba else 1024, 24 if kaba else 160); q = np.zeros(len(K.c), np.float32); q[A('yesiltel.ortu').i] = 1; ao = np.where(K.yay(q) > .5, .95, ao); print('gölge', round(time.time() - t, 1), flush=True); c, n = renk_resmi(ao); kl = GECICI if kaba else os.path.join(KOK, 'cevre'); j, nk = K.aktar(None, {}, 2500); j['buyut'] = {k: round(1 / v, 4) for k, v in OLCEK.items()}; y_ = os.path.join(kl, 'detay.json'); json.dump(j, open(y_, 'w'), separators=(',', ':')); print('köşe', nk, 'json', os.path.getsize(y_) // 1024, 'KB'); yaz('detay.webp', srgb(c), 86, cevir=False, klasor=kl); yaz('detay_n.webp', n * .5 + .5, 84, cevir=False, klasor=kl); yaz('detay_m.webp', np.dstack([K.yay(K.ta), K.yay(K.pu), K.yay(K.me)]), 84, cevir=False, klasor=kl)
     print('bitti', round(time.time() - t, 1), 'sn')

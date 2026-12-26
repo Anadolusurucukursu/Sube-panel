@@ -16,14 +16,16 @@ TUR = [
     dict(ad='mese', yap='oval', b=.062, e=.036, renk=['#43572d', '#4f6535', '#3a4c28', '#5b7240', '#66793f'], y=3.3, R=(1.9, 1.75), g=.085, kart=1.0, say=215, tur=2, h0=1.45, kabuk='#665b4e', yar=.75),
     dict(ad='servi', yap='pul', b=0, e=0, renk=['#2d4530', '#38533a', '#44604a', '#56744f'], y=3.8, R=(.62, 3.4), g=.1, kart=.85, say=190, tur=1, h0=.35, kabuk='#5d5044', yar=.6),
     dict(ad='cali', yap='oval', b=.042, e=.022, renk=['#48622f', '#577639', '#3c5328', '#6d8846', '#7d8f4a'], y=.62, R=(1.05, .6), g=.03, kart=.56, say=135, tur=2, h0=.06, kabuk='#64594c', yar=.3),
-    dict(ad='erik', yap='oval', b=.06, e=.034, renk=['#5b342c', '#704035', '#4b2b29', '#82503f', '#6b4a35'], y=3.1, R=(.95, 1.35), g=.042, kart=.72, say=62, tur=1, h0=1.55, kabuk='#5b4d45', yar=.3),
+    dict(ad='erik', yap='oval', b=.06, e=.034, renk=['#594648', '#664f50', '#4a393d', '#755d5c', '#5c4a46'], y=3.1, R=(.95, 1.35), g=.042, kart=.72, say=62, tur=1, h0=1.55, kabuk='#5b4d45', yar=.3),
     # d: kart dokusunun sırası (başka türünkini kullanabilir); bic: dik gövdeli, kattan kata dallanan taç
-    dict(ad='cam', d=6, yap='igne', b=.075, e=.0042, renk=['#3f5630', '#4c6638', '#35492b', '#5b7542', '#6b7a45'], y=6.5, R=(2.7, 1.25), g=.17, kart=1.15, say=250, tur=2, h0=4.7, kabuk='#7d6350', yar=1.),
-    dict(ad='ladin', d=6, yap='igne', bic='koni', b=.075, e=.0042, renk=['#3f5630', '#4c6638', '#35492b', '#5b7542', '#6b7a45'], y=4.1, R=(2.0, 4.0), g=.15, kart=1.12, say=270, tur=2, h0=.7, kabuk='#5f4d40', yar=.7),
+    dict(ad='cam', d=6, yap='igne', b=.075, e=.0056, renk=['#3f5630', '#4c6638', '#35492b', '#5b7542', '#6b7a45'], y=6.5, R=(2.7, 1.25), g=.17, kart=1.15, say=250, tur=2, h0=4.7, kabuk='#62584f', yar=1.),
+    dict(ad='ladin', d=6, yap='igne', bic='koni', b=.075, e=.0056, renk=['#3f5630', '#4c6638', '#35492b', '#5b7542', '#6b7a45'], y=4.1, R=(2.0, 4.0), g=.15, kart=1.12, say=270, tur=2, h0=.7, kabuk='#554c45', yar=.7),
     dict(ad='kavak', d=0, yap='yurek', bic='sutun', b=.085, e=.068, renk=['#50632f'], y=6.4, R=(1.0, 5.6), g=.15, kart=1.0, say=290, tur=1, h0=1.2, kabuk='#8b8676', yar=.5),
     dict(ad='gurgen', d=2, yap='oval', bic='oval', b=.062, e=.036, renk=['#43572d'], y=4.5, R=(1.45, 2.75), g=.1, kart=.95, say=280, tur=1, h0=1.8, kabuk='#6f675c', yar=.4),
     dict(ad='cicek', d=7, yap='oval', b=.07, e=.024, renk=['#4a6334', '#587341', '#3f562d', '#6c8450'], cicek=['#d5628a', '#e489a6', '#c24a70', '#efb0c0'], y=2.75, R=(1.15, 1.0), g=.045, kart=.74, say=95, tur=1, h0=1.4, kabuk='#7a6c5c', yar=.3),
-    dict(ad='sonbahar', d=8, yap='cinar', b=.095, e=.1, renk=['#a85a26', '#bd7532', '#8c4722', '#a5702f', '#7a5628', '#c08a3c', '#93602a'], y=5.3, R=(2.2, 2.45), g=.115, kart=1.28, say=205, tur=2, h0=2.3, kabuk='#75695b', yar=.4),
+    dict(ad='sonbahar', d=8, yap='cinar', b=.095, e=.1, renk=['#96704f', '#8f7d58', '#7b5f48', '#7d8560', '#68724f', '#a39270', '#847656', '#646d50'], y=5.35, R=(1.95, 2.7), g=.11, kart=1.14, say=184, tur=2, h0=2.2, kabuk='#6a6056', yar=.45),
+    # yaprağının çoğunu dökmüş, dalları görünen ince taç
+    dict(ad='seyrek', d=8, yap='cinar', b=.095, e=.1, renk=['#8a624c'], y=5.3, R=(1.55, 2.75), g=.095, kart=.95, say=50, tur=1, h0=2.1, kabuk='#6a6056', yar=.45),
 ]
 KW, KH, KB = 448, 512, 128      # atlas: iki dal parçası, sağda kabuk
 
@@ -85,13 +87,13 @@ def dal(r, tur):
                     f = (i + .6) / m; e = P[0] + (P[-1] - P[0]) * f if False else P[min(5, int(f * 6))] + (P[min(6, int(f * 6) + 1)] - P[min(5, int(f * 6))]) * (f * 6 % 1); s = 1 if i % 2 else -1; yel(e, a + s * (.52 + r.random() * .3), boy * [.5, .42, .4][kat] * (1.12 - f * .72) * (.75 + r.random() * .5), max(.0042, kal * .8), kat + 1, z * .4 + (r.random() - .5) * [.5, .35, .25][kat])
         yel((0, 0, 0), 0., .97 * k, .0062, 0, 0.); L = o; say = -1
     elif q['yap'] == 'igne':      # çam: sürgünlerin çevresinde demet demet iğne
-        S = []; ana = surgun((0, 0, 0), (r.random() - .5) * .1, .9 * k, (r.random() - .5) * .35, 9); S.append((ana, .0075 * k)); m = 13; say = 0
+        S = []; ana = surgun((0, 0, 0), (r.random() - .5) * .1, .9 * k, (r.random() - .5) * .35, 9); S.append((ana, .0075 * k)); m = 19; say = 0
         for i in range(m):
             f = .06 + .88 * (i + r.random() * .5) / m; j = min(7, int(f * 8)); p = ana[j] + (ana[j + 1] - ana[j]) * (f * 8 - j); t = 1 if i % 2 else -1; b = k * .44 * math.sin(math.pi * min(1, .24 + f * .66)) ** .7 * (.8 + r.random() * .35); y = surgun(p, t * (1.0 - f * .42 + (r.random() - .5) * .25), b, -t * (.45 + r.random() * .4), 7, (r.random() - .5) * .5); S.append((y, .004 * k))
-            for h in range(3):
-                g = .3 + .24 * h + r.random() * .1; j = min(5, int(g * 6)); p2 = y[j] + (y[j + 1] - y[j]) * (g * 6 - j); t2 = 1 if h % 2 else -1; S.append((surgun(p2, t * (1.0 - f * .42) + t2 * .7, b * .42 * (1.1 - g * .5), -t2 * .3, 5, (r.random() - .5) * .7), .0026 * k))
+            for h in range(4):
+                g = .24 + .19 * h + r.random() * .09; j = min(5, int(g * 6)); p2 = y[j] + (y[j + 1] - y[j]) * (g * 6 - j); t2 = 1 if h % 2 else -1; S.append((surgun(p2, t * (1.0 - f * .42) + t2 * .7, b * .42 * (1.1 - g * .5), -t2 * .3, 5, (r.random() - .5) * .7), .0026 * k))
         for P, kal in S:
-            o.boru(P, np.linspace(kal, kal * .5, len(P)), od, 5); L = np.linalg.norm(np.diff(P, axis=0), axis=1).sum(); n = int(L * 330)
+            o.boru(P, np.linspace(kal, kal * .5, len(P)), od, 5); L = np.linalg.norm(np.diff(P, axis=0), axis=1).sum(); n = int(L * 360)
             for i in range(n):
                 f = min(.999, max(.08, (i + r.random()) / n)); w = f * (len(P) - 1); j = int(w); w -= j; p = P[j] + (P[j + 1] - P[j]) * w; d = P[j + 1] - P[j]; d /= np.linalg.norm(d); a = r.random() * 6.283; e1 = np.cross(d, [0, 0, 1.]); e1 /= np.linalg.norm(e1); e2 = np.cross(d, e1); ac = .55 + r.random() * .5 - .35 * (f > .93); yon = d * math.cos(ac) + (e1 * math.cos(a) + e2 * math.sin(a) * .7) * math.sin(ac); b = q['b'] * (.7 + r.random() * .5); yn = np.cross(yon, [r.normal() * .4, r.normal() * .4, 1.]); yn /= np.linalg.norm(yn); c = np.array(lin(renk[r.integers(len(renk))])) * (.75 + r.random() * .55); eg = np.array([0, -.006, 0]); o.ekle([p - yn * q['e'] * .4, p + yn * q['e'] * .4, p + yon * b * .6 + yn * q['e'] * .5 + eg * .3, p + yon * b + eg, p + yon * b * .6 - yn * q['e'] * .5 + eg * .3], [(0, 1, 2, 4), (4, 2, 3)], c); say += 1
     else:

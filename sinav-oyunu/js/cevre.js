@@ -19,7 +19,7 @@ export function cevreIndir(K) {
   b('gok'); b('oda'); for (const ad of ['esya', 'detay']) { al(ad + '.json', 'json').catch(() => {}); for (const e of ['', '_m', ...(K.zeminN ? ['_n'] : [])]) b(ad + e); } al('kabin.json', 'json').catch(() => {}); for (const e of ['', '_m', '_l', '_p', ...(K.zeminN ? ['_n', '_i'] : [])]) b('kabin' + e); b('teker_m'); if (K.ot) b('ot'); al('agac.json', 'json').catch(() => {}); al('cephe.json', 'json').then(j => { for (let q = 0; q * j.yan * j.yan < Object.keys(j.katman).length; q++) for (const e of [...v, '_m']) b(`cephe_${q}${e}`); }).catch(() => {}); al('arac.json', 'json').then(j => { for (const ad in j) for (const e of [...v, '_m', '_l']) b(`arac_${ad}${e}`); }).catch(() => {});
 }
 // zemin dokularının yerdeki gerçek boyu (m)
-export const BOY = { asfalt: [2.2, 2.2], kaldirim: [2.4, 2.4], cim: [2.4, 2.4], toprak: [4, 4], kazi: [3, 3], bordur: [2, .34], beton: [4, 2] };
+export const BOY = { asfalt: [2.2, 2.2], kaldirim: [2.4, 2.4], dokme: [3, 3], cim: [2.4, 2.4], toprak: [4, 4], kazi: [3, 3], bordur: [2, .34], beton: [4, 2] };
 export async function cevreYukle(K, an) {
   const D = {}, is = [], ek = (ad, o, k = ad) => is.push(resim(ad + '.webp', o).then(t => { D[k] = t; }));
   for (const ad in BOY) { const n = BOY[ad], w = K.zemin, y = Math.max(2, Math.round(w * n[1] / n[0])), v = K.zeminN; ek(ad, { an, w, h: y }); if (v) ek(ad + '_n', { veri: true, an: Math.min(an, 4), w: v, h: Math.max(2, Math.round(v * n[1] / n[0])) }, ad + 'N'); }

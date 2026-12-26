@@ -57,8 +57,9 @@ export function ufukTuval(W = 2048, H = 160) {   // uzak şehir silueti
 }
 // ---- trafik levhaları (tek atlas, 4x4)
 export const LEVHA = ['gobek', 'yolver', 'yaya', '50', 'virajsag', 'mecburisol', 'yolcalisma', 'durak', 'parkyasak', 'virajsol', 'yokusinis', 'dur', 'sari', 'sagdangit', 'catal', '30'];
-export function levhaAtlas(N = 1024) {
-  const [c, x] = tuval(N), k = N / 4; x.textAlign = 'center'; x.textBaseline = 'middle'; const F = (b, w = 700) => `${w} ${b}px "Barlow Semi Condensed", Arial, sans-serif`;
+// levha resimleri: x tuvalinin başlangıcı levhanın ortası, k kenarı. İkinci atlas da (ilan.js) aynı çizimleri kullanır
+export function levhaCiz(x, k) {
+  x.textAlign = 'center'; x.textBaseline = 'middle'; const F = (b, w = 700) => `${w} ${b}px "Barlow Semi Condensed", Arial, sans-serif`;
   const daire = (d, k2, i) => { x.fillStyle = k2; x.beginPath(); x.arc(0, 0, k * .47, 0, 7); x.fill(); x.fillStyle = i; x.beginPath(); x.arc(0, 0, k * d, 0, 7); x.fill(); }, ucgen = (r2, f, ters) => { x.fillStyle = f; x.beginPath(); for (let i = 0; i < 3; i++) { const a = i * 2.0944 + (ters ? Math.PI / 2 : -Math.PI / 2); x[i ? 'lineTo' : 'moveTo'](Math.cos(a) * k * r2, Math.sin(a) * k * r2 + (ters ? -k * .1 : k * .1)); } x.closePath(); x.lineJoin = 'round'; x.lineWidth = k * .05; x.strokeStyle = f; x.stroke(); x.fill(); };
   const ok = (X, Y, a, b, w) => { x.save(); x.translate(X, Y); x.rotate(a); x.beginPath(); x.moveTo(-w / 2, b / 2); x.lineTo(-w / 2, -b * .1); x.lineTo(-w * 1.25, -b * .1); x.lineTo(0, -b / 2); x.lineTo(w * 1.25, -b * .1); x.lineTo(w / 2, -b * .1); x.lineTo(w / 2, b / 2); x.fill(); x.restore(); };
   const uyari = () => { ucgen(.46, '#c8202b'); ucgen(.33, '#fbfaf5'); x.fillStyle = x.strokeStyle = '#15171a'; };
@@ -68,6 +69,9 @@ export function levhaAtlas(N = 1024) {
     mecburisol() { daire(.45, '#fff', '#1f5fa8'); x.fillStyle = '#fff'; ok(0, 0, -2.36, k * .6, k * .13); }, sagdangit() { daire(.45, '#fff', '#1f5fa8'); x.fillStyle = '#fff'; ok(0, 0, 2.36, k * .6, k * .13); }, yolcalisma() { uyari(); x.lineWidth = k * .04; x.beginPath(); x.arc(-k * .03, -k * .04, k * .04, 0, 7); x.fill(); x.beginPath(); x.moveTo(-k * .03, 0); x.lineTo(-k * .07, k * .12); x.lineTo(-k * .13, k * .24); x.moveTo(-k * .07, k * .12); x.lineTo(0, k * .24); x.moveTo(-k * .04, k * .03); x.lineTo(k * .1, k * .14); x.stroke(); x.beginPath(); x.ellipse(k * .13, k * .23, k * .1, k * .06, 0, 0, 7); x.fill(); },
     durak() { x.fillStyle = '#1f5fa8'; x.fillRect(-k * .3, -k * .45, k * .6, k * .9); x.fillStyle = '#fff'; x.fillRect(-k * .22, -k * .32, k * .44, k * .46); x.fillStyle = '#1f5fa8'; x.font = F(k * .4); x.fillText('D', 0, -k * .08); }, parkyasak() { daire(.38, '#c8202b', '#1f5fa8'); x.strokeStyle = '#c8202b'; x.lineWidth = k * .08; x.beginPath(); x.moveTo(-k * .27, -k * .27); x.lineTo(k * .27, k * .27); x.stroke(); }, yokusinis() { uyari(); x.beginPath(); x.moveTo(-k * .16, k * .02); x.lineTo(k * .18, k * .22); x.lineTo(-k * .16, k * .22); x.fill(); },
     dur() { x.fillStyle = '#fff'; const s = q => { x.beginPath(); for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4; x[i ? 'lineTo' : 'moveTo'](Math.cos(a) * k * q, Math.sin(a) * k * q); } x.fill(); }; s(.48); x.fillStyle = '#c8202b'; s(.44); x.fillStyle = '#fff'; x.font = F(k * .32); x.fillText('DUR', 0, k * .02); }, sari() { x.fillStyle = '#f2c515'; x.fillRect(-k * .46, -k * .3, k * .92, k * .6); x.fillStyle = '#15171a'; x.font = F(k * .15); x.fillText('SÜRÜCÜ', 0, -k * .17); x.fillText('KURSLARI', 0, 0); x.fillText('SINAV ALANI', 0, k * .17); }, catal() { x.fillStyle = '#101214'; x.fillRect(-k * .36, -k * .48, k * .72, k * .96); x.fillStyle = '#e9e21c'; for (let i = 0; i < 3; i++) { const y = (-.36 + i * .28) * k; x.beginPath(); x.moveTo(0, y - k * .06); x.lineTo(k * .31, y + k * .14); x.lineTo(k * .31, y + k * .29); x.lineTo(0, y + k * .09); x.lineTo(-k * .31, y + k * .29); x.lineTo(-k * .31, y + k * .14); x.fill(); } } };
-  LEVHA.forEach((ad, i) => { x.save(); x.translate((i % 4 + .5) * k, ((i / 4 | 0) + .5) * k); ciz[ad](); x.restore(); }); return doku(c, { clamp: true });
+  return { ciz, daire, ucgen, ok, uyari, F };
+}
+export function levhaAtlas(N = 1024) {
+  const [c, x] = tuval(N), k = N / 4, { ciz } = levhaCiz(x, k); LEVHA.forEach((ad, i) => { x.save(); x.translate((i % 4 + .5) * k, ((i / 4 | 0) + .5) * k); ciz[ad](); x.restore(); }); return doku(c, { clamp: true });
 }
 export function yazi(w, h, f) { const [c, x] = tuval(w, h); f(x, w, h); return doku(c, { clamp: true }); }

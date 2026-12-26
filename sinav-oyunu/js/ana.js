@@ -230,7 +230,7 @@ function yerlesik(k, x, y, z, yaw, pit, takip = 1) { // kamerayı araç gövdesi
   k.quaternion.copy(q1).multiply(q3.setFromAxisAngle(eks, yaw - Math.PI / 2)).multiply(q3.setFromAxisAngle(ekx, pit)); k.updateMatrixWorld();
 }
 function engel(x0, y0, x1, y1) {        // araçla dış kamera arasında duvar/bina varsa görüş mesafesi oranı
-  let en = 1; if (a.ust) return en; const dx = x1 - x0, dy = y1 - y0; for (const e of H.yakin((x0 + x1) / 2, (y0 + y1) / 2, 9)) { if (e.t !== 1 || e.tur === 'bariyer') continue; const ex = e.bx - e.ax, ey = e.by - e.ay, d = dx * ey - dy * ex; if (Math.abs(d) < 1e-6) continue; const t = ((e.ax - x0) * ey - (e.ay - y0) * ex) / d, u = ((e.ax - x0) * dy - (e.ay - y0) * dx) / d; if (t > .05 && t < en && u > -.02 && u < 1.02) en = t; } return en;
+  let en = 1; if (a.ust) return en; const dx = x1 - x0, dy = y1 - y0; for (const e of H.yakin((x0 + x1) / 2, (y0 + y1) / 2, 9)) { if (e.t !== 1 || e.tur === 'bariyer' || e.tur === 'çit') continue; const ex = e.bx - e.ax, ey = e.by - e.ay, d = dx * ey - dy * ex; if (Math.abs(d) < 1e-6) continue; const t = ((e.ax - x0) * ey - (e.ay - y0) * ex) / d, u = ((e.ax - x0) * dy - (e.ay - y0) * dx) / d; if (t > .05 && t < en && u > -.02 && u < 1.02) en = t; } return en;
 }
 function kafaSalla(dt) {                // sürücünün başı: frende öne, gazda arkaya, virajda dışa gider ve geri gelir
   if (sakin.matches) { sars.g = kafa.x = kafa.z = 0; return; } const h = dt / 2, X = kis(-a.ax * .0075, -.05, .075), Z = kis(a.ay * .004, -.035, .035); for (let i = 0; i < 2; i++) { kafa.vx += ((X - kafa.x) * 150 - kafa.vx * 13) * h; kafa.x += kafa.vx * h; kafa.vz += ((Z - kafa.z) * 120 - kafa.vz * 12) * h; kafa.z += kafa.vz * h; }

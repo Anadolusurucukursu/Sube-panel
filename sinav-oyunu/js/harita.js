@@ -1,5 +1,7 @@
 // Harita sorguları: yükseklik, zemin türü, rota izdüşümü ve sabit engeller. three.js'ten bağımsızdır.
 import { ekYerler, EK_BOY } from './yerler.js';
+import { yamala } from './yama.js';
+import { yuzeyler } from './kaldirim.js';
 const b64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
 export const coz = { i16: s => new Int16Array(b64(s)), u16: s => new Uint16Array(b64(s)), u32: s => new Uint32Array(b64(s)) };
 export const BORDUR = 0.13;
@@ -41,6 +43,7 @@ export class Harita {
       k.c = c.c; this.parca.set(Math.floor(c.c[0] / W.chunk) + ',' + Math.floor(c.c[1] / W.chunk), k);
       if (k.a) k.hucre = this.#hucrele(k.a);
     }
+    yamala(this); yuzeyler(this);        // fotoğraflardan ve kayıtlardan gelen sokak ayrıntıları
     for (const [x, y, th] of W.stops) for (const a of W.trees) { const c = Math.cos(th), s = Math.sin(th), u = (a[0] - x) * c + (a[1] - y) * s, v = (a[1] - y) * c - (a[0] - x) * s; if (Math.abs(u) < 1.8 && Math.abs(v) < 3.4) { const k = (v < 0 ? -4.4 : 4.4) - v; a[0] -= s * k; a[1] += c * k; } }      // durağın içine düşen ağaç yana kayar
     this.kova = new Map(); this.#engeller(); this.#kolKur(); this.ek = ekYerler(this); for (const [t, x, y, th] of this.ek) if (EK_BOY[t]) this.kutu(x, y, th, ...EK_BOY[t], 'engel');
   }
@@ -94,6 +97,7 @@ export class Harita {
     for (const { p, t, o = 5.5 } of W.signals) for (const [e, i, r] of [[o, -.76, .12], [-5.6, -.8, .08]]) this.daire(p[0] + t[1] * e + t[0] * i, p[1] - t[0] * e + t[1] * i, r, 'direk');
     for (const [x, y, th] of W.stops) this.kutu(x - Math.cos(th) * .1, y - Math.sin(th) * .1, th, .58, 2.02, 'durak'); for (const [x, y, th, l, w] of W.baraka) this.kutu(x, y, th, l / 2, w / 2, 'bina');
     for (const i of [-1, 1]) for (const j of [-1, 1]) { this.daire(W.tent[0] + i * 1.92, W.tent[1] + j * 1.92, .05, 'direk'); for (const [x, y] of W.pylons) this.daire(x + i * 3.2, y + j * 3.2, .4, 'direk'); } this.kutu(W.tent[0] + .3, W.tent[1] + .1, 0, .85, .42, 'engel');
+    for (const [t, ...e] of W.yama.engel) if (t === 'd') this.daire(...e); else if (t === 'c') this.dogru(...e); else this.kutu(...e);
     for (const p of W.parked) { const [a, b] = BOYUT[p[3]]; this.kutu(p[0], p[1], p[2], a, b, 'park hâlindeki araç'); }
   }
   // üstünde sürülebilen köprü (Taşocağı ayrımında sağdan yükselen kol): yüksekliği ve korkulukları ayrı bir kat olarak tutulur

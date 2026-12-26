@@ -4,25 +4,13 @@ import * as THREE from '../vendor/three.module.min.js';
 import { hex, kenarlar, parca, otele, taban, AK, BEYAZ, uz, ort, cember, bol, aks, otur, on, cikma } from './cephe.js';
 import { CADDE, cadde } from './cadde.js';
 import { DILMENLER, dilmenler, dilmenlerPano } from './dilmenler.js';
-import { tuval, doku } from './doku.js';
+import { ORDU, orduEk } from './ordu.js';
+import { sokak, sokakPano } from './sokak.js';
+import { Pano, metin } from './pano.js';
 import { birlestir, renkli, kutuG } from './arac.js';
 const BETON = hex('#cfcabf'), KREM = hex('#efe4cb'), KOYU = hex('#59636d'), ARDUVAZ = '#34383d';
 const duz = (w, h, c) => [w, 'duz', w / 2, h / 2, 0, 0, c];
 
-// Yazılı yüzeylerin hepsi tek dokudadır: yön levhaları, duvar ve kule yazıları
-class Pano {
-  constructor(N) { [this.c, this.x] = tuval(N); this.o = N / 1024; this.P = []; this.N = []; this.U = []; this.K = {}; }
-  ciz(ad, X, Y, w, h, f) { const x = this.x; x.save(); x.scale(this.o, this.o); x.translate(X, Y); x.beginPath(); x.rect(0, 0, w, h); x.clip(); f(x, w, h); x.restore(); this.K[ad] = [X / 1024, 1 - (Y + h) / 1024, w / 1024, h / 1024]; }
-  // Q: köşeler [x, kuzey, yükseklik]; W: o bölge içindeki yerleri (0-1)
-  yuz(ad, Q, W, n) { const [u, v, w, h] = this.K[ad]; for (let i = 2; i < Q.length; i++) for (const j of [0, i - 1, i]) { this.P.push(Q[j][0], Q[j][2], -Q[j][1]); this.N.push(...n); this.U.push(u + (.004 + W[j][0] * .992) * w, v + (.004 + W[j][1] * .992) * h); } }
-  // k yüzünün önüne, ortası u'da, w x h ölçüsünde asar; y alt kenar
-  as(ad, k, u, y, w, h, e = .04) { const a = on(k, u - w / 2, e), b = on(k, u + w / 2, e); this.yuz(ad, [[...a, y], [...b, y], [...b, y + h], [...a, y + h]], [[0, 0], [1, 0], [1, 1], [0, 1]], k.n); }
-  bitir(D) {
-    const g = new THREE.BufferGeometry(), t = doku(this.c, { clamp: true }), m = new THREE.MeshStandardMaterial({ map: t, alphaTest: .5, roughness: .5, emissive: '#fff', emissiveMap: t, emissiveIntensity: .05 }); m.defines.HAVA_LEVHA = '3.2'; m.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (havaV[0].x > .5 && vEmissiveMapUv.y < .531 && (vEmissiveMapUv.x > .5 || vEmissiveMapUv.y < .375)) totalEmissiveRadiance *= 12.;'); };      // gece bina yazıları ışıklı
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.U, 2)); D.ekle(g, m, { golge: 'ince' });
-  }
-}
-const YAZI = '"Barlow Semi Condensed", Arial, sans-serif', metin = (x, s, X, Y, b, r, en, k = '700') => { x.fillStyle = r; x.font = `${k} ${b}px ${YAZI}`; x.textBaseline = 'middle'; x.fillText(s, X, Y, en); };
 function panolar(P) {
   const ok = (x, X, Y, s, yon) => { x.save(); x.translate(X, Y); x.scale(s * yon, s); x.fillStyle = '#15181b'; x.beginPath(); for (const [a, b] of [[-1, 0], [.05, -.85], [.05, -.3], [1, -.3], [1, .3], [.05, .3], [.05, .85]]) x.lineTo(a, b); x.fill(); x.restore(); }, ucak = (x, X, Y, s) => { x.save(); x.translate(X, Y); x.scale(s, s); x.fillStyle = '#fff'; x.beginPath(); for (const [a, b] of [[-1, 0], [-.7, -.14], [-.15, -.14], [.35, -.85], [.55, -.85], [.3, -.14], [.75, -.14], [.95, -.4], [1.08, -.4], [.98, 0], [1.08, .4], [.95, .4], [.75, .14], [.3, .14], [.55, .85], [.35, .85], [-.15, .14], [-.7, .14]]) x.lineTo(a, b); x.fill(); x.restore(); };
   const levha = (ad, X, Y, S, yon) => P.ciz(ad, X, Y, 512, 192, (x, w, h) => { x.fillStyle = '#23282c'; x.fillRect(0, 0, w, h); x.fillStyle = '#e9ecec'; x.fillRect(7, 7, w - 14, h - 14); const x0 = yon < 0 ? 92 : 20, e = yon < 0 ? w - 112 : w - 112; S.forEach(([s, zemin, uc], i) => { const y = 14 + i * 84; if (zemin) { x.fillStyle = zemin; x.fillRect(x0 - 8, y, e + 14, 80); } metin(x, s, x0 + 4, y + 43, 70, zemin ? '#fff' : '#15181b', e - (uc ? 84 : 4), '600'); if (uc) ucak(x, x0 + e - 30, y + 41, 32); }); ok(x, yon < 0 ? 48 : w - 48, h / 2, 34, yon < 0 ? 1 : -1); });
@@ -156,9 +144,9 @@ function avm(Y, p, t, P) {
   { const a = K[0], q = i => on(a, 45 + i * 12, -34), h = z1 + .3; for (let i = 0; i < 9; i++) { const [s, e] = [q(i), q(i + 1)], w = 9, n = a.n, o = (v, k) => [v[0] + n[0] * k, v[1] - n[2] * k]; Y.egik([[...o(s, w), h], [...o(e, w), h], [...e, h + 5], [...s, h + 5]], [[0, 0], [12, 0], [12, 10], [0, 10]], AK, t, { ad: 'glass' }); Y.egik([[...o(e, -w), h], [...o(s, -w), h], [...s, h + 5], [...e, h + 5]], [[0, 0], [12, 0], [12, 10], [0, 10]], AK, t, { ad: 'glass' }); } }
 }
 
-const KUR = { blok, neo, cerceve, camKule, kizilKule, kizilBlok, komurKule, beyazKule, kampus, avm, ...CADDE, ...DILMENLER };
+const KUR = { blok, neo, cerceve, camKule, kizilKule, kizilBlok, komurKule, beyazKule, kampus, avm, ...CADDE, ...DILMENLER, ...ORDU };
 export function nirengi(Y) {
-  const D = Y.D, H = Y.H, G = [], P = new Pano(D.K.levha > 512 ? 1024 : 512); panolar(P); dilmenlerPano(P, metin);
+  const D = Y.D, H = Y.H, G = [], P = new Pano(D.K.levha > 512 ? 1024 : 512); panolar(P); dilmenlerPano(P, metin); Y.P2 = sokakPano(D.K); Y.G2 = G;      // P2: ikinci levha ve ilan atlası
   D.W.bld.forEach((b, i) => { if (b.s !== 'ozel') return; const p = []; for (let j = 0; j < b.p.length; j += 2) p.push([b.p[j], b.p[j + 1]]); KUR[b.ad]?.(Y, p, 20 + i * 7 % 200, P, G, { no: i, ...b }); });
   const t = 61; halka(Y, t, G); tabela(Y, t, P); bahce(Y, t, P); cit(Y, [[31.2, 395.8], [26.2, 400.2], [22.8, 409], [24.2, 421]], 1.7, 2.7, '#3f5a2c', t); cit(Y, [[-22.6, 366.6], [-23.4, 373.4]], 1.9, 1.25, '#8fa04a', t);
   yonDirek(Y, 25.4, 371, 3.98, [['hava', 2.35, .88], ['aksaray', 2.35, .88], ['gunesli', 2.35, .88]], P, G); kucuk(Y, 25.4, 371, 3.98, 'ok', .42, 1.08, 1.25, P, G);
@@ -167,5 +155,5 @@ export function nirengi(Y) {
   { const [x, y] = [-12.5, 396.3], z = H.h(x, y) + .1, m = new THREE.CylinderGeometry(.08, .15, 14, 12); m.translate(0, 7, 0); const L = [renkli(m, '#b9bfc1'), kutuG(1.5, .22, 1.5, 0, .11, 0, '#c9c4b8'), kutuG(1.0, .07, .07, .5, 13.1, 0, '#b9bfc1'), kutuG(.95, 1.15, .5, .72, 12.4, 0, '#d3d7d6'), kutuG(.75, .1, .4, .72, 13.02, 0, '#a9afb1'), kutuG(.42, 1.0, .34, .28, 1.55, 0, '#cfd3d2')], k = new THREE.SphereGeometry(.2, 12, 10); k.translate(.72, 11.66, 0); L.push(renkli(k, '#2b3035')); for (const g of L) { g.rotateY(-.6); g.translate(x, z, -y); G.push(g); } }
   // ufuktaki beton santrali: koyu yapı ve iki silo
   { const z = H.h(-190, 455); Y.kutle(taban(-203, 452, 2.75, 20, 13), z - 2, z + 23, hex('#5d6a63'), t, { ad: 'dark' }); for (const [x, y] of [[-182, 461], [-179, 468.5]]) { const c = new THREE.CylinderGeometry(3, 3, 24, 18); c.translate(x, z + 12, -y); G.push(renkli(c, '#d6cbb2')); } }
-  cadde(Y, G); dilmenler(Y, G, P, { cit, yonDirek, kucuk }); D.ekle(birlestir(G), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .25 }), { golge: 'ince' }); P.bitir(D);
+  cadde(Y, G); dilmenler(Y, G, P, { cit, yonDirek, kucuk }); orduEk(Y, G, P); sokak(Y, Y.P2); D.ekle(birlestir(G), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .25 }), { golge: 'ince' }); P.bitir(D); Y.P2.bitir(D, 'vEmissiveMapUv.y > .375 && vEmissiveMapUv.y < .5 && (vEmissiveMapUv.x > .25 || vEmissiveMapUv.y > .4375)', true);
 }

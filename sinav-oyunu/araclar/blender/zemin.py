@@ -1,5 +1,5 @@
-"""Zemin dokuları: asfalt, kaldırım plakası, bordür taşı, çim, kuru toprak, kazılmış toprak, beton. Hepsi gerçek geometriden, döşenebilir.
-  python zemin.py asfalt|kaldirim|bordur|cim|toprak|kazi|beton [kaba]
+"""Zemin dokuları: asfalt, kaldırım plakası, dökme beton kaldırım, bordür taşı, çim, kuru toprak, kazılmış toprak, beton. Hepsi gerçek geometriden, döşenebilir.
+  python zemin.py asfalt|kaldirim|dokme|bordur|cim|toprak|kazi|beton [kaba]
 """
 import sys
 from ortak import *
@@ -72,6 +72,25 @@ def kaldirim(kaba):
     for _ in range(34):      # sakız ve yağ lekeleri
         x, y = r.random(2) * T; q = .006 + r.random() ** 3 * .02; e = np.hypot((X - x + T[0] / 2) % T[0] - T[0] / 2, ((Y - y + T[1] / 2) % T[1] - T[1] / 2) * (1 + r.random() * .4)); C *= (1 - (.28 + r.random() * .3) * yum((q - e + (g[2] - .5) * .006) / .004))[..., None]
     go = gozenek(gurultu(r, 1024, 420, 2, .4), X, Y, T, .74) * (1 - der); Z -= go * .0012; C *= (1 - .3 * go)[..., None]; yuzey('plaka', T, pay, n, ny, Z, C, .13, 420., 1.); kamera(0, 0, *T); return T, N
+
+
+def dokme(kaba):
+    """3 m kare: yerinde dökme beton kaldırım; mala izi, dökülen yüzde görünen çakıl, kılcal çatlak, su ve yağ lekesi. Derzler oyunda bordüre dik çizilir"""
+    temizle(); r = np.random.default_rng(44); T = (3., 3.); pay = .02; N = 640 if kaba else 2048; n = 640 if kaba else 1900; X, Y, ny = alanlar(T, pay, n); g = [ornekle(gurultu(r, 1024, h, o, s), T, X, Y) for h, o, s in ((3, 5, .55), (16, 5, .55), (170, 3, .6), (6, 6, .5), (46, 4, .55))]; mala = ornekle(gurultu(r, 1024, 5, 3, .5), T, X, Y)
+    Z = (g[0] - .5) * .006 + (g[1] - .5) * .0022 + (g[2] - .5) * .0013 + np.sin((mala * 9 + X * .8) * 6.283) * .00035
+    so = yum((g[3] * .62 + g[4] * .38 - .565) * 16); Z -= so * (.0022 + g[2] * .0016)      # yüzü dökülmüş yerler
+    ca = np.zeros(X.shape)
+    for p0, ac, l, w in (((.2, .5), .5, 1.7, .0011), ((1.4, 2.7), -1.1, 1.2, .0010), ((2.3, .3), 1.9, .9, .0012), ((2.6, 1.9), 2.9, .7, .0009)):
+        ca = np.maximum(ca, catlak(r, X, Y, T, p0, ac, l, w=w))
+    Z -= ca * .0026
+    C = np.array(lin('#bab3a6')) * (1 + (g[0] - .5) * .34 + (g[1] - .5) * .3 + (g[4] - .5) * .2)[..., None] * (1 + (g[3] - .5)[..., None] * np.array([.10, .02, -.12]))
+    le = yum((ornekle(gurultu(r, 1024, 4, 6, .52), T, X, Y) - .53) * 5) * (.4 + g[1]); C *= (1 - .15 * le)[..., None] * np.array([1., .985, .955]) ** le[..., None]; C = C * (1 - .30 * so[..., None]) + .30 * so[..., None] * np.array(lin('#8f887b')); C *= (1 - .5 * ca)[..., None]
+    for _ in range(30):      # sakız, yağ, pas
+        x, y = r.random(2) * T; q = .006 + r.random() ** 3 * .03; e = np.hypot((X - x + T[0] / 2) % T[0] - T[0] / 2, ((Y - y + T[1] / 2) % T[1] - T[1] / 2) * (1 + r.random() * .5)); k = yum((q - e + (g[2] - .5) * .008) / .006)[..., None] * (.16 + r.random() * .3); C = C * (1 - k) + k * np.array(lin(('#4a4640', '#4a4640', '#7d5a3c')[r.integers(3)]))
+    go = gozenek(gurultu(r, 1024, 420, 2, .4), X, Y, T, .72) * (1 - so); Z -= go * .0011; C *= (1 - .26 * go)[..., None]; yuzey('dokme', T, pay, n, ny, Z, C, .12, 420., 1.)
+    t = M('cakil'); b = t.yay(); o = t.d('ObjectInfo'); R = t.rampa((0, '#6f6b64'), (.3, '#8f897d'), (.6, '#a79f90'), (.85, '#b9b0a0'), (1, '#d3cbbb')); t.bag(o, 'Random', R, 0); t.bag(R, 0, b, 0); K = tas_kalibi(r, 12, t, .8)      # dökülen yüzde ortaya çıkan çakıl
+    P = poisson(r, T, .0085 if not kaba else .014, say=300000); s_ = ornekle(gurultu(np.random.default_rng(45), 1024, 46, 4, .55), T, P[:, 0], P[:, 1]); ix = np.clip(((P[:, 0] + pay) / (T[0] + 2 * pay) * n).astype(int), 0, n); iy = np.clip(((P[:, 1] + pay) / (T[1] + 2 * pay) * ny).astype(int), 0, ny); v = so[iy, ix]; sec = (v > .35) & (r.random(len(P)) < .8); P = P[sec]; m = len(P); print('çakıl', m); b = .004 + r.random(m) ** 2 * .008; Q, B, D, E = sar(np.column_stack([P, Z[iy, ix][sec] - b * .16]), T, pay, b, r.random(m) * 6.283, r.normal(size=(m, 2)) * .12); serp(K, Q, B, D, E)
+    kamera(0, 0, *T); return T, N
 
 
 def bordur(kaba):
@@ -156,5 +175,5 @@ def bitir(ad, T, N, son, guc=1., ton=None, kaba=False, ornek=14, kalite=(80, 84)
 
 if __name__ == '__main__':
     ad = sys.argv[1]; kaba = 'kaba' in sys.argv
-    AYAR = dict(asfalt=(asfalt, 1024, (.1191, .1183, .1144)), kaldirim=(kaldirim, 1024, (.369, .3489, .3182)), bordur=(bordur, 1024, (.4717, .4552, .4292)), beton=(beton, 1024, (.4717, .4552, .4292)), cim=(cim, 1024, None), toprak=(toprak, 1024, None), kazi=(kazi, 1024, None))      # son: eski dokunun ortalama tonu; çim ve toprak kendi renginde kalır
+    AYAR = dict(asfalt=(asfalt, 1024, (.1191, .1183, .1144)), kaldirim=(kaldirim, 1024, (.369, .3489, .3182)), dokme=(dokme, 1024, (.41, .388, .352)), bordur=(bordur, 1024, (.4717, .4552, .4292)), beton=(beton, 1024, (.4717, .4552, .4292)), cim=(cim, 1024, None), toprak=(toprak, 1024, None), kazi=(kazi, 1024, None))      # son: eski dokunun ortalama tonu; çim ve toprak kendi renginde kalır
     f, son, ton = AYAR[ad]; T, N = f(kaba); bitir(ad, T, N, son // 2 if kaba else son, 1., ton, kaba)

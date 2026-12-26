@@ -8,11 +8,11 @@ import { renkli, kutuG } from './arac.js';
 import { rs } from './doku.js';
 const TAS = hex('#bfaa8c'), KUSAK = hex('#8f8478'), KOYU = hex('#26292d'), CATI = hex('#a9a59b');
 // k yüzünün e metre önünde, u0..u1 arası
-const yuzey = (k, u0, u1, e) => ({ ...k, a: on(k, u0, e), b: on(k, u1, e), l: u1 - u0 });
-const saydam = (Y, a, b, z0, z1, h) => { const S = Y.saydam ??= []; for (const [q, y] of [[a, z0], [b, z0], [b, z1 ?? z0 + h], [a, z0], [b, z1 ?? z0 + h], [a, z1 ?? z0 + h]]) S.push(q[0], y, -q[1]); };
+export const yuzey = (k, u0, u1, e) => ({ ...k, a: on(k, u0, e), b: on(k, u1, e), l: u1 - u0 });
+export const saydam = (Y, a, b, z0, z1, h) => { const S = Y.saydam ??= []; for (const [q, y] of [[a, z0], [b, z0], [b, z1 ?? z0 + h], [a, z0], [b, z1 ?? z0 + h], [a, z1 ?? z0 + h]]) S.push(q[0], y, -q[1]); };
 // iki yüzlü üçgenler: palmiye yaprağı gibi ince parçalar için
-const ciftYuz = (P, renk) => { const Q = []; for (let i = 0; i < P.length; i += 9) { const [a, b, c] = [P.slice(i, i + 3), P.slice(i + 3, i + 6), P.slice(i + 6, i + 9)]; Q.push(...a, ...b, ...c, ...a, ...c, ...b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); g.computeVertexNormals(); return renkli(g, renk); };
-const koy = (G, L, x, y, z, th) => { for (const g of L) { g.rotateY(th); g.translate(x, z, -y); G.push(g); } };
+export const ciftYuz = (P, renk) => { const Q = []; for (let i = 0; i < P.length; i += 9) { const [a, b, c] = [P.slice(i, i + 3), P.slice(i + 3, i + 6), P.slice(i + 6, i + 9)]; Q.push(...a, ...b, ...c, ...a, ...c, ...b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); g.computeVertexNormals(); return renkli(g, renk); };
+export const koy = (G, L, x, y, z, th) => { for (const g of L) { g.rotateY(th); g.translate(x, z, -y); G.push(g); } };
 
 // ---- yapılar
 // bej taş ve ayna cam plaza: taş kolonlu dükkân katı, camlı teras, yedi cam kat, doğu yüzünde bir kat daha yüksek taş kule
@@ -106,12 +106,12 @@ export function dilmenlerPano(P, metin) {
 // yarısı ak, yarısı sarı uzun beton bariyer (New Jersey); r'nin kullanım sayısı ardından gelenlerin yerini belirler
 function bariyer(Y, x, y, z, th, r) { const a = r() * 3 | 0; for (let i = 0; i < 73; i++) r(); Y.D.E.koy('beton', x, y, z, th + (r() - .5) * .16, null, ['#fffaf0', '#ffffff', '#ece8de'][a]); }
 // yelpaze yapraklı palmiye
-function palmiye(G, x, y, z, h, tohum) {
+export function palmiye(G, x, y, z, h, tohum) {
   const r = rs(tohum), L = [], g = new THREE.CylinderGeometry(.13, .2, h, 9, 5); { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const q = p.getY(i) + h / 2, f = 1 + .12 * Math.sin(q * 11); p.setXYZ(i, p.getX(i) * f + Math.sin(q * .6) * .06, q, p.getZ(i) * f); } } g.computeVertexNormals(); L.push(renkli(g, '#6d5a47')); const T = [[], [], []], n = 21, v = (a, b, c) => [a[0] + b[0] * c, a[1] + b[1] * c, a[2] + b[2] * c];
   for (let i = 0; i < n; i++) { const f = i * 2.39996 + r() * .3, e = 1.15 - 1.95 * i / n + (r() - .5) * .2, c = Math.cos(e), s = Math.sin(e), d = [Math.cos(f) * c, s, Math.sin(f) * c], yan = [-Math.sin(f), 0, Math.cos(f)], ust = [-Math.cos(f) * s, c, -Math.sin(f) * s], k = [Math.sin(h * .6) * .06, h - .05, 0], sap = .62 + r() * .2, o = v(k, d, sap), P = T[i % 3], m = 11; P.push(...v(k, yan, -.02), ...v(k, yan, .02), ...o); for (let j = 0; j < m; j++) { const a = (j / (m - 1) - .5) * 2.5, R = (.95 + r() * .12) * (1 - .22 * Math.abs(a) / 1.25), yo = a => v(v([0, 0, 0], d, Math.cos(a)), yan, Math.sin(a)), u0 = yo(a - .115), u1 = yo(a + .115), uc = v(yo(a), ust, -.16 - .1 * r()); P.push(...o, ...v(o, u0, R * .56), ...v(o, u1, R * .56), ...v(o, u0, R * .56), ...v(o, uc, R), ...v(o, u1, R * .56)); } }
   T.forEach((P, i) => L.push(ciftYuz(P, ['#5f7f3a', '#4c6c30', '#7a9146'][i]))); { const P = []; for (let i = 0; i < 9; i++) { const f = i * .7, a = [Math.cos(f) * .17, h - .25, Math.sin(f) * .17], b = [Math.cos(f + .5) * .17, h - .25, Math.sin(f + .5) * .17]; P.push(...a, ...b, Math.cos(f + .25) * .3, h - 1.15 - r() * .3, Math.sin(f + .25) * .3); } L.push(ciftYuz(P, '#8f7c58')); } koy(G, L, x, y, z, r() * 6);
 }
-const boru = (G, x, y, z0, z1, r, c, n = 8) => { const g = new THREE.CylinderGeometry(r, r, z1 - z0, n); g.translate(x, (z0 + z1) / 2, -y); G.push(renkli(g, c)); };
+export const boru = (G, x, y, z0, z1, r, c, n = 8) => { const g = new THREE.CylinderGeometry(r, r, z1 - z0, n); g.translate(x, (z0 + z1) / 2, -y); G.push(renkli(g, c)); };
 
 // ---- göbek çevresi. yar: nirengi.js'teki ortak yardımcılar
 export function dilmenler(Y, G, P, { cit, yonDirek, kucuk }) {

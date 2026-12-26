@@ -1,7 +1,7 @@
 // Ordu Caddesi'nin batı ucu ile Taşocağı Yolu Caddesi'nde (s 700-2280) kullanıcının ekran kaydında (Eylül 2025) görülen yapılar: mavi ve açık mavi sac fabrika, ahşap
 // çıtalı mağaza, taş çerçeveli camlı ofis, akaryakıt istasyonu, renkli giriş kapısı, eğik çatılı köşk, kahverengi taçlı koyu kule, delikli beyaz kule, kanatlı camlı bina,
 // sundurmalı hal, yeşil camlı galeri, şantiyenin arkasındaki kuleler. Firma adları, markalar ve çatı yazıları çizilmez.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three.module.min.js';
 import { hex, kenarlar, parca, otele, otur, on, cikma } from './cephe.js';
 import { yuzey, boru } from './dilmenler.js';
 import { kutu, pencere, plak, capraz } from './ordu.js';
@@ -42,14 +42,14 @@ function acikFabrika(Y, p, t, _P, G) {
 // servis yapısı (89 doğu): ince saçaklı düz çatı, saçak altında yatay panjur, bej duvar, geniş koyu açıklıklar. Kenar 3 caddeye bakar
 function servis(Y, p, t) {
   const [dip, z0] = otur(Y, p), K = kenarlar(p), h = 11.2, C = '#d9cdb6'; Y.kalip(p, dip - 1, z0 + h); for (const e of K) { Y.duz(e, z0, z0 + h, hex(C), t); Y.duz(yuzey(e, .4, e === K[3] ? 26 : e.l - .4, .05), z0 + 9, z0 + 11, hex('#8d8a82'), t, { ad: 'kepenk' }); for (let y = z0 + 2.4; y < z0 + 8.6; y += 2.1) kutu(Y, e, 0, e.l, 0, .03, y, y + .05, '#b5aa95', t); }
-  const k = K[3], L = k.l; for (const [u, w, y] of [[4, 7.4, 6.4], [16, 5, 5.2], [28, 9.6, 6.8], [41, 11, 6.8]]) { Y.duz(yuzey(k, u, u + w, .06), z0, z0 + y, hex('#262a2f'), t); kutu(Y, k, u - .2, u, 0, .16, z0, z0 + y + .2, '#6d6a63', t); kutu(Y, k, u + w, u + w + .2, 0, .16, z0, z0 + y + .2, '#6d6a63', t); kutu(Y, k, u - .2, u + w + .2, 0, .16, z0 + y, z0 + y + .22, '#6d6a63', t); }
+  const k = K[3], L = k.l; for (const [u, w, y] of [[36.4, 9.2, 6.6], [48.2, 4.8, 4.7]]) { Y.duz(yuzey(k, u, u + w, .06), z0, z0 + y, hex('#262a2f'), t); kutu(Y, k, u - .2, u, 0, .16, z0, z0 + y + .2, '#6d6a63', t); kutu(Y, k, u + w, u + w + .2, 0, .16, z0, z0 + y + .2, '#6d6a63', t); kutu(Y, k, u - .2, u + w + .2, 0, .16, z0 + y, z0 + y + .22, '#6d6a63', t); }
   kutu(Y, k, 26.4, L, .02, .7, z0 + 7.4, z0 + h, '#e4dac5', t); for (const u of [22.6, 23.8]) kutu(Y, k, u - .4, u + .4, .05, .5, z0 + 2.6, z0 + 3.4, '#cfd3d2', t); const q = otele(p, 1.9); Y.kutle(q, z0 + h, z0 + h + .5, hex('#8b8c88'), t, { alt: 1 }); Y.kalip(q, z0 + h, z0 + h + .5);
 }
 // mağaza (89 batı): setin üstünde; camlı zemin kat, üstü yatay ahşap çıta, batıya doğru alçalan ince eğik çatı. Kenarlar: 1 kuzey, 2 batı (Taşocağı), 3 güney (Ordu)
 function magaza(Y, p, t, _P, _G, b) {
-  const [dip, g0] = otur(Y, p), z0 = g0 + (b.kot || 0), K = kenarlar(p), [h0, h1, h2] = [13.5, 14.2, 13.2], a = 6.1, H = [h2, h2 - .4, h0, h1], f = i => H[i], CI = '#8f684f', r = rs(89); Y.kalip(p, dip - 1, z0 + 11);
+  const [dip, g0] = otur(Y, p), z0 = g0 + (b.kot || 0), K = kenarlar(p), [h0, h1, h2] = [13.5, 14.2, 13.2], a = 6.1, H = [h2, h2 - .4, h0, h1], f = i => H[i], CI = '#8a7060', r = rs(89); Y.kalip(p, dip - 1, z0 + 11);
   K.forEach((k, i) => { const L = k.l, y0 = f(i), y1 = f((i + 1) % 4), e = .9; Y.duz(k, z0 - 3, z0, hex('#bdb7aa'), t); if (i === 0) { Y.duz(k, z0, z0 + 13, hex('#cfc4ae'), t); return; }
-    const n = Math.round(L / 3.3); camlar(Y, k, 0, L, z0, z0 + a, n, 2, (u, v) => ['#a9bfc0', '#93abb0', '#bccdcb', '#7f979d'][(u * 3 + v * 5 + (r() * 2 | 0)) % 4], t, { c: '#3a3d40', d: .16 }); for (let u = 0; u <= n; u += 3) kutu(Y, k, Math.max(0, u * L / n - .16), Math.min(L, u * L / n + .16), 0, .3, z0, z0 + a, '#4a4d50', t);
+    const n = Math.round(L / 3.3); camlar(Y, k, 0, L, z0, z0 + a, n, 2, (u, v) => ['#b7c3bd', '#a3b2ad', '#ccd5cf', '#909f9b'][(u * 3 + v * 5 + (r() * 2 | 0)) % 4], t, { c: '#3a3d40', d: .16 }); for (let u = 0; u <= n; u += 3) kutu(Y, k, Math.max(0, u * L / n - .16), Math.min(L, u * L / n + .16), 0, .3, z0, z0 + a, '#4a4d50', t);
     const q = yuzey(k, i === 2 ? 0 : -e, L + (i === 2 ? e : 0), e); Y.egik([[...on(q, 0, 0), z0 + a], [...on(q, q.l, 0), z0 + a], [...on(q, q.l, 0), z0 + y1], [...on(q, 0, 0), z0 + y0]], [[0, 0], [q.l, 0], [q.l, y1 - a], [0, y0 - a]], hex('#3d2d26'), t); Y.egik([[...on(k, 0, 0), z0 + a], [...on(k, L, 0), z0 + a], [...on(q, q.l, 0), z0 + a], [...on(q, 0, 0), z0 + a]].reverse(), [[0, 0], [L, 0], [L, e], [0, e]], hex('#5a4a40'), t);
     for (let y = a + .12, j = 0; y < Math.max(y0, y1) - .2; y += .34, j++) { const s = (y + .2 - y0) / (y1 - y0 || 1e-6) * q.l, u0 = y1 > y0 ? Math.max(0, s) : 0, u1 = y1 > y0 ? q.l : Math.min(q.l, s); if (u1 - u0 < .4) continue; kutu(Y, q, u0, u1, .02, .12, z0 + y, z0 + y + .19, ton(CI, .9 + (j * 7 % 5) * .045), t); } });
   // çatı: iki yana taşan ince levha, kuzeybatı ucu sivri
@@ -57,7 +57,7 @@ function magaza(Y, p, t, _P, _G, b) {
 }
 // taş çerçeveli camlı ofis (94): ortası yüksek; gri taş çerçeve içinde yeşil cam, dar koyu göbek; iki yanı mavi cam. Yola bakan yüz: kenar 3
 function portalOfis(Y, p, t) {
-  const [dip, z0] = otur(Y, p), k = kenarlar(p)[3], L = k.l, u0 = L * .25, u1 = L * .81, TAS = '#d5d6d2', r = rs(94), MA = ['#a8c3e2', '#90aed2', '#b9cfe8', '#7f9fc6'], YE = ['#a3cfc0', '#8fbfb0', '#b5dbcd', '#7fb0a2'];
+  const [dip, z0] = otur(Y, p), k = kenarlar(p)[3], L = k.l, u0 = L * .25, u1 = L * .81, TAS = '#d5d6d2', r = rs(94), MA = ['#b3c3d6', '#9bafc6', '#c5d2e0', '#889db6'], YE = ['#abc8be', '#96b5aa', '#bfd6ce', '#86a59a'];
   const govde = (a, b, e, y, R, ad = 'aynamavi') => { const q = cikma(k, a, b, -28, e), E = kenarlar(q); Y.kalip(q, dip - 1, y); for (const f of E) { const n = [f.n[0], f.n[2]], onde = n[0] * k.n[0] + n[1] * k.n[2] > .9; if (onde) camlar(Y, f, 0, f.l, z0 + .4, y, Math.max(2, Math.round(f.l / 1.7)), Math.round((y - z0) / 1.85), (i, j) => R[(i * 5 + j * 3 + (r() * 2 | 0)) % 4], t, { c: '#2f3a48', d: .09 }); else Y.hucre(f, z0 - .5, y, ad, f.l / 1.25, (y - z0) / 6.4, hex('#b4c8dc'), t); } cat(Y, q, y, t, '#8f979c'); return q; };
   govde(0, u0, -1.4, z0 + 23.6, MA); govde(u1, L, -1.4, z0 + 20.2, MA); govde(u0, u1, 0, z0 + 26.4, YE);
   const U = u1 - u0, m = u0 + U / 2, T = z0 + 27.6; for (const [a, b, y] of [[u0 - .1, u0 + 1.2, T], [m - 2.6, m - 1.8, T], [m + 1.8, m + 2.6, T], [u1 - 1.2, u1 + .1, T]]) kutu(Y, k, a, b, -.5, .9, z0, y, TAS, t, { golge: 1 }); for (const [a, b] of [[u0, m - 2], [m + 2, u1]]) { kutu(Y, k, a, b, -.6, .9, T - 1.2, T, TAS, t); for (const y of [9.4, 17.8]) kutu(Y, k, a, b, 0, .25, z0 + y, z0 + y + .22, '#9fb7ae', t); }

@@ -3,6 +3,13 @@
 import { metin } from './pano.js';
 import { rs, levhaCiz } from './doku.js';
 
+// orta kaldırımdaki tek direkli yön levhası: yan yana iki beyaz pano, şehir adları renkli kutularda, altta oklar (dunya.js, 4.9 x 2.35 m)
+export const konsolLevha = (x, w, h) => {
+  const pano = (a, b) => { x.fillStyle = '#23282c'; x.beginPath(); x.roundRect(a, 2, b - a, h - 4, 26); x.fill(); x.fillStyle = '#f4f5f3'; x.beginPath(); x.roundRect(a + 7, 9, b - a - 14, h - 18, 20); x.fill(); }, kutu = (s, r, X, Y, g, y = 76) => { x.fillStyle = r; x.beginPath(); x.roundRect(X, Y - y / 2, g, y, 9); x.fill(); metin(x, s, X + 14, Y + 3, 66, '#fff', g - 28, '600'); }, ok = (X, Y, a, k) => { x.save(); x.translate(X, Y); x.rotate(a); x.fillStyle = '#1b1e20'; x.beginPath(); for (const [i, j] of [[-.1, .5], [-.1, -.12], [-.36, .1], [-.36, -.12], [0, -.5], [.36, -.12], [.36, .1], [.1, -.12], [.1, .5]]) x.lineTo(i * k, j * k); x.fill(); x.restore(); };
+  x.fillStyle = '#23282c'; x.fillRect(0, 0, w, h); pano(0, 446); pano(452, w); kutu('Ankara', '#0f7a45', 66, 92, 314, 92); metin(x, 'Aksaray', 84, 208, 74, '#1b1e20', 300, '600'); ok(222, 372, Math.PI, 150);
+  metin(x, 'Halkalı', 500, 62, 62, '#1b1e20', 300, '600'); metin(x, 'İkitelli', 500, 142, 62, '#1b1e20', 300, '600'); kutu('Havalimanı', '#1b5fae', 486, 228, 496, 80); x.save(); x.translate(930, 230); x.rotate(.78); x.fillStyle = '#fff'; for (const L of [[[-5, 28], [-5, -28], [0, -35], [5, -28], [5, 28]], [[-31, 8], [0, -13], [31, 8], [31, 15], [0, 2], [-31, 15]], [[-13, 31], [0, 19], [13, 31]]]) { x.beginPath(); for (const p of L) x.lineTo(...p); x.fill(); } x.restore(); kutu('Edirne', '#0f7a45', 486, 330, 262, 80); ok(866, 384, .78, 150);
+};
+
 const renkli = (x, K, X, Y, w, h) => { const g = x.createLinearGradient(0, Y, 0, Y + h); K.forEach((c, i) => g.addColorStop(i / (K.length - 1), c)); x.fillStyle = g; x.fillRect(X, Y, w, h); };
 // şehir silueti: taban çizgisi y0, bina enleri ve boyları tohumdan; pen: pencere rengi
 const siluet = (x, r, X, w, y0, h, c, pen, en = 16) => { for (let u = X; u < X + w;) { const e = en * (.5 + r()), b = h * (.25 + r() * r() * .85); x.fillStyle = c; x.fillRect(u, y0 - b, e, b); if (pen) { x.fillStyle = pen; for (let v = y0 - b + 4; v < y0 - 3; v += 5) for (let q = u + 2; q < u + e - 3; q += 4) if (r() < .6) x.fillRect(q, v, 2, 2.6); } u += e + (r() < .3 ? 3 : 0); } };

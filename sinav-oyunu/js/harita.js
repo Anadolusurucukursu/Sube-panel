@@ -94,9 +94,9 @@ export class Harita {
     for (const [p, , k] of W.walls) for (let i = 1; i < p.length; i++) this.dogru(p[i - 1][0], p[i - 1][1], p[i][0], p[i][1], k === 4 ? 'bariyer' : 'duvar');
     for (const b of W.bld) if (b.d < 90) { const p = b.p, n = p.length; for (let i = 0; i < n; i += 2) this.dogru(p[i], p[i + 1], p[(i + 2) % n], p[(i + 3) % n], 'bina'); }
     for (const [tur, x, y, th, r] of W.santiye.esya) if (tur === 'yigin') this.daire(x, y, r * .85, 'engel'); else { const [a, b] = { bariyer: [.6, .24], tablo: [.1, .8], kazici: [2.2, 1.25] }[tur]; this.kutu(x, y, th, a, b, tur === 'bariyer' ? tur : 'engel'); }
-    for (const { p, t, o = 5.5, sol = -5.6, yan } of W.signals) for (const [e, i, r] of yan ? yan.map(([e]) => [e, -.8, .08]) : [[o, -.76, .12], [sol, -.8, .08]]) this.daire(p[0] + t[1] * e + t[0] * i, p[1] - t[0] * e + t[1] * i, r, 'direk');
+    for (const { p, t, o = 5.5, sol = -5.6, yan, egri } of W.signals) for (const [e, i, r] of yan ? yan.map(([e]) => [e, -.8, .08]) : egri === 'sol' ? [[o, -.8, .08], [sol, -.76, .12]] : [[o, -.76, .12], [sol, -.8, .08]]) this.daire(p[0] + t[1] * e + t[0] * i, p[1] - t[0] * e + t[1] * i, r, 'direk');
     for (const [x, y, th] of W.stops) this.kutu(x - Math.cos(th) * .1, y - Math.sin(th) * .1, th, .58, 2.02, 'durak'); for (const [x, y, th, l, w] of W.baraka) this.kutu(x, y, th, l / 2, w / 2, 'bina');
-    for (const i of [-1, 1]) for (const j of [-1, 1]) { this.daire(W.tent[0] + i * 1.92, W.tent[1] + j * 1.92, .05, 'direk'); for (const [x, y] of W.pylons) this.daire(x + i * 3.2, y + j * 3.2, .4, 'direk'); } this.kutu(W.tent[0] + .3, W.tent[1] + .1, 0, .85, .42, 'engel');
+    for (const i of [-1, 1]) for (const j of [-1, 1]) { this.daire(W.tent[0] + i * 1.92, W.tent[1] + j * 1.92, .05, 'direk'); for (const [x, y, k = 1] of W.pylons) this.daire(x + i * 3.2 * k, y + j * 3.2 * k, .4 * k, 'direk'); } this.kutu(W.tent[0] + .3, W.tent[1] + .1, 0, .85, .42, 'engel');
     for (const [t, ...e] of W.yama.engel) if (t === 'd') this.daire(...e); else if (t === 'c') this.dogru(...e); else this.kutu(...e);
     for (const p of W.parked) { const [a, b] = BOYUT[p[3]]; this.kutu(p[0], p[1], p[2], a, b, 'park hâlindeki araç'); }
   }
